@@ -1,16 +1,12 @@
 ---
 title: Literature map
-description: Fifty-three papers on traffic forecasting, Mamba, foundation models, uncertainty, routing and adaptation, with links.
+description: 82 verified records across traffic models, baselines, uncertainty, control and reproducibility.
 group: Research
-order: 9
+order: 5
 ---
 
-The papers are grouped by what they teach this project. Years come from the fetched page where shown, otherwise from the arXiv identifier. Claims are the authors' own and were not reproduced here.
+This is a scoped evidence map, not an exhaustive systematic review. Metadata was checked against arXiv on 14 December 2026. Pivotal papers received selected-section reading; most entries were screened from metadata and abstracts/excerpts. Each row states its review depth. Publication years here are first arXiv submission years and do not imply peer review.
 
-:::warning
-For papers 33, 35, 36, 41, 46 and 50 to 52, the one-line summaries rest on abstract-level reading. Open them before citing.
-:::
-
-The AAAI paper on Decomposed Spatio-Temporal Mamba and arXiv 2407.12238 could not be fetched, so they are not listed. Graph WaveNet, PDFormer, STID, D2STGNN, TimesFM, Chronos, Moirai and PressLight are well known but were not opened, so they are left out rather than described from memory.
+The relevance notes explain why a paper matters to this design. They do not claim its results have been reproduced. Cross-paper accuracy percentages have been removed because datasets, preprocessing and evaluation differ.
 
 {{component:papers}}

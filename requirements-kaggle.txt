@@ -1,0 +1,10 @@
+# Preserve Kaggle's GPU-enabled torch build; install missing experiment tools only.
+numpy
+scipy
+pandas
+matplotlib
+tabulate
+tables
+pytest
+onnx
+onnxruntime

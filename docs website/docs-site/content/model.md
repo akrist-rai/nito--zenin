@@ -5,6 +5,11 @@ group: Concepts
 order: 3
 ---
 
+:::warning
+Historical scope: earlier synthetic work or proposals. See System design and Experiment protocol for the current research direction; real-data validation is pending.
+:::
+
+
 ## Input and output
 
 Input is a window of 12 steps (one hour) for every sensor, with five channels: z-scored speed, an observed-mask, sine and cosine of time of day, and day of week. Output is a speed forecast for the next 12 steps, plus a log-scale for each, in z-score space.
@@ -25,7 +30,7 @@ Attention logits get an additive bias, the log of `0.7 Ã— road adjacency + 0.3 Ã
 
 ### Mamba
 
-The selective scan is implemented in pure PyTorch, with `d_state=4`, `d_conv=3` and `expand=1` to keep CPU training fast. If the `mamba_ssm` CUDA kernel is installed and a GPU is present, it is used instead. A unit test checks that the scan is causal.
+The selective scan is implemented in pure PyTorch, with `d_state=4`, `d_conv=3` and `expand=1` to keep CPU training fast. CPU and CUDA now use the same pure-PyTorch parameter path. The earlier optional CUDA branch used different weights and has been removed; GPU parity must be checked on Kaggle. A unit test checks that the scan is causal.
 
 ## The head
 

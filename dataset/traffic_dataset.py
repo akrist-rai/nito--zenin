@@ -19,6 +19,8 @@ class Scaler:
     @classmethod
     def fit(cls, raw):
         obs = raw[raw > 0]
+        if not len(obs) or not np.isfinite(obs).all():
+            raise ValueError("Training data must contain finite observed speeds")
         return cls(obs.mean(), obs.std() + 1e-6)
 
     def transform(self, x):
@@ -64,14 +66,31 @@ class TrafficWindows(Dataset):
 
 
 def load_world(path):
-    w = np.load(path)
-    return {k: w[k] for k in w.files}
+    with np.load(path, allow_pickle=False) as w:
+        world = {k: w[k] for k in w.files}
+    raw, adj = world["data"], world["adj"]
+    if raw.ndim != 3 or raw.shape[-1] != 1 or adj.shape != (raw.shape[1], raw.shape[1]):
+        raise ValueError("Expected data [time,sensor,1] and matching square adjacency")
+    if not np.isfinite(raw).all() or (raw < 0).any() or not np.isfinite(adj).all() or (adj < 0).any():
+        raise ValueError("Speeds and adjacency must be finite and nonnegative")
+    return world
 
 
-def make_splits(world, hist=12, horizon=12):
+def make_splits(world, hist=12, horizon=12, calibration=False):
     raw = world["data"][..., 0]
     spd, sdow = int(world["steps_per_day"]), int(world["start_dow"])
-    bounds = split_bounds(len(raw))
+    if calibration:
+        a, b, c = (int(len(raw) * f) for f in (0.6, 0.7, 0.8))
+        bounds = {"train": (0, a), "val": (a, b), "cal": (b, c), "test": (c, len(raw))}
+    else:
+        bounds = split_bounds(len(raw))
     scaler = Scaler.fit(raw[slice(*bounds["train"])])
-    sets = {k: TrafficWindows(raw[a:b], a, scaler, spd, sdow, hist, horizon) for k, (a, b) in bounds.items()}
+    start_slot = int(world.get("start_slot", 0))
+    sets = {k: TrafficWindows(raw[a:b], a + start_slot, scaler, spd, sdow, hist, horizon) for k, (a, b) in bounds.items()}
+    if 'calendar_features' in world:
+        tf = np.asarray(world['calendar_features'], dtype=np.float32)
+        if tf.shape != (len(raw), 3) or not np.isfinite(tf).all():
+            raise ValueError('Invalid calendar features')
+        for k, (a, b) in bounds.items():
+            sets[k].tf = torch.from_numpy(tf[a:b].copy())
     return sets, scaler, bounds

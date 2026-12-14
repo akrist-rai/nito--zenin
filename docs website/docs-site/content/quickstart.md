@@ -1,73 +1,40 @@
 ---
 title: Quickstart
-description: Run the forecaster, the ablations and the closed-loop simulator on a laptop CPU.
+description: Run the synthetic forecasting API, explore the contract, then train on Kaggle.
 group: Get started
-order: 1
+order: 0
 ---
 
-## What you need
+## What you can use now
 
-Python 3.10 or newer and about 2 GB of free disk. Everything below runs on CPU. The reported runs used two cores.
+The repository includes a CPU forecasting API and a small exported model trained on synthetic data. It predicts 12 five-minute steps for its fixed 60-sensor synthetic network. There is no live traffic feed, arbitrary-city forecasting, or real-world routing endpoint.
 
-```bash
-git clone https://github.com/akrist-rai/reshaping-traffic
-cd reshaping-traffic
-pip install -r requirements.txt
-```
+The public documentation is separate from the Python backend. Until a backend is connected, use a local server or deploy the included Free Render configuration. The playground asks for the actual endpoint; it never substitutes fabricated predictions.
 
-## Generate the data
-
-The real METR-LA files were not available when this was built, so the repo includes a generator for a METR-LA-like world: 60 sensors, 42 days, 5-minute steps, travelling rush-hour waves, random incidents and 2.7% missing readings.
+## Run the API
 
 ```bash
-python generate_data.py --nodes 60 --days 42
+git clone https://github.com/akrist-rai/nito--zenin.git
+cd nito--zenin
+python3.12 -m venv .venv-api
+source .venv-api/bin/activate
+python -m pip install -r requirements-api.txt
+python -m uvicorn service.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
 ```
 
-## Train and compare
+Open `http://127.0.0.1:8000/docs` for interactive OpenAPI documentation. PyTorch is not needed for serving.
 
 ```bash
-python train.py --model stmamba --epochs 10          # full model
-python train.py --model stmamba_static               # ablation: no adaptive graph
-python train.py --model stmamba_nograph              # ablation: no graph attention
-python train.py --model gru                          # baseline
-python evaluate.py                                   # writes results/forecast_metrics.*
+curl --fail http://127.0.0.1:8000/readyz
+curl --fail http://127.0.0.1:8000/v1/examples/synthetic-stmamba-v1 -o request.json
+curl --fail http://127.0.0.1:8000/v1/forecast \
+  -H 'Content-Type: application/json' --data-binary @request.json
 ```
 
-A full ST-Mamba run takes about 30 minutes on two CPU cores and a few minutes on a GPU. Checkpoints land in `runs/<name>/best.pt` with a `log.csv` beside them.
+The example contains generated input speeds, not observed traffic. Forecast responses carry the model hash, sensor order, timestamps, uncertainty method and limitations.
 
-## Run the closed loop
+## Train on Kaggle
 
-```bash
-python -m controllers.closed_loop_eval --days 3
-```
+Open [the Kaggle notebook](https://github.com/akrist-rai/nito--zenin/blob/main/notebooks/kaggle_research.ipynb). Attach trusted data, set its input paths and timezone, then run a linear baseline first. Preserve run folders and the environment manifest before the free session ends. The notebook has been syntax-checked locally but has not been executed on Kaggle.
 
-This writes `results/closed_loop.csv` and one plot per load level.
-
-## Run the v2 experiments
-
-```bash
-bash run_seeds.sh                                    # 3 seeds, v1 vs embeddings
-python multiseed_eval.py                             # mean and std over seeds
-python conformal_eval.py --run stmamba --shift 0.85  # interval coverage under a shift
-```
-
-## Use real METR-LA
-
-Download `metr-la.h5`, `adj_mx.pkl` and `distances_la_2012.csv`, then convert and train:
-
-```bash
-pip install tables
-python -m dataset.metr_la --h5 metr-la.h5 --adj adj_mx.pkl --dist distances_la_2012.csv
-python train.py --data data/metr_la.npz --model stmamba --epochs 60 --batch 32 --d-model 64 --layers 3
-python evaluate.py --data data/metr_la.npz
-```
-
-The real network has 207 sensors and dense attention is quadratic in that number, so use `--d-model 64` and a GPU if you have one. This repo has not been run on real METR-LA yet, so it makes no claim about those numbers.
-
-## Run the tests
-
-```bash
-python -m pytest tests
-```
-
-Seven tests cover Mamba causality, window leakage, metric masking, the router and the simulator.
+Start with the experiment protocol and system design before selecting models. The old routing results remain historical synthetic evidence.

@@ -1,5 +1,6 @@
 'use client';
 
+import {Stack, HStack} from '@astryxdesign/core/Stack';
 import {useEffect, useMemo, useState} from 'react';
 import {usePathname, useRouter} from 'next/navigation';
 import {AppShell} from '@astryxdesign/core/AppShell';
@@ -38,7 +39,7 @@ export function Shell({pages, groups, children}: {pages: NavPage[]; groups: stri
       {groups.map((g) => (
         <SideNavSection key={g} title={g}>
           {pages.filter((p) => p.group === g).map((p) => (
-            <SideNavItem key={p.slug} label={p.title} href={`/docs/${p.slug}`} isSelected={pathname === `/docs/${p.slug}`} />
+            <SideNavItem key={p.slug} label={p.title} href={`/docs/${p.slug}`} isSelected={pathname.replace(/\/$/, '') === `/docs/${p.slug}`} />
           ))}
         </SideNavSection>
       ))}
@@ -53,12 +54,12 @@ export function Shell({pages, groups, children}: {pages: NavPage[]; groups: stri
       topNav={
         <TopNav
           label="Site"
-          heading={<TopNavHeading heading="Reshaping traffic" headingHref="/" />}
+          heading={<TopNavHeading heading="Nito Zenin" headingHref="/" />}
           endContent={
-            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-              <Button variant="secondary" size="sm" icon={<Icon icon="search" />} label="Search" endContent={<span className="hide-sm"><Kbd keys="mod+k" /></span>} onClick={() => setOpen(true)} />
-              <span className="hide-sm"><TopNavItem label="GitHub" href="https://github.com/akrist-rai/reshaping-traffic" target="_blank" rel="noopener noreferrer" /></span>
-            </div>
+            <HStack gap={2} vAlign="center">
+              <Button variant="secondary" size="sm" icon={<Icon icon="search" />} label="Search" endContent={<Stack className="hide-sm"><Kbd keys="mod+k" /></Stack>} onClick={() => setOpen(true)} />
+              <Stack className="hide-sm"><TopNavItem label="GitHub" href="https://github.com/akrist-rai/nito--zenin" target="_blank" rel="noopener noreferrer" /></Stack>
+            </HStack>
           }
         />
       }

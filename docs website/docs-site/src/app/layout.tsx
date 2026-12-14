@@ -5,8 +5,8 @@ import {Shell} from '@/components/Shell';
 import {GROUPS, getPages} from '@/lib/content';
 
 export const metadata: Metadata = {
-  title: {default: 'Reshaping traffic', template: '%s · Reshaping traffic'},
-  description: 'Documentation for reshaping-traffic: spatio-temporal traffic forecasting with graph attention and Mamba, plus closed-loop route control.',
+  title: {default: 'Nito Zenin', template: '%s · Nito Zenin'},
+  description: 'Research-led traffic forecasting: an evidence map, reproducible Kaggle experiments and a synthetic CPU API demo.',
 };
 export const viewport: Viewport = {width: 'device-width', initialScale: 1, viewportFit: 'cover'};
 

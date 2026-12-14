@@ -6,6 +6,11 @@ order: 6
 ---
 
 :::warning
+Historical scope: this page describes the earlier synthetic experiments or design. The System design and Experiment protocol pages define the current direction. Real-data validation is still pending.
+:::
+
+
+:::warning
 All numbers on this page come from a synthetic METR-LA-like world, one seed, CPU only. Do not quote them as METR-LA results.
 :::
 

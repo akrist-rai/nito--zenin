@@ -5,4 +5,4 @@ pandas
 matplotlib
 tabulate
 pytest
-# optional: tables (real METR-LA .h5), mamba-ssm (CUDA kernel, GPU only)
+# optional: tables (real METR-LA .h5); use requirements-kaggle.txt on Kaggle

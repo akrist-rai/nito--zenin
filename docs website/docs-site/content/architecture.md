@@ -5,6 +5,11 @@ group: Concepts
 order: 2
 ---
 
+:::warning
+Historical scope: this page describes the earlier synthetic experiments or design. The System design and Experiment protocol pages define the current direction. Real-data validation is still pending.
+:::
+
+
 ## The two phases
 
 Phase 1 forecasts road speeds 5 to 60 minutes ahead. Phase 2 uses those forecasts to route vehicles and measures, in a closed-loop simulator, whether control reduces travel time. The two are kept separate on purpose: you can score the forecaster without a simulator, and you can swap the forecaster without touching the router.

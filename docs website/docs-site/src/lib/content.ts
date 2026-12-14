@@ -17,7 +17,7 @@ function parse(file: string): Page {
   return {
     slug: file.replace(/\.md$/, ''),
     title: meta.title, description: meta.description, group: meta.group,
-    order: Number(meta.order), body: m[2].trim(),
+    order: Number(meta.order), body: m[2].trim().replace(/\]\(\/results\//g, `](${process.env.NEXT_PUBLIC_BASE_PATH || ''}/results/`),
   };
 }
 

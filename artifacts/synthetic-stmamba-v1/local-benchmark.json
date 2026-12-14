@@ -1,0 +1,8 @@
+{
+  "scope": "Local warm CPU process; includes feature construction and list conversion, excludes HTTP/network. Not host SLA.",
+  "samples": 30,
+  "p50_ms": 3.5510265006450936,
+  "p95_ms": 3.641155649711436,
+  "process_peak_rss_mib": 86.625,
+  "model_sha256": "c7a02a92f184e5099f53435f28c64ed19416eb0b3e72d44b0c8b1211060642e1"
+}

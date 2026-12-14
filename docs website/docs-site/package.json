@@ -21,7 +21,9 @@
     "@astryxdesign/cli": "0.7.23",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
+    "@typescript/typescript6": "^6.0.2",
     "typescript": "^7.0.2"
   },
-  "private": true
+  "private": true,
+  "packageManager": "npm@9.2.0"
 }

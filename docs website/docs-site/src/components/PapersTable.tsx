@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
+import {Stack} from '@astryxdesign/core/Stack';
 import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Table} from '@astryxdesign/core/Table';
@@ -22,18 +22,18 @@ export function PapersTable() {
   }, [cluster, q]);
 
   return (
-    <div>
-      <div className="toolbar-row">
-        <div style={{flex: '1 1 240px', maxWidth: 360}}>
+    <Stack>
+      <Stack className="toolbar-row">
+        <Stack width="100%">
           <TextInput label="Search papers" isLabelHidden startIcon="search" placeholder="Search title, author or idea" value={q} onChange={setQ} hasClear />
-        </div>
+        </Stack>
         <SegmentedControl label="Filter by cluster" value={cluster} onChange={setCluster}>
           <SegmentedControlItem value={ALL} label="All" />
           {CLUSTERS.map((c) => (
             <SegmentedControlItem key={c} value={c} label={c} />
           ))}
         </SegmentedControl>
-      </div>
+      </Stack>
       <Text color="secondary" type="supporting">{rows.length} of {PAPERS.length} papers</Text>
       <Table<Paper>
         data={rows}
@@ -42,15 +42,15 @@ export function PapersTable() {
         columns={[
           {key: 'n', header: '#', width: {type: 'pixel', value: 56}},
           {key: 'title', header: 'Paper', renderCell: (p) => (
-            <div>
+            <Stack>
               <Link href={`https://arxiv.org/abs/${p.arxiv}`} isExternalLink>{p.title}</Link>
-              <div><Text type="supporting" color="secondary">{p.by}, {p.when}</Text></div>
-            </div>
+              <Stack><Text type="supporting" color="secondary">{p.by}, {p.when}. {p.review}.</Text></Stack>
+            </Stack>
           )},
-          {key: 'what', header: 'What it implemented', renderCell: (p) => <Text type="supporting">{p.what}</Text>},
-          {key: 'cluster', header: 'Cluster', width: {type: 'pixel', value: 180}, renderCell: (p) => <Badge label={p.cluster} />},
+          {key: 'what', header: 'Relevance to this project', renderCell: (p) => <Text type="supporting">{p.what}</Text>},
+          {key: 'cluster', header: 'Cluster', width: {type: 'pixel', value: 180}, renderCell: (p) => <Text type="supporting">{p.cluster}</Text>},
         ]}
       />
-    </div>
+    </Stack>
   );
 }

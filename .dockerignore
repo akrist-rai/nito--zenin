@@ -1,0 +1,11 @@
+.git
+.venv*
+node_modules
+docs website
+research
+data
+runs
+results
+tests
+*.ipynb
+.env*

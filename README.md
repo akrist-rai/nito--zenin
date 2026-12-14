@@ -1,3 +1,37 @@
+# Nito Zenin / Reshaping Traffic
+
+Research-led traffic forecasting, with a synthetic CPU API demo and a Kaggle-first path to real-data evaluation.
+
+- [Documentation and API playground](https://akrist-rai.github.io/nito--zenin/)
+- [System design](research/2026-12-14/system-design.md), [research synthesis](research/2026-12-14/synthesis.md), [82-paper catalog](research/2026-12-14/bibliography.md)
+- [Experiment protocol](research/2026-12-14/experiment-plan.md) and [Kaggle notebook](notebooks/kaggle_research.ipynb)
+- [API deployment guide](docs%20website/docs-site/content/deployment.md)
+
+**Status:** the bundled model is trained on synthetic data. No real METR-LA evaluation, live traffic feed or real navigation claim is made. Public Python API deployment requires a connected free hosting account; documentation can be used independently.
+
+## Run the API
+
+```bash
+python3.12 -m venv .venv-api
+source .venv-api/bin/activate
+python -m pip install -r requirements-api.txt
+python -m uvicorn service.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+Open `http://127.0.0.1:8000/docs`. Fetch `/v1/examples/synthetic-stmamba-v1`, then POST that JSON to `/v1/forecast`. The API is fixed to the manifest's sensor network and returns nominal, uncalibrated intervals. Serving uses ONNX Runtime and does not need PyTorch.
+
+Deploy with [Render's Free blueprint](https://render.com/deploy?repo=https://github.com/akrist-rai/nito--zenin). Review the Free plan before creating the service. No paid database or disk is needed. Free services sleep; this is an educational demo, not an availability guarantee.
+
+## Research workflow
+
+Read the design and protocol before running models. Start with persistence, train-only historical average, temporal linear, an STID-inspired MLP and GRU; treat Mamba as a challenger. Use the new Kaggle notebook rather than the earlier exploratory notebook for new runs. Save full run directories between Kaggle sessions. `train.py --resume <run>/last.pt` restores optimizer, scheduler, early-stop and random state; `--epochs` is the total cap. CUDA/CPU use the same weights; optional automatic `mamba-ssm` substitution has been removed.
+
+The scoping review verifies 82 paper records, with selected full-text sections for pivotal sources. It is not an exhaustive systematic review or replication of all papers. Procedural attribution is recorded in the synthesis.
+
+## Historical experiments
+
+The material below documents the earlier synthetic study. Current design choices and release gates are defined above; synthetic scores cannot establish real-world forecasting or routing performance.
+
 # 🚦 Nito Zenin
 
 **Spatio-temporal traffic forecasting (GAT × Mamba) + closed-loop route control.**
@@ -72,8 +106,7 @@ speeds [B,T,N,F] ─► linear + node embedding
 ```
 
 * **Graph attention** with a log-prior bias = `0.7·(road adjacency) + 0.3·(state-conditioned adaptive graph)`.
-* **Mamba**: real selective-scan implementation in pure PyTorch (`model/mamba_block.py`); uses the `mamba_ssm` CUDA
-  kernel automatically when installed and on GPU.
+* **Mamba**: real selective-scan implementation in pure PyTorch (`model/mamba_block.py`); uses the same pure-PyTorch parameters on CPU and CUDA.
 * **Loss**: masked Laplace NLL (its median is MAE-optimal, and the scale gives uncertainty with no MC-dropout needed).
 * **Missing data**: readings equal to 0 are masked in the loss and metrics on **raw** speed; inputs carry a mask channel;
   normalisation statistics come from observed training readings only.

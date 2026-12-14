@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
+import {Stack} from '@astryxdesign/core/Stack';
 import {Heading} from '@astryxdesign/core/Heading';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Text} from '@astryxdesign/core/Text';
@@ -21,8 +21,8 @@ export function Decisions() {
   }, [layer, sort]);
 
   return (
-    <div>
-      <div className="toolbar-row">
+    <Stack>
+      <Stack className="toolbar-row">
         <SegmentedControl label="Filter by layer" value={layer} onChange={setLayer}>
           <SegmentedControlItem value="All" label="All" />
           {data.layers.map((l) => <SegmentedControlItem key={l} value={l} label={l} />)}
@@ -31,17 +31,17 @@ export function Decisions() {
           <SegmentedControlItem value="order" label="In order" />
           <SegmentedControlItem value="weight" label="By weight" />
         </SegmentedControl>
-      </div>
+      </Stack>
       {rows.map((d) => (
         <section className="decision" key={d.id} id={d.id.toLowerCase()}>
-          <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center'}}>
+          <Stack direction="horizontal" wrap="wrap" gap={3} vAlign="center">
             <Text type="supporting" color="secondary">{d.id} · {d.layer}</Text>
-            <Badge label={EV[d.ev]} variant={VARIANT[d.ev]} />
-            <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
-              <span className="weight-bar" style={{width: d.weight * 10}} aria-hidden />
+            <Text type="supporting">{EV[d.ev]}</Text>
+            <Stack direction="horizontal" gap={2} vAlign="center">
+
               <Text type="supporting">Weight {d.weight} of 10</Text>
-            </span>
-          </div>
+            </Stack>
+          </Stack>
           <Heading level={3}>{d.name}</Heading>
           <dl>
             <dt><Text type="supporting">Chosen</Text></dt><dd><Text>{d.what}</Text></dd>
@@ -51,6 +51,6 @@ export function Decisions() {
           </dl>
         </section>
       ))}
-    </div>
+    </Stack>
   );
 }

@@ -10,12 +10,14 @@ Files (from the DCRNN release, https://github.com/liuxu77/LargeST or the DCRNN R
 """
 import argparse
 import pickle
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 
-def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0.1):
+def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0.1,
+          network_id="metr-la", timezone="America/Los_Angeles"):
     if str(h5_path).endswith(".csv"):                      # e.g. METR-LA.csv from the Zenodo "PEMS-BAY and METR-LA in csv" record
         df = pd.read_csv(h5_path, index_col=0)
         df.index = pd.to_datetime(df.index)
@@ -23,6 +25,14 @@ def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0
         df = df.fillna(0.0)
     else:
         df = pd.read_hdf(h5_path)                          # needs `pip install tables`
+    df.index = pd.to_datetime(df.index)
+    if not df.index.is_monotonic_increasing or not df.index.is_unique:
+        raise ValueError("Timestamps must be unique and increasing")
+    if len(df) < 2 or not ((df.index[1:] - df.index[:-1]) == pd.Timedelta(minutes=5)).all():
+        raise ValueError("Expected regular five-minute timestamps; repair gaps explicitly")
+    if not df.columns.is_unique:
+        raise ValueError("Duplicate sensor IDs")
+    df = df.fillna(0.0)
     data = df.values.astype(np.float32)                    # zeros mark missing readings
     with open(adj_pkl, "rb") as f:
         ids, id_to_idx, adj_w = pickle.load(f, encoding="latin1")
@@ -30,9 +40,8 @@ def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0
     cols = [int(c) for c in df.columns]
     order = [ids.index(c) for c in cols]
     adj_w = np.asarray(adj_w)[np.ix_(order, order)]
-    adj = (adj_w > edge_thresh).astype(np.float32)
+    adj = np.where(adj_w > edge_thresh, adj_w, 0).astype(np.float32)
     np.fill_diagonal(adj, 0)
-    adj = np.maximum(adj, adj.T)
 
     N = data.shape[1]
     dist = np.zeros((N, N), dtype=np.float32)
@@ -44,17 +53,27 @@ def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0
                 dist[idx[int(a)], idx[int(b)]] = cost / 1000.0
         dist = np.minimum(np.where(dist > 0, dist, np.inf), np.where(dist.T > 0, dist.T, np.inf))
         dist = np.where(np.isinf(dist), 0, dist)
-    # route only over edges that have a distance; fall back to 1 km
-    dist = np.where(adj > 0, np.where(dist > 0, dist, 1.0), 0.0).astype(np.float32)
-
-    clean = pd.DataFrame(np.where(data == 0, np.nan, data)).ffill().bfill().values.astype(np.float32)
-    start = pd.Timestamp(df.index[0])
+    # Sensor distances are metadata, not a validated drivable topology. No invented links.
+    dist = np.where(adj > 0, dist, 0.0).astype(np.float32)
+    clean = pd.DataFrame(np.where(data == 0, np.nan, data)).ffill().fillna(0.0).values.astype(np.float32)
+    calendar = df.index.tz_convert(timezone) if df.index.tz is not None else df.index
+    start = pd.Timestamp(calendar[0])
+    angle = (calendar.hour * 60 + calendar.minute).to_numpy() / 1440 * 2 * np.pi
+    calendar_features = np.stack([np.sin(angle), np.cos(angle), calendar.day_of_week.to_numpy() / 6], -1).astype(np.float32)
+    if not np.isfinite(data).all() or (data < 0).any():
+        raise ValueError("Speeds must be finite and nonnegative")
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         out, data=data[:, :, None], clean=clean, adj=adj, dist=dist,
         pos=np.zeros((N, 2), np.float32), steps_per_day=np.array(288),
-        start_dow=np.array(start.dayofweek),
+        start_dow=np.array(start.day_of_week),
+        start_slot=np.array(start.hour * 12 + start.minute // 5),
+        sensor_ids=np.array([str(c) for c in cols]), data_kind=np.array("real"),
+        network_id=np.array(network_id), timezone=np.array(timezone),
+        start_timestamp=np.array(start.isoformat()), routing_validated=np.array(False),
+        calendar_features=calendar_features, timestamps=np.array(df.index.astype(str), dtype=str),
     )
-    print(f"saved {out}: data {data.shape}, edges {int(adj.sum() // 2)}, zeros {np.mean(data == 0):.1%}")
+    print(f"saved {out}: data {data.shape}, directed edges {int((adj > 0).sum())}, zeros {np.mean(data == 0):.1%}")
 
 
 if __name__ == "__main__":
@@ -63,5 +82,7 @@ if __name__ == "__main__":
     ap.add_argument("--adj", required=True)
     ap.add_argument("--dist", default=None)
     ap.add_argument("--out", default="data/metr_la.npz")
+    ap.add_argument("--network-id", default="metr-la")
+    ap.add_argument("--timezone", default="America/Los_Angeles", help="Source calendar convention; verify against dataset metadata")
     a = ap.parse_args()
-    build(a.h5, a.adj, a.dist, a.out)
+    build(a.h5, a.adj, a.dist, a.out, network_id=a.network_id, timezone=a.timezone)

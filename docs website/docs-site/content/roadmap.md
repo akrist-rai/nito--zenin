@@ -5,6 +5,11 @@ group: Research
 order: 12
 ---
 
+:::warning
+Historical scope: this page describes the earlier synthetic experiments or design. The System design and Experiment protocol pages define the current direction. Real-data validation is still pending.
+:::
+
+
 Phases are ordered by dependency, not scaled to dates. Each gate is a pass or fail test on held-out data. Stop at a gate that fails, because the next phase would rest on nothing.
 
 {{figure:roadmap}}

@@ -5,6 +5,11 @@ group: Research
 order: 11
 ---
 
+:::warning
+Historical scope: earlier synthetic work or proposals. See System design and Experiment protocol for the current research direction; real-data validation is pending.
+:::
+
+
 Items marked *untested idea* have no supporting paper in the literature map and are proposals.
 
 ## Data and ingestion

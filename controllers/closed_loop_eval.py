@@ -165,6 +165,8 @@ def main():
     suffix = "" if a.compliance >= 1.0 else f"_comp{a.compliance}"
 
     world = load_world(a.data)
+    if str(world.get('data_kind', 'synthetic')) != 'synthetic' and not bool(world.get('routing_validated', False)):
+        raise ValueError('Real sensor graphs are not validated road networks; routing evaluation is disabled')
     _, scaler, bounds = make_splits(world)
     cfg = json.load(open(os.path.join(a.run, "config.json")))
     model = build_model(cfg["model"], world["adj"], cfg["d_model"], cfg["layers"])

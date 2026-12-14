@@ -1,22 +1,15 @@
 """
 Mamba (selective state-space) block.
 
-Uses the CUDA kernel from `mamba_ssm` when it is installed and the tensor is on
-GPU; otherwise falls back to a *real* pure-PyTorch selective scan (sequential
-over time, fine for the short windows used here). The old CPU fallback in this
-repo did no sequence mixing at all.
+Uses the same parameters and pure-PyTorch selective scan on CPU and GPU.
+An independent optional Mamba module is NOT a kernel replacement: switching
+between those modules would serve different weights after GPU training.
 """
 import math
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
-try:  # optional fast path
-    from mamba_ssm import Mamba as _FastMamba
-except Exception:  # pragma: no cover
-    _FastMamba = None
-
 
 class MambaBlock(nn.Module):
     def __init__(self, d_model, d_state=4, d_conv=3, expand=1):
@@ -37,12 +30,7 @@ class MambaBlock(nn.Module):
         with torch.no_grad():
             self.dt_proj.bias.copy_(dt + torch.log(-torch.expm1(-dt)))   # inverse softplus
 
-        self._fast = _FastMamba(d_model=d_model, d_state=16, d_conv=4, expand=expand) \
-            if _FastMamba is not None else None
-
     def forward(self, x):                       # x: [B, L, D]
-        if self._fast is not None and x.is_cuda:
-            return self._fast(x)
         B, L, _ = x.shape
         x, z = self.in_proj(x).chunk(2, dim=-1)
         x = F.silu(self.conv(x.transpose(1, 2))[..., :L].transpose(1, 2))

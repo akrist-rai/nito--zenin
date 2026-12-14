@@ -7,3 +7,11 @@ training_metrics.csv
 training.log
 checkpoint.pt
 .pytest_cache/
+research/2026-12-14/arxiv-metadata.xml
+research/2026-12-14/metadata.json
+research/2026-12-14/arxiv-retrieval-error.txt
+.venv*/
+.env
+.env.*
+!.env.example
+artifacts/*/export-inputs.npz

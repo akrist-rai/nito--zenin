@@ -1,3 +1,4 @@
+import {Stack} from '@astryxdesign/core/Stack';
 import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
@@ -5,59 +6,59 @@ import {Link} from '@astryxdesign/core/Link';
 import {GROUPS, getPages} from '@/lib/content';
 
 const STATS = [
-  {n: '1.49 mph', t: 'Test MAE at 60 minutes for the full model, against 1.87 for a GRU and 4.95 for persistence. Synthetic data.'},
-  {n: '80.5%', t: 'Coverage of the central 80% Laplace interval on the held-out split.'},
-  {n: '−30%', t: 'Mean travel time against static routing at heavy load. Forecasts did not add to this, and the page says so.'},
+  {n: '82 papers', t: 'Verified metadata and an evidence map, with selected-section review of pivotal sources.'},
+  {n: '5–60 min', t: 'Forecast horizons for one registered sensor network. Current demo weights are synthetic-trained.'},
+  {n: 'Free plans', t: 'Kaggle training, static documentation and a sleeping CPU API. No availability guarantee.'},
 ];
 
 export default function Home() {
   const pages = getPages();
   return (
-    <div className="home">
-      <div className="home-hero">
+    <Stack className="home">
+      <Stack className="home-hero">
         <Text type="supporting" color="secondary">Documentation</Text>
-        <Heading level={1} type="display-1">Forecast traffic, then route with it</Heading>
-        <div className="doc-lead">
+        <Heading level={1} type="display-1">Traffic forecasting, built on evidence</Heading>
+        <Stack className="doc-lead">
           <Text type="large" color="secondary">
-            Reshaping traffic forecasts road speeds up to an hour ahead with graph attention and Mamba, reports how sure it is, and tests in a closed-loop simulator whether those forecasts reduce travel times. These docs cover how it works, what the experiments showed, the design decisions and a 53-paper literature review.
+            A student research project with a usable forecasting contract, a synthetic demo and a reproducible path to real-data evaluation. Explore the system design, compare simple baselines on Kaggle, and serve a small model through a CPU API.
           </Text>
-        </div>
-        <div className="home-actions">
+        </Stack>
+        <Stack className="home-actions">
           <Button variant="primary" label="Quickstart" href="/docs/quickstart" />
-          <Button variant="secondary" label="Read the results" href="/docs/results" />
+          <Button variant="secondary" label="Try the API" href="/docs/api" />
           <Button variant="ghost" label="Literature map" href="/docs/papers" />
-        </div>
-      </div>
+        </Stack>
+      </Stack>
 
-      <div className="stat-row">
+      <Stack className="stat-row">
         {STATS.map((s) => (
-          <div key={s.n}>
+          <Stack key={s.n}>
             <Heading level={2} type="display-3">{s.n}</Heading>
             <Text color="secondary">{s.t}</Text>
-          </div>
+          </Stack>
         ))}
-      </div>
+      </Stack>
 
       <Heading level={2}>What is inside</Heading>
       {GROUPS.map((g) => (
-        <section key={g} style={{marginTop: 32}}>
+        <section key={g} style={{marginTop: 'var(--spacing-8)'}}>
           <Text type="label" color="secondary">{g}</Text>
-          <div className="section-grid">
+          <Stack className="section-grid">
             {pages.filter((p) => p.group === g).map((p) => (
-              <div key={p.slug}>
+              <Stack key={p.slug}>
                 <Link href={`/docs/${p.slug}`} weight="semibold">{p.title}</Link>
-                <div><Text type="supporting" color="secondary">{p.description}</Text></div>
-              </div>
+                <Stack><Text type="supporting" color="secondary">{p.description}</Text></Stack>
+              </Stack>
             ))}
-          </div>
+          </Stack>
         </section>
       ))}
 
-      <div style={{marginTop: 64}}>
+      <Stack style={{marginTop: 'var(--spacing-10)'}}>
         <Text type="supporting" color="secondary">
-          All results come from a synthetic METR-LA-like world, one seed, on CPU. Real METR-LA has not been run yet.
+          Research demo: existing forecasting results use synthetic data. Real METR-LA evaluation and public backend deployment are pending. No live traffic or navigation claims.
         </Text>
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   );
 }

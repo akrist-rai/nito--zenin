@@ -1,0 +1,25 @@
+{
+  "cases": 3,
+  "missing_fractions": [
+    0.0,
+    0.1,
+    0.3
+  ],
+  "max_absolute_errors_point_scale": [
+    [
+      1.52587890625e-05,
+      1.430511474609375e-06
+    ],
+    [
+      7.62939453125e-06,
+      1.9073486328125e-06
+    ],
+    [
+      7.62939453125e-06,
+      2.86102294921875e-06
+    ]
+  ],
+  "atol": 0.001,
+  "rtol": 0.0001,
+  "scope": "Numerical export parity only; not forecasting validation."
+}

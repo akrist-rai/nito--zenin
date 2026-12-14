@@ -86,6 +86,9 @@ def generate(n_nodes=100, days=60, seed=0, steps_per_day=STEPS_PER_DAY,
         "data": data[:, :, None], "clean": clean,
         "adj": A.astype(np.float32), "dist": dist_km, "pos": pos.astype(np.float32),
         "steps_per_day": np.array(steps_per_day), "start_dow": np.array(0),
+        "start_slot": np.array(0), "data_kind": np.array("synthetic"),
+        "network_id": np.array(f"synthetic-la-{n_nodes}"),
+        "sensor_ids": np.array([f"synthetic-{i:03d}" for i in range(n_nodes)]),
     }
 
 

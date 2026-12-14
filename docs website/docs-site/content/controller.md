@@ -5,6 +5,11 @@ group: Concepts
 order: 4
 ---
 
+:::warning
+Historical scope: earlier synthetic work or proposals. See System design and Experiment protocol for the current research direction; real-data validation is pending.
+:::
+
+
 ## What it decides
 
 For each origin-destination pair the router finds the best route and an alternative. A logistic rule turns the cost gap into a traffic split.

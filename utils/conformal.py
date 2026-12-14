@@ -15,13 +15,20 @@ def scores(mean, logb, y):
 
 def conformal_q(cal_scores, cal_mask, alpha):
     """Per-horizon finite-sample quantile. cal_*: [W, P, N] -> q [P]."""
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must be strictly between zero and one")
+    if cal_scores.shape != cal_mask.shape or cal_scores.ndim != 3:
+        raise ValueError("Scores and masks must have matching [window,horizon,sensor] shape")
     P = cal_scores.shape[1]
     q = np.zeros(P)
     for h in range(P):
         s = cal_scores[:, h][cal_mask[:, h]]
         n = len(s)
-        lvl = min(1.0, np.ceil((n + 1) * (1 - alpha)) / n)
-        q[h] = np.quantile(s, lvl)
+        if not n or not np.isfinite(s).all():
+            raise ValueError(f"Horizon {h} has no finite observed calibration sample")
+        rank = int(np.ceil((n + 1) * (1 - alpha)))
+        # The (n+1)-st order statistic is infinity, not the observed maximum.
+        q[h] = np.inf if rank > n else np.partition(s, rank - 1)[rank - 1]
     return q
 
 
