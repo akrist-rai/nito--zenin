@@ -1,13 +1,19 @@
 # Delivery progress
 
-- [x] Inspect current implementation, reported experiments, documentation, and repository access.
-- [x] Verify and expand literature; inspect pivotal primary sources (82 records, selected-section review; detailed catalog being formatted).
-- [x] Write decision-backed system design and experimental plan before implementation.
-- [x] Implement bounded API, artifact handling, and Kaggle training workflow consistent with the design.
-- [x] Update the existing documentation website and interactive usage examples.
-- [x] Test training plumbing with tiny synthetic checks, API behavior, and website builds.
-- [ ] Publish through verified free hosting and record real deployed URLs or exact account blockers.
+- [x] Audit the implementation and historical synthetic results.
+- [x] Verify 82 literature records, review pivotal sections, and write the synthesis.
+- [x] Specify the research direction, system design, experiment protocol and release gates before runtime edits.
+- [x] Implement the bounded CPU API, checked artifact export, compact baselines, full-state resume and Kaggle notebook.
+- [x] Update and browser-test the documentation and interactive API client.
+- [x] Pass 31 Python tests; one CUDA parity test is skipped locally.
+- [x] Build and publish GitHub Pages; verify public pages, assets and search.
+- [ ] Connect a Render account and verify the public API readiness and forecast endpoints.
+- [ ] Execute real-data Kaggle experiments and review results before promoting a real-data model.
 
-Constraints: no paid compute/services; heavy training on Kaggle; existing model has only synthetic evidence. GitHub account `akrist-rai` is authenticated; repository `akrist-rai/reshaping-traffic` is public. GitHub Pages is not configured at the start.
+Documentation: https://akrist-rai.github.io/nito--zenin/
 
-GitHub now reports canonical repository `akrist-rai/nito--zenin`; Pages is configured for Actions. Hugging Face login is available. Render connection is still pending.
+Repository: https://github.com/akrist-rai/nito--zenin
+
+GitHub Pages deployment of implementation commit `f553747` passed. Hugging Face sign-in is available. No Render integration is connected in this session and no public backend URL has been supplied. The Free blueprint is published; no paid resource has been created. A prepared backend is not represented as live.
+
+Current weights remain synthetic-trained. Local parity and performance checks establish engineering behavior, not real-traffic accuracy. The notebook is syntax-checked, not Kaggle-executed. See `validation.md` for scope and limitations.

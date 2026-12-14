@@ -1,0 +1,25 @@
+{
+  "checked_on": "2026-12-14",
+  "documentation": {
+    "status": "verified_live",
+    "url": "https://akrist-rai.github.io/nito--zenin/",
+    "initial_deployment_commit": "f5537479463813fd4cc6657c1b635e03453c4203",
+    "workflow_url": "https://github.com/akrist-rai/nito--zenin/actions/runs/49298415245"
+  },
+  "api": {
+    "status": "awaiting_free_host_account",
+    "url": null,
+    "deploy_url": "https://render.com/deploy?repo=https://github.com/akrist-rai/nito--zenin",
+    "local_validation": "31 passed; 1 CUDA check skipped"
+  },
+  "model": {
+    "id": "synthetic-stmamba-v1",
+    "data_kind": "synthetic",
+    "real_data_validation": "pending"
+  },
+  "kaggle": {
+    "notebook": "notebooks/kaggle_research.ipynb",
+    "execution": "pending"
+  },
+  "paid_resources_created": false
+}

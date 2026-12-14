@@ -14,3 +14,5 @@ Checks performed on 2026-12-14. Final Python suite: 31 passed, 1 CUDA test skipp
 - A local warm-process benchmark recorded 30 requests at about 3.6 ms median/p95 and 87 MiB peak RSS. This excludes HTTP/network latency and is not a hosted-service SLA; exact measurements are in the artifact directory.
 
 Public backend readiness and a live remote forecast are separate deployment gates. No public API is claimed until they pass. The exported synthetic artifact has no recovered original dataset checksum; that gap is retained as null in its manifest rather than invented.
+
+The public GitHub Pages home, system-design, API, papers and results pages returned HTTP 200. Public-browser checks passed for scripts, paper filtering and images. The API playground correctly starts disabled without an endpoint; no remote forecast is implied.

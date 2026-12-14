@@ -2,7 +2,7 @@ name: Publish documentation
 on:
   push:
     branches: [main]
-    paths: ['docs website/docs-site/**', '.github/workflows/docs.yml']
+    paths: ['docs website/docs-site/**', 'research/**', '.github/workflows/docs.yml']
   workflow_dispatch:
 permissions:
   contents: read
