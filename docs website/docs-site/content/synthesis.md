@@ -1,8 +1,8 @@
 ---
-title: Research synthesis
-description: What the evidence changes about this project and what remains untested.
+title: Research direction
+description: The evidence behind our model comparisons and the questions still open.
 group: Research
-order: 1
+order: 21
 ---
 
 Date: 2026-12-14. Scope and retrieval limitations are in `review-method.md`. The catalog contains 82 distinct arXiv records: 53 existing candidates and 29 additions. Metadata was retrieved from arXiv; abstracts or abstract excerpts were screened. Selected methodology, evaluation, and theorem sections of pivotal works were examined more closely. This is not 82 full-paper replications or an exhaustive systematic review.

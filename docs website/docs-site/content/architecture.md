@@ -1,7 +1,7 @@
 ---
 title: Architecture
 description: How data flows from sensors to forecasts to routing decisions, and what v2 adds.
-group: Concepts
+group: Archive
 order: 2
 ---
 

@@ -29,4 +29,4 @@ export function getPage(slug: string): Page | undefined {
   return getPages().find((p) => p.slug === slug);
 }
 
-export const GROUPS = ['Get started', 'Concepts', 'Evidence', 'Design', 'Research'];
+export const GROUPS = ['Get started', 'Build', 'Research', 'Archive'];

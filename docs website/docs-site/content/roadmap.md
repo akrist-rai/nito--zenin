@@ -1,7 +1,7 @@
 ---
 title: Roadmap
 description: Four phases ordered by dependency, each behind a pass-or-fail gate, plus the main risks.
-group: Research
+group: Archive
 order: 12
 ---
 

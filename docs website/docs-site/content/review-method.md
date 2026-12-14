@@ -1,8 +1,8 @@
 ---
-title: Review method
-description: Search scope and honest limits of this 82-record literature review.
+title: Review methodology
+description: The search scope, evidence standards and limits of the literature review.
 group: Research
-order: 3
+order: 24
 ---
 
 Search date: 2026-12-14. Project at start: `428ac08`.

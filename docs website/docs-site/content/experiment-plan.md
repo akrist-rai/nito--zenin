@@ -1,8 +1,8 @@
 ---
-title: Experiment protocol
-description: Baselines, splits, seeds, calibration and promotion criteria.
+title: Evaluation protocol
+description: Predeclared splits, baselines, metrics and promotion criteria.
 group: Research
-order: 2
+order: 22
 ---
 
 Date: 2026-12-14. This is a proposed protocol, not completed results. The initial API uses the existing synthetic checkpoint only.

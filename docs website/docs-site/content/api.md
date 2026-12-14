@@ -1,13 +1,15 @@
 ---
-title: Forecast API and playground
-description: A bounded REST interface with an honest synthetic demo and editable request example.
-group: Get started
-order: 1
+title: API reference
+description: The request contract, response fields and a live client for the forecast service.
+group: Build
+order: 11
 ---
 
-## Deployment status
+## Try the forecast service
 
-The backend is tested locally and ready to deploy; a public API URL has not yet been verified. Enter your deployed endpoint below. For local development, open the documentation locally or use the API's own `/docs` page; browsers may block requests from an HTTPS site to a local HTTP server.
+Base URL: `https://nito-zenin-api.onrender.com`. Load the generated example, then send a forecast. The request editor exposes the full JSON contract. The shared demo needs no key; the free host may take about a minute to wake.
+
+The example and deployed weights are synthetic. A successful request demonstrates the interface, not accuracy on real traffic.
 
 {{component:playground}}
 
@@ -53,7 +55,7 @@ The service stores no submitted history and logs only request ID, model and timi
 ```python
 import json
 import urllib.request
-base = 'http://127.0.0.1:8000'  # Replace with your verified HTTPS deployment.
+base = 'https://nito-zenin-api.onrender.com'
 with urllib.request.urlopen(base + '/v1/examples/synthetic-stmamba-v1', timeout=120) as r:
     example = json.load(r)
 request = urllib.request.Request(base + '/v1/forecast',

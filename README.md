@@ -7,7 +7,7 @@ Research-led traffic forecasting, with a synthetic CPU API demo and a Kaggle-fir
 - [Experiment protocol](research/2026-12-14/experiment-plan.md) and [Kaggle notebook](notebooks/kaggle_research.ipynb)
 - [API deployment guide](docs%20website/docs-site/content/deployment.md)
 
-**Status:** the bundled model is trained on synthetic data. No real METR-LA evaluation, live traffic feed or real navigation claim is made. Public Python API deployment requires a connected free hosting account; documentation can be used independently.
+**Status:** the bundled model is trained on synthetic data. No real METR-LA evaluation, live traffic feed or real navigation claim is made. The public API is live at https://nito-zenin-api.onrender.com; its interactive reference is at https://nito-zenin-api.onrender.com/docs. The Free host may sleep between requests.
 
 ## Run the API
 

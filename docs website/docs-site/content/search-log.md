@@ -1,8 +1,8 @@
 ---
-title: Search log
-description: Queries, source verification, selected-section review and corrections.
+title: Sources & search log
+description: A traceable record of queries, retrieval and source verification.
 group: Research
-order: 4
+order: 25
 ---
 
 Date: 2026-12-14. This log records exploratory searches, not an exhaustive database search or PRISMA count.

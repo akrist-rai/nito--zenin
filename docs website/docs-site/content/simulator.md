@@ -1,7 +1,7 @@
 ---
 title: The simulator
 description: A small closed-loop world where vehicles take time to drive and load roads as they arrive.
-group: Concepts
+group: Archive
 order: 5
 ---
 

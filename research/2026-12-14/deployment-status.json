@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-14",
+  "checked_on": "2026-12-15",
   "documentation": {
     "status": "verified_live",
     "url": "https://akrist-rai.github.io/nito--zenin/",
@@ -7,10 +7,21 @@
     "workflow_url": "https://github.com/akrist-rai/nito--zenin/actions/runs/49298415245"
   },
   "api": {
-    "status": "awaiting_free_host_account",
-    "url": null,
-    "deploy_url": "https://render.com/deploy?repo=https://github.com/akrist-rai/nito--zenin",
-    "local_validation": "31 passed; 1 CUDA check skipped"
+    "status": "verified_live",
+    "url": "https://nito-zenin-api.onrender.com",
+    "openapi_docs": "https://nito-zenin-api.onrender.com/docs",
+    "host": "Render",
+    "plan": "free",
+    "region": "singapore",
+    "service_id": "srv-dcg3jtbl550s73e68klg",
+    "deployment_id": "dep-dcg3jubl550s73e68ohg",
+    "automatic_deployment": false,
+    "verified": [
+      "readyz HTTP 200",
+      "forecast HTTP 200, shape [12,60]",
+      "artifact hash matches bundled model",
+      "CORS allows documentation origin"
+    ]
   },
   "model": {
     "id": "synthetic-stmamba-v1",

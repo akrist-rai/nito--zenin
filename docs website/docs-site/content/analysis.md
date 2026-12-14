@@ -1,7 +1,7 @@
 ---
 title: What the papers did
 description: The current synthesis supersedes the earlier exploratory literature notes.
-group: Research
+group: Archive
 order: 10
 ---
 

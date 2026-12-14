@@ -11,7 +11,7 @@ type Row = {minute: number; speed: string; lower: string; upper: string};
 export function Playground() {
   const [endpoint, setEndpoint] = useState(process.env.NEXT_PUBLIC_API_BASE_URL || '');
   const [body, setBody] = useState('');
-  const [status, setStatus] = useState('Enter a deployed API URL to begin. The bundled model is synthetic-trained.');
+  const [status, setStatus] = useState('Load the generated example, then send a forecast. The current model is synthetic-trained.');
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [sensor, setSensor] = useState('');
@@ -44,7 +44,7 @@ export function Playground() {
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Request failed.'); }
     finally { setBusy(false); }
   }
-  return <Stack gap={4} paddingBlock={4}>
+  return <Stack gap={4} className="playground">
     <TextInput label="API base URL" value={endpoint} onChange={setEndpoint} placeholder="https://your-service.onrender.com" type="url" />
     <HStack gap={3} wrap="wrap">
       <Button label="Load generated example" onClick={() => run(false)} isDisabled={busy || !endpoint.trim()} />

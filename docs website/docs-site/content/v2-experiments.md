@@ -1,7 +1,7 @@
 ---
 title: v2 phase 1
 description: Embeddings, conformal calibration and multi-seed runs, with a negative result on the embeddings.
-group: Evidence
+group: Archive
 order: 7
 ---
 

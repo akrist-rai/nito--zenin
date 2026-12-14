@@ -1,9 +1,15 @@
 ---
-title: Free deployment
-description: Publish static docs on GitHub Pages and a stateless Python API on Render Free.
-group: Get started
-order: 2
+title: Deployment & operations
+description: Run the service locally, deploy on Free hosting, and understand its operating limits.
+group: Build
+order: 14
 ---
+
+## Current deployment
+
+The documentation is hosted on GitHub Pages. The API runs on a Render **Free** instance in Singapore at [nito-zenin-api.onrender.com](https://nito-zenin-api.onrender.com/docs). Readiness, a forecast request and browser-origin CORS have been verified. The deployed model remains synthetic-trained.
+
+API automatic deployment is currently disabled: documentation changes do not rebuild the backend. Redeploy the backend deliberately when its code or reviewed artifact changes. The website publishes automatically from the main branch.
 
 ## Cost boundary
 

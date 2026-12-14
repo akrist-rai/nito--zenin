@@ -1,7 +1,7 @@
 ---
 title: The controller
 description: How forecasts become routing decisions, and why the split is guarded.
-group: Concepts
+group: Archive
 order: 4
 ---
 

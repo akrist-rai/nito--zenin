@@ -1,7 +1,7 @@
 ---
 title: The forecaster
 description: Graph attention over sensors, a selective state-space scan over time, and a Laplace head that reports its own uncertainty.
-group: Concepts
+group: Archive
 order: 3
 ---
 

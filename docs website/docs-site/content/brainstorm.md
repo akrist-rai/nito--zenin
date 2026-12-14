@@ -1,7 +1,7 @@
 ---
 title: Idea backlog
 description: Every idea for the project, grouped by layer, with the model or method that fits.
-group: Research
+group: Archive
 order: 11
 ---
 

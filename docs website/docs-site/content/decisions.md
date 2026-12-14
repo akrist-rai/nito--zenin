@@ -1,7 +1,7 @@
 ---
 title: Design decisions
 description: Nineteen decisions, each with its weight, what was chosen, why, what it caused, and what the alternative was.
-group: Design
+group: Archive
 order: 8
 ---
 

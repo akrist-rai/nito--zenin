@@ -1,11 +1,11 @@
 ---
-title: System design
-description: The research-to-API architecture, alternatives, boundaries and release gates.
-group: Design
-order: 1
+title: System architecture
+description: How data, experiments, artifacts and serving fit together—and why.
+group: Research
+order: 20
 ---
 
-Status: implementation specification, written before runtime changes on 2026-12-14. Product goal confirmed by the user: credible research plus a usable public forecasting API and demo. Budget: zero recurring spend. Training: Kaggle; local work: code, documentation, small checks.
+Status: architecture specification, written before runtime changes on 2026-12-14. Deployment update, 2026-12-15: the documentation and synthetic API are public; readiness, forecast output and CORS have been verified. The API runs on Render Free in Singapore. Product goal confirmed by the user: credible research plus a usable public forecasting API and demo. Budget: zero recurring spend. Training: Kaggle; local work: code, documentation, small checks.
 
 ## Product boundary and success criteria
 

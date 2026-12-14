@@ -3,7 +3,7 @@
 import {useMemo, useState} from 'react';
 import {Stack} from '@astryxdesign/core/Stack';
 import {Link} from '@astryxdesign/core/Link';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {Selector} from '@astryxdesign/core/Selector';
 import {Table} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -23,16 +23,11 @@ export function PapersTable() {
 
   return (
     <Stack>
-      <Stack className="toolbar-row">
+      <Stack className="paper-filters">
         <Stack width="100%">
-          <TextInput label="Search papers" isLabelHidden startIcon="search" placeholder="Search title, author or idea" value={q} onChange={setQ} hasClear />
+          <TextInput label="Search papers" startIcon="search" placeholder="Search title, author or idea" value={q} onChange={setQ} hasClear />
         </Stack>
-        <SegmentedControl label="Filter by cluster" value={cluster} onChange={setCluster}>
-          <SegmentedControlItem value={ALL} label="All" />
-          {CLUSTERS.map((c) => (
-            <SegmentedControlItem key={c} value={c} label={c} />
-          ))}
-        </SegmentedControl>
+        <Selector label="Research area" value={cluster} onChange={v=>setCluster(v||ALL)} options={[ALL,...CLUSTERS]} />
       </Stack>
       <Text color="secondary" type="supporting">{rows.length} of {PAPERS.length} papers</Text>
       <Table<Paper>

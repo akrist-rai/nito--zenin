@@ -3,7 +3,9 @@
 import {Stack} from '@astryxdesign/core/Stack';
 import {Playground} from './Playground';
 import {useMemo} from 'react';
-import {Banner} from '@astryxdesign/core/Banner';
+import {NetworkExplorer} from './NetworkExplorer';
+import {Link} from '@astryxdesign/core/Link';
+import {HStack} from '@astryxdesign/core/Stack';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Markdown} from '@astryxdesign/core/Markdown';
 import {createMarkdownHeadingLinks} from '@astryxdesign/core/Markdown/plugins';
@@ -45,26 +47,29 @@ export function Doc(props: {slug: string; title: string; group: string; descript
   return (
     <Stack className="doc-grid">
       <article className="doc-main">
-        <Stack className="doc-kicker"><Text type="supporting" color="secondary">{group}</Text></Stack>
-        <Heading level={1} type="display-3">{title}</Heading>
-        <Stack className="doc-lead"><Text type="large" color="secondary">{description}</Text></Stack>
+        <Stack className="doc-header">
+          <Text type="label" color="secondary">{group.toUpperCase()} / NITO ZENIN</Text>
+          <Heading level={1} className="doc-title" style={{fontSize:'var(--nito-page-size)',lineHeight:1.12}}>{title}</Heading>
+          <Stack className="doc-lead"><Text as="p" type="large" color="secondary">{description}</Text></Stack>
+          <HStack className="doc-meta" gap={4} wrap="wrap"><Text type="supporting" color="secondary">{Math.max(1, Math.ceil(body.split(/\s+/).length / 220))} min read</Text><Link href={`https://github.com/akrist-rai/nito--zenin/blob/main/docs%20website/docs-site/content/${slug}.md`}>View source ↗</Link></HStack>
+        </Stack>
         {segs.map((s, i) => {
           if (s.kind === 'md') return <Markdown key={i} id={`${slug}-${i}`} plugins={plugins} contentWidth={720} headingLevelStart={1}>{s.text}</Markdown>;
-          if (s.kind === 'note') return <Stack key={i} paddingBlock={6}><Banner status="warning" title={s.text} collapsible={false} /></Stack>;
+          if (s.kind === 'note') return <Stack key={i} className="doc-note"><Text as="p" color="secondary">{s.text}</Text></Stack>;
           if (s.kind === 'figure') {
             const f = FIGURES[s.name];
             return <figure className="figure" key={i}>{f.el}<figcaption><Text type="supporting" color="secondary">{f.caption}</Text></figcaption></figure>;
           }
-          return s.name === 'papers' ? <PapersTable key={i} /> : s.name === 'playground' ? <Playground key={i} /> : <Decisions key={i} />;
+          return s.name === 'papers' ? <PapersTable key={i} /> : s.name === 'playground' ? <Playground key={i} /> : s.name === 'network' ? <NetworkExplorer key={i} /> : <Decisions key={i} />;
         })}
         <nav className="doc-footer" aria-label="Previous and next page">
           {prev ? <Button variant="ghost" label={`← ${prev.title}`} href={`/docs/${prev.slug}`} /> : <Stack />}
           {next ? <Button variant="ghost" label={`${next.title} →`} href={`/docs/${next.slug}`} /> : <Stack />}
         </nav>
       </article>
-      <aside className="doc-outline" aria-label="On this page">
-        {items.length > 1 && <Outline items={items} density="compact" />}
-      </aside>
+      {items.length > 1 && <aside className="doc-outline" aria-label="On this page"><Stack className="doc-outline-label"><Text type="label" color="secondary">On this page</Text></Stack>
+        <Outline items={items} density="compact" />
+      </aside>}
     </Stack>
   );
 }
