@@ -1,0 +1,20 @@
+{
+  "data": "data/synthetic_la.npz",
+  "model": "stmamba",
+  "name": "seed_stmamba_s2",
+  "epochs": 6,
+  "batch": 32,
+  "d_model": 32,
+  "layers": 2,
+  "lr": 0.002,
+  "max_train_batches": 100,
+  "patience": 10,
+  "seed": 2,
+  "threads": 1,
+  "init": null,
+  "params": 20089,
+  "scaler": [
+    49.126224517822266,
+    14.085317611694336
+  ]
+}

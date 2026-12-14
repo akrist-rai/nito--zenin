@@ -1,0 +1,20 @@
+{
+  "data": "data/synthetic_la.npz",
+  "model": "stmamba_nograph",
+  "name": null,
+  "epochs": 7,
+  "batch": 32,
+  "d_model": 32,
+  "layers": 2,
+  "lr": 0.001,
+  "max_train_batches": 0,
+  "patience": 6,
+  "seed": 42,
+  "threads": 1,
+  "init": "runs/stmamba_nograph/best.pt",
+  "params": 11833,
+  "scaler": [
+    49.126224517822266,
+    14.085317611694336
+  ]
+}

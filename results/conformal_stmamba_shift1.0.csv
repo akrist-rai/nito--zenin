@@ -1,0 +1,4 @@
+method,coverage,width_mph,coverage_first_half,coverage_second_half
+laplace_raw,0.8047,4.495,0.8058,0.8035
+split_conformal,0.7982,4.429,0.7994,0.7971
+aci_online,0.8002,4.457,0.8009,0.7995

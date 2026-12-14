@@ -1,0 +1,19 @@
+{
+  "data": "data/synthetic_la.npz",
+  "model": "gru",
+  "name": null,
+  "epochs": 16,
+  "batch": 32,
+  "d_model": 32,
+  "layers": 2,
+  "lr": 0.002,
+  "max_train_batches": 0,
+  "patience": 6,
+  "seed": 42,
+  "threads": 1,
+  "params": 51084,
+  "scaler": [
+    49.126224517822266,
+    14.085317611694336
+  ]
+}

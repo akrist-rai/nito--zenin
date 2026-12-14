@@ -1,223 +1,195 @@
+# 🚦 Nito Zenin
 
+**Spatio-temporal traffic forecasting (GAT × Mamba) + closed-loop route control.**
 
-# 🚦 reshape-traffic: Spatio-Temporal Traffic Forecasting
+Phase 1 forecasts road speeds 5–60 min ahead with a graph-attention / selective-state-space model and calibrated
+uncertainty. Phase 2 uses those forecasts to route vehicles and measures, in a closed-loop simulator, whether the
+control actually reduces travel times.
 
-A **Spatio-Temporal Deep Learning model** for traffic forecasting that combines
-**Graph Attention Networks (GAT)** for spatial dependency modeling and **Mamba (SSM)** for long-range temporal modeling.
-
-This project is implemented in **PyTorch** and evaluated on the **METR-LA traffic dataset**.
-
----
-
-## 📌 Key Features
-
-* ✅ **Graph Attention Networks (GAT)** for spatial relationships between sensors
-* ✅ **Mamba (State Space Model)** for efficient long-range temporal modeling
-* ✅ Sliding-window **time series forecasting**
-* ✅ Masked metrics for missing traffic data
-* ✅ Clean training & evaluation pipeline
-* ✅ GPU-ready (CUDA supported)
+> ⚠️ **All numbers below are on a synthetic METR-LA-like world** (`dataset/synthetic.py`), because the real METR-LA
+> files could not be downloaded when this was finished. The code runs unchanged on real METR-LA
+> (see [Real METR-LA](#real-metr-la)). Do **not** quote these numbers as METR-LA results.
 
 ---
 
-## 🧠 Model Architecture
+## Results
 
-```
-Input Traffic Data
-   ↓
-Input Projection (Linear)
-   ↓
-[ ST-Mamba Block × N ]
-   ├─ Spatial Modeling (Multi-Head GAT)
-   ├─ Temporal Modeling (Mamba SSM)
-   └─ Residual + LayerNorm
-   ↓
-Prediction Head
-   ↓
-Traffic Forecast (Next H time steps)
-```
+### Phase 1 — forecasting (held-out test split, 60 sensors, mph)
 
-### Why this design?
+| Model | MAE 15 min | MAE 30 min | MAE 60 min | RMSE 60 min | MAPE 60 min | params |
+|---|---|---|---|---|---|---|
+| Historical Average | 2.00 | 2.00 | 1.99 | 2.65 | 4.6 % | – |
+| Persistence (last value) | 2.15 | 3.07 | 4.95 | 7.12 | 12.5 % | – |
+| GRU (per sensor, no graph) | 1.47 | 1.62 | 1.87 | 2.53 | 4.2 % | 51 k |
+| ST-Mamba, no GAT (temporal only) | 1.40 | 1.48 | 1.57 | 2.14 | 3.5 % | 12 k |
+| ST-Mamba, static graph only | 1.35 | 1.41 | 1.52 | 2.06 | 3.4 % | 20 k |
+| **ST-Mamba (full: static + adaptive graph)** | **1.34** | **1.40** | **1.49** | **2.02** | **3.2 %** | 20 k |
 
-* **GAT** captures *road network topology*
-* **Mamba** handles *long temporal dependencies* efficiently
-* Interleaving both gives strong **spatio-temporal reasoning**
+* Each component earns its place: **Mamba over time** beats the GRU with 4× fewer parameters, **graph attention** adds
+  ~0.1 mph at 60 min, and the **adaptive graph** adds a further ~0.04 mph. The gaps widen with the horizon.
+* **Uncertainty is calibrated:** the central 80 % Laplace interval covers **80.5 %** of test readings.
+* Caveat: single seed, small differences between the ST-Mamba variants (≈0.03–0.04 mph at 60 min) are suggestive, not
+  proven. The gap to GRU / Historical Average is large.
 
----
+![error vs horizon](results/mae_vs_horizon.png)
 
-## 📂 Project Structure
+### Phase 2 — closed-loop routing (3 simulated weekdays, 14 origin–destination pairs)
 
-```
-.
-├── models/
-│   └── st_mamba.py          # NewtonGraphMamba model
-├── datasets/
-│   └── traffic_dataset.py  # Sliding window dataset + normalization
-├── utils/
-│   ├── metrics.py          # Masked MAE / RMSE / MAPE
-│   └── seed.py             # Reproducibility
-├── data/
-│   └── metr_la/
-│       ├── metr_la.npz     # Traffic data
-│       └── adj.npy         # Adjacency matrix
-├── train.py                # Training loop
-├── evaluate.py             # Model evaluation
-├── best_model.pt           # Saved checkpoint
-└── README.md
-```
+Load level = peak utilisation of the hottest road under static shortest-path routing. Numbers are mean travel time
+(minutes) and change vs. static shortest routing; `switch` = how often an OD pair's main route changes between steps.
 
----
+| Policy | load 1.0 | load 1.8 | load 3.0 | load 5.0 | route switching (load 3) | peak util (load 5) |
+|---|---|---|---|---|---|---|
+| shortest (static) | 26.9 | 33.4 | 48.8 | 84.5 | 0 | 4.63 |
+| reactive (all-or-nothing) | **−3.1 %** | **−11.0 %** | **−21.6 %** | −29.7 % | 0.58 | 4.82 |
+| reactive + split | −1.9 % | −10.1 % | −21.3 % | −29.1 % | 0.45 | 5.34 |
+| predictive (forecast + split) | −1.2 % | −9.0 % | −19.8 % | −28.6 % | **0.27** | 4.61 |
+| predictive + risk (forecast − β·σ) | −1.4 % | −9.4 % | −20.7 % | −29.7 % | 0.29 | **4.51** |
+| oracle forecast (upper bound) | −2.0 % | −10.1 % | −21.5 % | −29.5 % | 0.45 | 4.82 |
 
-## 📊 Dataset
+What this does and does not show — stated plainly:
 
-**METR-LA Traffic Dataset**
+* ✅ **Closed-loop control works:** every adaptive policy cuts travel time versus static routing, by 1–3 % at light load
+  and up to ~30 % at heavy load (see `results/closed_loop_load*.png`).
+* ✅ **Forecast-based routing is much more stable** (2× fewer route flips than reactive routing) and the
+  **uncertainty-aware variant has the lowest peak bottleneck load** at heavy load.
+* ❌ **Forecasting did *not* reduce mean travel time beyond what simple reactive routing achieves** — and neither does a
+  *perfect* forecast (oracle). In this simulator most of the gain comes from reacting to load, not from predicting the
+  background traffic. The hypothesis "better forecasts ⇒ faster trips" is not supported here, and I did not tune the
+  simulator to make it so. A harsher test (faster-changing background traffic, longer trips, real METR-LA) is the
+  obvious next experiment.
 
-* Traffic speed readings from **207 sensors**
-* Collected every **5 minutes**
-* Graph adjacency based on road distances
-
-**Data shape**
-
-```
-[T, N, F]
-T = time steps
-N = number of sensors
-F = features (speed, etc.)
-```
+![closed loop](results/closed_loop_load3.0.png)
 
 ---
 
-## 🏗 Dataset Pipeline
+## How it works
 
-* Sliding window approach:
+```
+speeds [B,T,N,F] ─► linear + node embedding
+   └─► L × [ GAT over sensors (each timestep) ─► Mamba over time (each sensor) ]   (pre-norm, residual)
+         └─► last state ─► head ─► mean & log-scale for all 12 horizons   (Laplace NLL, residual on last speed)
+```
 
-  * **History length** = 12
-  * **Prediction horizon** = 12
-* Z-score normalization using **training statistics**
-* Target = **traffic speed (feature index 0)**
+* **Graph attention** with a log-prior bias = `0.7·(road adjacency) + 0.3·(state-conditioned adaptive graph)`.
+* **Mamba**: real selective-scan implementation in pure PyTorch (`model/mamba_block.py`); uses the `mamba_ssm` CUDA
+  kernel automatically when installed and on GPU.
+* **Loss**: masked Laplace NLL (its median is MAE-optimal, and the scale gives uncertainty with no MC-dropout needed).
+* **Missing data**: readings equal to 0 are masked in the loss and metrics on **raw** speed; inputs carry a mask channel;
+  normalisation statistics come from observed training readings only.
+* **Controller** (`controllers/`): the routing network finds the best and an alternative route per OD pair; a logistic
+  rule splits flow; a **stability guard** limits how fast the split may change; vehicles load each road when they
+  *arrive* there (trips take time), and realised travel times are computed afterwards on the realised speeds.
 
----
+## Project structure
 
-## ⚙️ Training
+```
+dataset/        synthetic.py (world generator) · metr_la.py (real-data loader) · traffic_dataset.py
+model/          mamba_block.py · st_mamba.py · baselines.py (GRU, Historical Average)
+controllers/    traffic_router.py · policies.py · traffic_simulator.py · closed_loop_eval.py
+utils/          metrics.py · early_stopping.py · logger.py · seed.py
+tests/          unit tests (causality of Mamba, no window leakage, metric masking, router, simulator)
+results/        forecast_metrics.{csv,md} · closed_loop.csv · plots
+runs/           trained checkpoints (best.pt) + training logs
+docs/notes/     original design notes
+generate_data.py · train.py · evaluate.py
+```
 
-### Run training
+## Reproduce
 
 ```bash
-python train.py
+pip install -r requirements.txt
+python generate_data.py --nodes 60 --days 42                      # synthetic world (seconds)
+python train.py --model stmamba --epochs 10                        # ~30 min on 2 CPU cores, minutes on a GPU
+python train.py --model stmamba_static   # ablation: no adaptive graph
+python train.py --model stmamba_nograph  # ablation: no GAT
+python train.py --model gru              # baseline
+python evaluate.py                                                 # -> results/forecast_metrics.*
+python -m controllers.closed_loop_eval --days 3                    # -> results/closed_loop*.{csv,png}
+python -m pytest tests
 ```
 
-### Training details
+The reported runs used 10 epochs for every ST-Mamba variant (the full model was resumed from epoch 6 after a
+machine restart; the GRU used 16 epochs and had plateaued), seed 42, CPU only.
 
-* Optimizer: **AdamW**
-* Loss: **Masked MAE**
-* LR Scheduler: **ReduceLROnPlateau**
-* Checkpoint: saves **best validation MAE**
+## Real METR-LA
 
-Output:
+**GPU route:** upload `nito-zenin-completed.zip` to Kaggle or Colab and run `nito_zenin_real_metr_la.ipynb`. It downloads the speeds
+(Zenodo `METR-LA.csv`), builds the dataset with the graph in `data/real/` (from the public DCRNN repo), trains all five models, and
+produces the tables, conformal results and closed-loop runs. The pipeline was tested on fake speeds in the same format; it has not
+yet seen the real file.
 
-```
-Epoch 012 | Val MAE 2.3471
-```
+**Manual route:**
 
----
-
-## 📈 Evaluation
-
-### Run evaluation
+Download `metr-la.h5`, `adj_mx.pkl`, `distances_la_2012.csv` (DCRNN release / LargeST), then:
 
 ```bash
-python evaluate.py
+pip install tables
+python -m dataset.metr_la --h5 metr-la.h5 --adj adj_mx.pkl --dist distances_la_2012.csv   # -> data/metr_la.npz
+python train.py --data data/metr_la.npz --model stmamba --epochs 60 --batch 32 --d-model 64 --layers 3
+python evaluate.py --data data/metr_la.npz
+python -m controllers.closed_loop_eval --data data/metr_la.npz
 ```
 
-### Metrics
+Expected scale for reference: well-tuned models reach roughly 2.6–2.8 mph MAE at 15 min and 3.0+ at 60 min on
+METR-LA (published numbers); this repo has not been run on it yet, so no claim is made.
+Use `--d-model 64`/GPU for the full 207-sensor graph; the attention is dense (N²), which is fine at this size.
 
-* **MAE** – Mean Absolute Error
-* **RMSE** – Root Mean Squared Error
-* **MAPE** – Mean Absolute Percentage Error
+## What changed from the original version
 
-Masked metrics ensure missing values do not affect results.
+The original code could not run end to end. Main fixes: import paths did not match the folders; the temporal Mamba
+saw 12 *copies of one vector* (so it modelled nothing) and the CPU fallback did no sequence mixing; the head produced one
+value instead of 12 horizons; z-scored data was masked with `y != 0`; the closed-loop script mixed numpy and torch
+shapes. Removed: the multi-scale temporal fusion (it collapsed time before the ST blocks and was never ablated).
+Replaced: MC-dropout uncertainty → a Laplace head (calibrated, single forward pass); duplicated routers merged into one.
 
----
+## Limitations
 
-## 🧪 Model Input & Output
+* Synthetic data; single seed; small network (60 sensors) chosen so everything trains on CPU.
+* The closed-loop world is quasi-static: demand is fixed per OD, no driver heterogeneity or signals, and the forecaster
+  is trained on unloaded traffic but applied to loaded speeds (mild distribution shift).
+* The forecasting benefit for control is not demonstrated (see above).
 
-**Input**
+## v2, phase 1 (embeddings, conformal, multi-seed)
 
-```
-[Batch, History, Nodes, Features]
-```
+Added `stmamba_emb` (time-of-day, day-of-week and a free time×node embedding, STAEformer-style),
+`utils/conformal.py` + `conformal_eval.py` (split conformal and online ACI on the Laplace head),
+`run_seeds.sh` + `multiseed_eval.py` (3 seeds, equal budget). Synthetic data only, CPU budget of
+6 epochs × 100 batches, so absolute MAE is higher than the long runs above.
 
-**Output**
+Test MAE in mph (mean ± std over 3 seeds, `results/multiseed.md`):
 
-```
-[Batch, Nodes, Prediction_Horizon]
-```
+| model | params | 15 min | 30 min | 60 min |
+|---|---|---|---|---|
+| stmamba (v1) | 20,089 | 1.432 ± 0.012 | 1.523 ± 0.046 | 1.725 ± 0.065 |
+| stmamba_emb | 52,569 | 1.696 ± 0.127 | 1.825 ± 0.152 | 2.064 ± 0.189 |
 
----
+- **The embeddings did not help here**: worse on all three seeds at every horizon (+0.26 to +0.34 mph paired).
+  Likely causes: 2.6× the parameters under a tiny training budget, and the synthetic world is
+  already explained by the time features. This is not evidence against the idea on real data.
+- **Conformal**: the Laplace head is already calibrated on clean synthetic data (coverage 0.805 at 80%),
+  so split conformal adds nothing there. After a synthetic 15% speed shift in the second half of the test
+  split, raw and split-conformal intervals fall to about 0.01–0.04 coverage; online ACI holds ~0.79
+  but with wide intervals (about 20 mph). The shift is a perturbation I injected, not real drift, and
+  ACI here updates with a 12-step label delay.
 
-## 🖥 Hardware Support
+## v2, phase 3 (early): do drivers who ignore advice change the answer?
 
-* ✅ CPU
-* ✅ CUDA GPU
-* ⚠️ `mamba_ssm` required for full performance
+Added `--compliance` to the closed-loop script (the rest of the drivers take the static shortest route) and a
+`marginal_split` policy that prices each road by the delay one extra vehicle causes others (BPR marginal cost).
+It reads the simulator's queue state, which a real system would have to estimate. Synthetic world, one seed, 3 days.
 
-  * Fallback CPU implementation included for testing
+Mean travel time in minutes (static shortest: 48.8 at load 3, 84.5 at load 5):
 
----
+| Policy | load 3, all follow | load 3, 40% follow | load 5, all follow | load 5, 40% follow |
+|---|---|---|---|---|
+| reactive | 38.2 | 38.7 | 59.4 | 60.1 |
+| predictive | 39.1 | 40.6 | 60.4 | 63.6 |
+| oracle forecast | 38.3 | 39.4 | 59.6 | 60.8 |
+| marginal_split | 39.0 | 38.9 | 61.8 | 60.4 |
 
-## 📦 Dependencies
-
-```txt
-torch
-numpy
-mamba_ssm
-```
-
-Install:
-
-```bash
-pip install torch numpy mamba-ssm
-```
-
----
-
-
-## 🚦 Phase-2: Traffic Routing & Flow Control (Closed-Loop)
-
-This project extends beyond forecasting into active traffic control.
-System Overview
-
-Current Traffic
-     ↓
-Model-1 (NewtonGraphMamba)
-     ↓
-Future Traffic Prediction
-     ↓
-Model-2 (Routing Controller)
-     ↓
-Route Allocation (75 / 25)
-     ↓
-Traffic Flow Change
-     ↓
-Feedback → Next Prediction
-
-Key Design Decisions
-
-    Separation of prediction and control
-
-    Congestion-aware routing (not shortest-path only)
-
-    Probabilistic traffic splitting to prevent collapse
-
-    Stability guards to avoid oscillations
-
-Why This Matters
-
-This transforms the project from:
-
-    “traffic prediction”
-    into
-    “intelligent transportation control system”
-
-
-
+- Marginal-cost routing did **not** beat simple reactive routing on mean travel time at any compliance level tested
+  (0.4, 0.7, 1.0); it is close, and has lower peak utilisation when most drivers ignore advice (load 5, 40%: 3.76 vs 4.01).
+- Forecast-based routing gets **relatively worse** as fewer drivers follow it (load 5, 40%: 63.6 vs 60.1 for reactive).
+- So the herd-effect explanation for "forecasts did not help" is not confirmed here either. The simulator is still simple.
+- At 40% compliance the route-switch column is meaningless (the primary route is the ignoring drivers' route), so it is omitted.

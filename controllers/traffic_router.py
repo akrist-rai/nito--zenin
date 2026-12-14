@@ -1,167 +1,70 @@
 """
-Traffic Routing & Flow Control Engine (Model-2)
+Routing controller (Model-2).
 
-Consumes future traffic predictions from Model-1
-and produces stable, congestion-aware route decisions.
+Consumes per-node travel-time estimates (from observed OR forecast speeds) and
+produces, for each origin-destination pair, up to two routes with traffic shares.
 
-Design goals:
-- Minimal
-- Deterministic
-- Industry-grade
-- No unnecessary learning
+Design decisions kept from the original README:
+  * prediction and control are separate
+  * congestion-aware routing, not shortest-path only
+  * probabilistic (fractional) splitting to prevent route collapse
+  * a stability guard that rate-limits changes of the split (anti-oscillation)
 """
-
-import random
-import networkx as nx
 import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 
 
-# ============================================================
-# 1. TEMPORAL AGGREGATION (Model-1 → Risk Signal)
-# ============================================================
+class RoadNetwork:
+    def __init__(self, dist_km):
+        self.adj = dist_km > 0
+        self.N = len(dist_km)
 
-def aggregate_congestion(pred_traffic, mode="risk"):
-    """
-    pred_traffic: np.ndarray [N, H]
-    returns: np.ndarray [N]
+    def _graph(self, node_cost):
+        # entering node j costs node_cost[j]; the source's own cost is added afterwards
+        return csr_matrix(np.where(self.adj, node_cost[None, :], 0.0))
 
-    Converts future trajectory into a single congestion risk score.
-    """
-    if mode == "mean":
-        return pred_traffic.mean(axis=1)
+    def shortest(self, node_cost, src, dst):
+        d, pred = dijkstra(self._graph(node_cost), indices=src, return_predecessors=True)
+        if not np.isfinite(d[dst]):
+            raise ValueError(f"node {dst} is unreachable from {src}")
+        path, v = [dst], dst
+        while v != src:
+            v = pred[v]
+            path.append(v)
+        return path[::-1], float(d[dst] + node_cost[src])
 
-    if mode == "risk":
-        # Industry-style: penalize spikes more than average
-        return 0.6 * pred_traffic.mean(axis=1) + 0.4 * pred_traffic.max(axis=1)
+    def arrival_minutes(self, node_cost, src):
+        """Minutes after departure at which a vehicle from `src` enters each node (fastest route)."""
+        d = dijkstra(self._graph(node_cost), indices=src)
+        return np.maximum(d - node_cost, 0.0)
 
-    raise ValueError(f"Unknown aggregation mode: {mode}")
+    def two_paths(self, node_cost, src, dst, penalty=1.6):
+        """Best path, and an alternative found by penalising the best path's interior nodes."""
+        p1, c1 = self.shortest(node_cost, src, dst)
+        pen = node_cost.copy()
+        pen[p1[1:-1]] *= penalty
+        p2, _ = self.shortest(pen, src, dst)
+        if p2 == p1:
+            return [(p1, c1)]
+        c2 = float(node_cost[p2].sum())
+        return [(p1, c1), (p2, c2)]
 
-
-# ============================================================
-# 2. EDGE COST FUNCTION (Congestion-Aware)
-# ============================================================
-
-def edge_cost(distance, congestion, alpha=0.7):
-    """
-    distance   : base road distance
-    congestion : predicted congestion risk
-    alpha      : sensitivity coefficient
-    """
-    return distance * (1.0 + alpha * congestion)
-
-
-# ============================================================
-# 3. GRAPH BUILDER
-# ============================================================
-
-def build_weighted_graph(adj, dist, node_congestion):
-    """
-    adj  : [N, N] adjacency matrix (0/1)
-    dist : [N, N] distance matrix
-    node_congestion : [N] congestion score per node
-    """
-    G = nx.Graph()
-    N = adj.shape[0]
-
-    for i in range(N):
-        for j in range(N):
-            if adj[i, j] == 1:
-                G.add_edge(
-                    i, j,
-                    weight=edge_cost(dist[i, j], node_congestion[j]),
-                    distance=dist[i, j]
-                )
-    return G
-
-
-# ============================================================
-# 4. ROUTE COMPUTATION
-# ============================================================
-
-def compute_routes(G, src, dst):
-    """
-    Computes:
-    - shortest path (distance only)
-    - optimized path (distance + congestion)
-    """
-    optimized_route = nx.shortest_path(G, src, dst, weight="weight")
-    shortest_route  = nx.shortest_path(G, src, dst, weight="distance")
-
-    return optimized_route, shortest_route
-
-
-# ============================================================
-# 5. FLOW SPLITTING (Probabilistic)
-# ============================================================
-
-def assign_route(p_optimized=0.75):
-    """
-    Probabilistic assignment to prevent route collapse.
-    """
-    return "optimized" if random.random() < p_optimized else "shortest"
-
-
-# ============================================================
-# 6. STABILITY GUARD (ANTI-OSCILLATION)
-# ============================================================
 
 class RouteStabilityGuard:
-    """
-    Prevents sudden routing policy shifts that cause oscillations.
-    """
-    def __init__(self, initial_split=0.75, max_change=0.15):
-        self.current_split = initial_split
+    """Rate-limits the share given to the primary route, per OD pair."""
+
+    def __init__(self, n_od, initial=0.75, max_change=0.15):
+        self.share = np.full(n_od, initial)
         self.max_change = max_change
 
-    def smooth(self, target_split):
-        delta = target_split - self.current_split
-        delta = np.clip(delta, -self.max_change, self.max_change)
-        self.current_split += delta
-        return self.current_split
+    def smooth(self, od, target):
+        delta = np.clip(target - self.share[od], -self.max_change, self.max_change)
+        self.share[od] += delta
+        return self.share[od]
 
 
-# ============================================================
-# 7. MAIN MODEL-2 INTERFACE
-# ============================================================
-
-class TrafficRouter:
-    """
-    Model-2 Controller
-
-    Consumes Model-1 predictions and returns user routes.
-    """
-
-    def __init__(self, adj, dist, alpha=0.7):
-        self.adj = adj
-        self.dist = dist
-        self.alpha = alpha
-        self.guard = RouteStabilityGuard()
-
-    def route(self, pred_traffic, src, dst):
-        """
-        pred_traffic : np.ndarray [N, H] (Model-1 output)
-        src, dst     : source & destination nodes
-        """
-
-        # 1. Aggregate future congestion
-        node_cong = aggregate_congestion(pred_traffic)
-
-        # 2. Build congestion-aware graph
-        G = build_weighted_graph(self.adj, self.dist, node_cong)
-
-        # 3. Compute dual routes
-        opt_route, short_route = compute_routes(G, src, dst)
-
-        # 4. Stable flow split
-        split = self.guard.smooth(0.75)
-
-        # 5. Assign route
-        choice = assign_route(split)
-
-        return {
-            "chosen_route": opt_route if choice == "optimized" else short_route,
-            "optimized_route": opt_route,
-            "shortest_route": short_route,
-            "split_ratio": split,
-            "policy": choice
-        }
+def target_share(c1, c2, temperature=0.15):
+    """Share for the cheaper route: logistic in the relative cost gap (0.5 when equal)."""
+    gap = (c2 - c1) / (temperature * c1 + 1e-6)
+    return 1.0 / (1.0 + np.exp(-gap))
