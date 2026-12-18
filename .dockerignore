@@ -9,3 +9,6 @@ results
 tests
 *.ipynb
 .env*
+output
+docs
+web

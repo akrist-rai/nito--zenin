@@ -1,0 +1,54 @@
+# Forecasting everyday traffic and unusual hours
+
+Decision record prepared before implementation, 17 December 2026. The question for the product owner is which estimate a traveller should see for a directed bus corridor about an hour from the last observation. The decision unit is one link in one city at one time. A user planning across town may traverse links with different evidence. The separate engineering notes stay in the repository.
+
+## Evidence and limits
+
+The existing [hourly replay](hourly-results.md) measured the best ordinary-hour standalone neural result with a graph MLP at seed 42. On unusual hours persistence scored 15.743 km/h absolute error, the graph MLP 18.647 and spatial Mamba 19.315. A weighted selector scored 15.696, a small margin. These results are from hourly aggregation of LA freeway sensors. They motivate an experiment and give no estimate of Indian performance. Repeated development on this validation block biases comparisons. Leave the last 20% untouched.
+
+The user's hypothesis is that six epochs undertrain the temporal model. Test this by varying only its budget, keeping initialization, other experts, splits and features fixed. Compare 6 and 18 epochs at seed 42, reporting ordinary, unusual, slow, aggregate error and routed use. Lower training loss alone cannot establish a win. Retain a configurable budget and examine multiple seeds before a broad claim. If longer training improves rare-hour estimates but hurts routine hours, keep selective dispatch. If it degrades both, keep the cheaper budget. The separate full five-minute ST-Mamba training log had its best validation error around epoch 17 over 47 epochs. A different architecture, training set and target make that an unsuitable stopping rule here.
+
+The Indian archive currently has only two to four observations per city with large gaps or overlapping measurement windows. A large number of links in one snapshot cannot stand in for repeated days. The current product can already compare observed and typical speeds. No claim of live incident detection, signal phase, road legality or guaranteed arrival time is supported.
+
+## Candidate decisions and failure tests
+
+The following are design hypotheses from an AI-assisted comparison of the supplied idea and local implementation. Rank by future validation error, unusual-hour performance, missing-data behaviour and then compute. A route planner also needs coverage and interpretable units.
+
+| Candidate | Scenario and mechanism | Failure signal or alternative |
+|---|---|---|
+| A. Typical hour | A recurring rush or first observation. Use the next clock hour's seven-day speed profile in IST. | Holiday or changing service. Compare against latest speed. |
+| B. Persistence | An abrupt drop that lasts through the next hour. Repeat the latest valid measurement. | Recovery or a normal peak about to start. |
+| C. Local MLP | Isolated corridor or little neighbour support. Learn the correction to the daily prior from the current deviation, time, support, length and reference speed. | If the calendar is sufficient, the extra variance hurts. |
+| D. Directed graph + MLP | Congestion spreads between stops. Aggregate inbound and outbound deviations and support separately, exclude immediate U-turns and feed one message-passing step to a learned nonlinear readout. | Shared stops can join unrelated services. Compare with C on identical rows. |
+| E. Boosted residual trees | Nonlinear interactions, sparse history and abrupt changes. Include lag availability and differences between directions. | Few independent days can lead to memorisation. |
+| F. Spatial Mamba | Sustained changes, onset and recovery with four consecutive readings. Use directed messages per step, a causal selective state block and an outlier-weighted robust regression loss. | Gaps invalidate the sequence. Compare budgets and the fixed rule against learned dispatch. |
+| G. Gain selector | Different links benefit from different models. Learn each expert's absolute-error reduction relative to the profile. | If one expert wins consistently, use it alone. A future-aware oracle is a diagnostic bound only. |
+| H. Explicit event model | A point estimate can hide a low-frequency large deviation. Predict slow, ordinary and fast outcomes separately from the speed decision. | Reject weak probabilities against historical prevalence on later hours. |
+
+A dense all-city attention model would repeatedly score many unrelated pairs on a changing graph. A fixed anomaly switch cannot distinguish persistent congestion from recovery. An average of all experts pays for every expert and can smooth away a sharp drop. Keep simple baselines and the fixed rule in replay. Reconsider longer histories, multi-hop propagation or weather once past-only data and matched ablations justify them. The [STID paper](https://arxiv.org/abs/2208.05233) motivates a strong MLP baseline. [Mamba](https://arxiv.org/abs/2312.00752) motivates selective memory. Neither establishes an optimal model here.
+
+## Data contract and learning
+
+1. Validate the city, source clock, rolling 60-minute window, geometry, positive speeds and at least three buses. Resolve a link by city and directed stop pair. Require unchanged length. Preserve a missing value as unknown. A missing typical speed prevents a relative alert.
+2. Archive compact rows under the source timestamp. Pair only when the future rolling window starts after collection of the input and the source gap is 60–80 minutes. Use the next clock-hour profile known when issuing the forecast. This is a proxy for a rolling window and can be misaligned near hour boundaries. Reset history at gaps. Never infer an intervening observation. Bound recent history in memory and retain files for later replay.
+3. Define deviation as future bus speed minus that saved next-hour typical speed. A slow event is at or below minus max(3 km/h, 25% of typical). A fast event is at or above the positive threshold. Ordinary covers everything between. Neither direction establishes a cause. These labels are available only during training and scoring.
+4. Below 24 eligible transitions use A. At 24 consider a small residual model on an earlier block against A and B on later rows. At 72 try the full bank with at least 500 expert, 200 selector and 200 validation labels. Partition by time at 60% and 80%, dropping crossing pairs. Fit no normalizer or imputer on future labels. Keep cities independent.
+5. Fit the speed experts on the first block. F requires 256 complete training sequences and complete inputs when used. Fit gain trees on the second block, tuning outlier weights 1, 4, 12 and 32 on a purged inner split when supported. Maximize predicted gain less a small expert cost in km/h. Run only the selected speed expert on each serving row. Train the event classifier on historical features and labels independently of dispatch. Use three-class boosted trees with unweighted log loss so rare-event oversampling does not inflate reported risk.
+6. Audit speed on the final block. Require at least 50 unusual labels, over 2% better overall MAE than the stronger simple baseline and no higher unusual MAE. Record ordinary, slow and fast subsets and assignment counts. Apply an outlier check to the intermediate residual model too. At low support fall back to the validated baseline. Check event probabilities separately using mean summed squared class error (multiclass Brier) versus constant training frequencies, per-direction Brier and average precision. Require adequate class counts and better overall and directional scores. Show no probability if the audit fails. Keep probabilities distinct from a point forecast crossing a threshold. Never sum link probabilities as if adjacent roads were independent.
+7. Save the forecast with the source snapshot and track realised errors once a matching future reading arrives. Retrospective validation selects the policy. Sequential scores measure what was actually issued. Monitor eligible transitions, coverage, missing links and the selected budget. Reassess changing conditions on every accepted cycle. High coverage on frequent services says little about sparse or overnight routes.
+
+## Watcher and operational boundaries
+
+Keep local collection, verified private Kaggle import and legacy checkpoint continuation separate. Allow a local sweep across all configured cities, isolating failures so a stale feed cannot block other cities. Keep per-city progress and the last good snapshot, ignore duplicate timestamps, lock concurrent writers and use atomic replacements. Default to a bounded run. A 70-minute cadence leaves some slack for source delays. Delayed or missed jobs can still reduce eligible counts. Make status readable without fetching, training or launching anything. Keep checkpoint state, private snapshots and prediction logs out of the static website. Do not schedule external jobs or publish data as part of a build.
+
+## Two products and verification
+
+* **Public guide.** Keep the existing documentation shell, search, theme and responsive layout. Publish an explicit set of traveller guides with a map example, stop selection, speed colours, signals, forecast interpretation, route comparison, exports, privacy and troubleshooting. Exclude copied research, system diagrams, training and API internals from the export, including static assets and direct links.
+* **Local application.** Use the existing Leaflet map with offline city imagery, bus links and explicit external street directions. The [signal map reference](https://www.thetraffic.in/signals) suggests inspecting individual junctions. Provide a searchable signal view, direct map selection, local observations, source and coverage. Multiple nodes may describe one junction. Timing is unknown. Support a route comparison across observed and forecast periods on the same path, hourly departure comparisons, direction-specific risk inspection and filtered map exploration. Maintain separate bus and car assumptions. Avoid implying public reports or signal schedules exist without data.
+* **Verification.** Exercise gaps, class imbalance, unavailable forecasts, date boundaries, watcher failures, route connectivity and snapshot consistency. Replay the prepared benchmark without the held-out test. Build both sites and check desktop and phone flows, direct page exports, links and absence of private material. Record measured outcomes separately after implementation.
+
+## Decision
+
+Implement the sparse bank with validation-controlled dispatch and an independently evaluated event model. This is the best supported experiment under the present data and CPU constraints. The initial operating choice for India remains the daily profile. Prospective city-specific evidence can overturn either decision.
+
+Brainstorming procedure adapted from Kassis, Agarwal, He, Patel and Brueckner (2026), [Scientific Agent Skills](https://doi.org/10.48550/arXiv.2609.00065), v2.

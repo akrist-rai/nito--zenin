@@ -1,0 +1,107 @@
+{
+  "models": {
+    "profile": {
+      "mae": 7.680901050567627,
+      "ordinary": 3.3239905834198,
+      "unusual": 44.77488327026367,
+      "slowdown": 43.52690124511719
+    },
+    "persistence": {
+      "mae": 5.542393207550049,
+      "ordinary": 4.344306468963623,
+      "unusual": 15.742692947387695,
+      "slowdown": 22.64070701599121
+    },
+    "mlp": {
+      "mae": 4.4677324295043945,
+      "ordinary": 2.5196218490600586,
+      "unusual": 21.053607940673828,
+      "slowdown": 30.482009887695312
+    },
+    "graph_mlp": {
+      "mae": 4.320450305938721,
+      "ordinary": 2.469092845916748,
+      "unusual": 20.082582473754883,
+      "slowdown": 29.06197166442871
+    },
+    "trees": {
+      "mae": 4.810783386230469,
+      "ordinary": 3.006122350692749,
+      "unusual": 20.175352096557617,
+      "slowdown": 26.65994644165039
+    },
+    "spatial_mamba": {
+      "mae": 4.4661078453063965,
+      "ordinary": 2.816124677658081,
+      "unusual": 18.513778686523438,
+      "slowdown": 24.692012786865234
+    },
+    "rule": {
+      "mae": 4.373623371124268,
+      "ordinary": 2.7348086833953857,
+      "unusual": 18.32620620727539,
+      "slowdown": 25.522682189941406
+    },
+    "mean": {
+      "mae": 4.774925708770752,
+      "ordinary": 2.735255002975464,
+      "unusual": 22.140331268310547,
+      "slowdown": 28.013059616088867
+    },
+    "router": {
+      "mae": 4.2949442863464355,
+      "ordinary": 2.8768084049224854,
+      "unusual": 16.36870574951172,
+      "slowdown": 22.61775016784668
+    },
+    "oracle": {
+      "mae": 2.146212339401245,
+      "ordinary": 1.0420944690704346,
+      "unusual": 11.546479225158691,
+      "slowdown": 16.82828712463379
+    }
+  },
+  "validation_examples": 61583,
+  "outliers": 6473,
+  "slowdowns": 3587,
+  "complete_histories": 57963,
+  "reference": "persistence",
+  "selected": "persistence",
+  "assigned": {
+    "profile": 13,
+    "persistence": 13140,
+    "mlp": 17128,
+    "graph_mlp": 7062,
+    "trees": 6293,
+    "spatial_mamba": 17947
+  },
+  "seed": 44,
+  "outlier_weight": 4.0,
+  "epochs": 6,
+  "examples": [
+    184258,
+    63433,
+    61583
+  ],
+  "time_blocks": [
+    [
+      1332979200,
+      1336453200
+    ],
+    [
+      1336456800,
+      1337612400
+    ],
+    [
+      1337616000,
+      1338778800
+    ]
+  ],
+  "network": "METR-LA",
+  "units": "km/h",
+  "hourly_pairs": 1611,
+  "reference_hours": 672,
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "exclusive_row_end": 27408,
+  "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+}

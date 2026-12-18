@@ -1,6 +1,8 @@
 """Masked metrics on RAW speeds (0 = missing)."""
 import torch
 
+SLOW_MPH = 35.0  # Exploratory target for the speed benchmark, not an incident definition.
+
 
 def _mask(true, thresh=0.0):
     return (true > thresh).float()

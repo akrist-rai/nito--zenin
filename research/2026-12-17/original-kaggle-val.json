@@ -1,0 +1,136 @@
+{
+  "model": "stmamba",
+  "seed": 1,
+  "data_kind": "real",
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "weights_sha256": "17f2da502db2eca74c36d935767edd4672e63282910df5f3243e6b752413d31a",
+  "split": "val",
+  "split_bounds": {
+    "train": [
+      0,
+      23990
+    ],
+    "val": [
+      23990,
+      27417
+    ],
+    "test": [
+      27417,
+      34272
+    ]
+  },
+  "units": "mph",
+  "per_horizon": [
+    {
+      "minutes": 5,
+      "observed_count": 655308,
+      "mae": 2.1187005914969697,
+      "rmse": 3.733035899217768,
+      "mape": 4.954271626572617,
+      "nominal_80_coverage": 0.8402140672782875,
+      "nominal_80_width_mph": 6.800064407514501
+    },
+    {
+      "minutes": 10,
+      "observed_count": 655309,
+      "mae": 2.359638142251289,
+      "rmse": 4.45878682350296,
+      "mape": 5.810832717438046,
+      "nominal_80_coverage": 0.8382701900935284,
+      "nominal_80_width_mph": 7.44047908562154
+    },
+    {
+      "minutes": 15,
+      "observed_count": 655309,
+      "mae": 2.5339813065076378,
+      "rmse": 4.9277650511269915,
+      "mape": 6.538324386547484,
+      "nominal_80_coverage": 0.839210204651546,
+      "nominal_80_width_mph": 7.9839751727414665
+    },
+    {
+      "minutes": 20,
+      "observed_count": 655309,
+      "mae": 2.6697773342531437,
+      "rmse": 5.278863639250565,
+      "mape": 7.133151611553494,
+      "nominal_80_coverage": 0.8370371839849597,
+      "nominal_80_width_mph": 8.364393438739235
+    },
+    {
+      "minutes": 25,
+      "observed_count": 655310,
+      "mae": 2.772343388218043,
+      "rmse": 5.563730798032282,
+      "mape": 7.604747363605079,
+      "nominal_80_coverage": 0.8399169858540233,
+      "nominal_80_width_mph": 8.723123765997027
+    },
+    {
+      "minutes": 30,
+      "observed_count": 655310,
+      "mae": 2.8574302900883675,
+      "rmse": 5.818781074716044,
+      "mape": 7.981885885859281,
+      "nominal_80_coverage": 0.8389540828005067,
+      "nominal_80_width_mph": 9.036304382758399
+    },
+    {
+      "minutes": 35,
+      "observed_count": 655310,
+      "mae": 2.931385835162909,
+      "rmse": 6.039952091646066,
+      "mape": 8.30039162798893,
+      "nominal_80_coverage": 0.8384794982527354,
+      "nominal_80_width_mph": 9.205664155696939
+    },
+    {
+      "minutes": 40,
+      "observed_count": 655311,
+      "mae": 2.9945373714441974,
+      "rmse": 6.2205702491265855,
+      "mape": 8.559948676135424,
+      "nominal_80_coverage": 0.8430500937722699,
+      "nominal_80_width_mph": 9.453857339865998
+    },
+    {
+      "minutes": 45,
+      "observed_count": 655313,
+      "mae": 3.052689286303416,
+      "rmse": 6.381236069049284,
+      "mape": 8.780465221470617,
+      "nominal_80_coverage": 0.8385321212916576,
+      "nominal_80_width_mph": 9.5771244985934
+    },
+    {
+      "minutes": 50,
+      "observed_count": 655315,
+      "mae": 3.107925759370115,
+      "rmse": 6.525912709921215,
+      "mape": 8.998448085098527,
+      "nominal_80_coverage": 0.8444168071843312,
+      "nominal_80_width_mph": 9.890117940298659
+    },
+    {
+      "minutes": 55,
+      "observed_count": 655317,
+      "mae": 3.1671758999904265,
+      "rmse": 6.663760762556152,
+      "mape": 9.21857478219912,
+      "nominal_80_coverage": 0.8427173413782948,
+      "nominal_80_width_mph": 10.063979040489235
+    },
+    {
+      "minutes": 60,
+      "observed_count": 655319,
+      "mae": 3.2284307108419354,
+      "rmse": 6.8071500612358795,
+      "mape": 9.425782746635125,
+      "nominal_80_coverage": 0.8442483736928122,
+      "nominal_80_width_mph": 10.304057929315512
+    }
+  ],
+  "all_horizon_mae": 2.816169365646732,
+  "uncertainty": "Nominal Laplace intervals only; no calibrated coverage guarantee",
+  "mape_mask": "truth > 1 mph; MAE/RMSE truth > 0"
+}

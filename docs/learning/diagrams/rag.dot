@@ -1,0 +1,18 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.5", fontname="DejaVu Sans", fontsize=18, labelloc=t, label="Proposed RAG system to study"];
+node [shape=box, style="rounded,filled", color="#718096", fontcolor="#142c40", fontname="DejaVu Sans", fontsize=12, margin="0.20,0.14"];
+edge [color="#596b7a", fontcolor="#334b60", fontname="DejaVu Sans", fontsize=10, arrowsize=0.7];
+docs [label="PROPOSED / INGESTION\nAuthorized documents\nParse → clean → chunk + metadata", fillcolor="#fff2db", style="rounded,filled,dashed"];
+index [label="PROPOSED / SEARCH INDEX\nEmbeddings + vector index\nKeyword index + document ACLs", fillcolor="#fff2db", style="rounded,filled,dashed"];
+query [label="PROPOSED / USER QUERY\nIdentity + question\nQuery embedding", fillcolor="#fff2db", style="rounded,filled,dashed"];
+retrieve [label="PROPOSED / RETRIEVAL\nPermission-filtered hybrid search\nRerank → context budget", fillcolor="#fff2db", style="rounded,filled,dashed"];
+llm [label="PROPOSED / GENERATION\nQuestion + grounded context → LLM\nUntrusted retrieved text boundary", fillcolor="#fff2db", style="rounded,filled,dashed"];
+answer [label="PROPOSED / RESPONSE\nAnswer + verifiable citations\nAbstain when evidence is insufficient", fillcolor="#fff2db", style="rounded,filled,dashed"];
+eval [label="PROPOSED / EVALUATION\nRetrieval recall · groundedness\nLatency · cost · injection tests", fillcolor="#fff2db", style="rounded,filled,dashed"];
+docs -> index [label="versioned chunks"];
+query -> retrieve [label="query + identity"];
+index -> retrieve [label="authorized candidates"];
+retrieve -> llm [label="ranked context"];
+llm -> answer [label="grounded answer"];
+answer -> eval [label="traces + offline test sets"];
+}

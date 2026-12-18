@@ -1,0 +1,521 @@
+{
+  "model": "directed_risk",
+  "seed": 1,
+  "data_kind": "real",
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "training_source_sha256": "5ced5c6eba19616aff820c6f33b427e8173a198fd4d32dfc5cc45879ca01e8ef",
+  "weights_sha256": "4504d920c147fe8c6cabf4b8e0b08e37f602ea495903a272b7a64fc5ae0c2f93",
+  "split": "val",
+  "split_bounds": {
+    "train": [
+      0,
+      23990
+    ],
+    "val": [
+      23990,
+      27417
+    ],
+    "test": [
+      27417,
+      34272
+    ]
+  },
+  "units": "mph",
+  "per_horizon": [
+    {
+      "minutes": 5,
+      "observed_count": 655308,
+      "mae": 2.736346676873012,
+      "rmse": 5.3391859915242925,
+      "mape": 7.435424462663637,
+      "nominal_80_coverage": 0.8504565791963473,
+      "nominal_80_width_mph": 8.438976699771143
+    },
+    {
+      "minutes": 10,
+      "observed_count": 655309,
+      "mae": 2.884616403623342,
+      "rmse": 5.696714264617314,
+      "mape": 8.06735058230895,
+      "nominal_80_coverage": 0.8592801258642869,
+      "nominal_80_width_mph": 9.461989761877167
+    },
+    {
+      "minutes": 15,
+      "observed_count": 655309,
+      "mae": 2.98241518020838,
+      "rmse": 5.869496294986987,
+      "mape": 8.405589844681288,
+      "nominal_80_coverage": 0.8643876400293602,
+      "nominal_80_width_mph": 9.998699398723781
+    },
+    {
+      "minutes": 20,
+      "observed_count": 655309,
+      "mae": 3.04731516777031,
+      "rmse": 6.02674314216512,
+      "mape": 8.74155519089513,
+      "nominal_80_coverage": 0.8678409727319478,
+      "nominal_80_width_mph": 10.486619561724105
+    },
+    {
+      "minutes": 25,
+      "observed_count": 655310,
+      "mae": 3.1105465702341775,
+      "rmse": 6.188704793980185,
+      "mape": 8.95679068706004,
+      "nominal_80_coverage": 0.8670919106987532,
+      "nominal_80_width_mph": 10.734957721938986
+    },
+    {
+      "minutes": 30,
+      "observed_count": 655310,
+      "mae": 3.1874223743473413,
+      "rmse": 6.363977661726968,
+      "mape": 9.257633521225461,
+      "nominal_80_coverage": 0.8574491462056126,
+      "nominal_80_width_mph": 10.578218756225327
+    },
+    {
+      "minutes": 35,
+      "observed_count": 655310,
+      "mae": 3.2565466549982602,
+      "rmse": 6.533499064818902,
+      "mape": 9.489199792424422,
+      "nominal_80_coverage": 0.8603760052494239,
+      "nominal_80_width_mph": 10.740899573627724
+    },
+    {
+      "minutes": 40,
+      "observed_count": 655311,
+      "mae": 3.346765910466864,
+      "rmse": 6.729268012215501,
+      "mape": 9.895415494828146,
+      "nominal_80_coverage": 0.8633427487101544,
+      "nominal_80_width_mph": 11.185266318484723
+    },
+    {
+      "minutes": 45,
+      "observed_count": 655313,
+      "mae": 3.430315324423451,
+      "rmse": 6.90755086417062,
+      "mape": 10.175300825571544,
+      "nominal_80_coverage": 0.864620418029247,
+      "nominal_80_width_mph": 11.503717504281003
+    },
+    {
+      "minutes": 50,
+      "observed_count": 655315,
+      "mae": 3.507350691545279,
+      "rmse": 7.079370504728874,
+      "mape": 10.478960051108086,
+      "nominal_80_coverage": 0.8675949734097342,
+      "nominal_80_width_mph": 11.854765769812062
+    },
+    {
+      "minutes": 55,
+      "observed_count": 655317,
+      "mae": 3.5736356469025483,
+      "rmse": 7.2386853650972975,
+      "mape": 10.793305186080735,
+      "nominal_80_coverage": 0.8579557679718365,
+      "nominal_80_width_mph": 11.71632772943848
+    },
+    {
+      "minutes": 60,
+      "observed_count": 655319,
+      "mae": 3.6604058568093025,
+      "rmse": 7.411837390396384,
+      "mape": 11.131204484385318,
+      "nominal_80_coverage": 0.855015648867193,
+      "nominal_80_width_mph": 11.770830221804456
+    }
+  ],
+  "all_horizon_mae": 3.226974836173628,
+  "all_horizon_rmse": 6.478606591801073,
+  "uncertainty": "Uncalibrated Laplace",
+  "mape_mask": "truth > 1 mph; MAE/RMSE truth > 0",
+  "slow_probability_method": "binary_head",
+  "outage": {
+    "fraction": 0.1,
+    "seed": 42,
+    "sensor_indices": [
+      104,
+      158,
+      92,
+      145,
+      39,
+      193,
+      18,
+      152,
+      82,
+      16,
+      123,
+      172,
+      164,
+      206,
+      146,
+      192,
+      103,
+      144,
+      26,
+      83,
+      135
+    ]
+  },
+  "input_windows": {
+    "total": 3404,
+    "accepted_strict": 0,
+    "accepted_up_to_10pct_silent": 0
+  },
+  "slices": {
+    "all": {
+      "count": 7863740,
+      "mae": 3.226974836173628,
+      "bias_mph": 0.6050940900960156,
+      "nominal_80_coverage": 0.8612843252701641
+    },
+    "below_35": {
+      "count": 689805,
+      "mae": 11.120153987529779,
+      "bias_mph": 9.353279420839582,
+      "nominal_80_coverage": 0.7565442407636941
+    },
+    "at_least_35": {
+      "count": 7173935,
+      "mae": 2.4680113880100705,
+      "bias_mph": -0.23608191471495166,
+      "nominal_80_coverage": 0.8713555391845619
+    },
+    "from_50_plus_to_below_35": {
+      "count": 74079,
+      "mae": 28.734878663356685,
+      "bias_mph": 28.6381143665521,
+      "nominal_80_coverage": 0.2896097409522267
+    },
+    "silent_sensor": {
+      "count": 844704,
+      "mae": 5.869264903778957,
+      "bias_mph": 1.9554009516534876,
+      "nominal_80_coverage": 0.8895056729931432
+    },
+    "missing_latest_with_history": {
+      "count": 44758,
+      "mae": 4.20427495245693,
+      "bias_mph": 1.5787263310111672,
+      "nominal_80_coverage": 0.8667724205728585
+    },
+    "latest_observed": {
+      "count": 6974278,
+      "mae": 2.9006765458171064,
+      "bias_mph": 0.4353005374122936,
+      "nominal_80_coverage": 0.8578310184939574
+    }
+  },
+  "nominal_intervals": {
+    "0.5": [
+      {
+        "minutes": 5,
+        "count": 655308,
+        "coverage": 0.4762081341903349,
+        "width_mph": 3.634469438718997,
+        "interval_score_mph": 8.904428475336013
+      },
+      {
+        "minutes": 10,
+        "count": 655309,
+        "coverage": 0.5025033991597857,
+        "width_mph": 4.07505718317094,
+        "interval_score_mph": 9.335427365798335
+      },
+      {
+        "minutes": 15,
+        "count": 655309,
+        "coverage": 0.510252415272795,
+        "width_mph": 4.306205442252868,
+        "interval_score_mph": 9.661240031325962
+      },
+      {
+        "minutes": 20,
+        "count": 655309,
+        "coverage": 0.5259457751991808,
+        "width_mph": 4.5163412186684475,
+        "interval_score_mph": 9.941339570485335
+      },
+      {
+        "minutes": 25,
+        "count": 655310,
+        "coverage": 0.5295341136256123,
+        "width_mph": 4.623294642748073,
+        "interval_score_mph": 10.215299888980798
+      },
+      {
+        "minutes": 30,
+        "count": 655310,
+        "coverage": 0.5149608582197739,
+        "width_mph": 4.555790844478536,
+        "interval_score_mph": 10.4865817466384
+      },
+      {
+        "minutes": 35,
+        "count": 655310,
+        "coverage": 0.5191878652851323,
+        "width_mph": 4.625853658981961,
+        "interval_score_mph": 10.738931516500795
+      },
+      {
+        "minutes": 40,
+        "count": 655311,
+        "coverage": 0.5241511282429259,
+        "width_mph": 4.8172319991792545,
+        "interval_score_mph": 11.029674164555365
+      },
+      {
+        "minutes": 45,
+        "count": 655313,
+        "coverage": 0.525760972237694,
+        "width_mph": 4.954381459792384,
+        "interval_score_mph": 11.31564783156542
+      },
+      {
+        "minutes": 50,
+        "count": 655315,
+        "coverage": 0.5341492259447747,
+        "width_mph": 5.105569718508935,
+        "interval_score_mph": 11.596077237272295
+      },
+      {
+        "minutes": 55,
+        "count": 655317,
+        "coverage": 0.523488632219216,
+        "width_mph": 5.045947699774417,
+        "interval_score_mph": 11.846903659940528
+      },
+      {
+        "minutes": 60,
+        "count": 655319,
+        "coverage": 0.519926936347031,
+        "width_mph": 5.069420645593015,
+        "interval_score_mph": 12.150387458721996
+      }
+    ],
+    "0.8": [
+      {
+        "minutes": 5,
+        "count": 655308,
+        "coverage": 0.8504565791963473,
+        "width_mph": 8.438976699771143,
+        "interval_score_mph": 13.543318045052676
+      },
+      {
+        "minutes": 10,
+        "count": 655309,
+        "coverage": 0.8592801258642869,
+        "width_mph": 9.461989761877167,
+        "interval_score_mph": 14.268073705415475
+      },
+      {
+        "minutes": 15,
+        "count": 655309,
+        "coverage": 0.8643876400293602,
+        "width_mph": 9.998699398723781,
+        "interval_score_mph": 14.956322448321643
+      },
+      {
+        "minutes": 20,
+        "count": 655309,
+        "coverage": 0.8678409727319478,
+        "width_mph": 10.486619561724105,
+        "interval_score_mph": 15.618523204545976
+      },
+      {
+        "minutes": 25,
+        "count": 655310,
+        "coverage": 0.8670919106987532,
+        "width_mph": 10.734957721938986,
+        "interval_score_mph": 16.164802517466008
+      },
+      {
+        "minutes": 30,
+        "count": 655310,
+        "coverage": 0.8574491462056126,
+        "width_mph": 10.578218756225327,
+        "interval_score_mph": 16.467110720390725
+      },
+      {
+        "minutes": 35,
+        "count": 655310,
+        "coverage": 0.8603760052494239,
+        "width_mph": 10.740899573627724,
+        "interval_score_mph": 16.908258912360424
+      },
+      {
+        "minutes": 40,
+        "count": 655311,
+        "coverage": 0.8633427487101544,
+        "width_mph": 11.185266318484723,
+        "interval_score_mph": 17.41485253732316
+      },
+      {
+        "minutes": 45,
+        "count": 655313,
+        "coverage": 0.864620418029247,
+        "width_mph": 11.503717504281003,
+        "interval_score_mph": 17.929620905074476
+      },
+      {
+        "minutes": 50,
+        "count": 655315,
+        "coverage": 0.8675949734097342,
+        "width_mph": 11.854765769812062,
+        "interval_score_mph": 18.403567032229265
+      },
+      {
+        "minutes": 55,
+        "count": 655317,
+        "coverage": 0.8579557679718365,
+        "width_mph": 11.71632772943848,
+        "interval_score_mph": 18.786741226946848
+      },
+      {
+        "minutes": 60,
+        "count": 655319,
+        "coverage": 0.855015648867193,
+        "width_mph": 11.770830221804456,
+        "interval_score_mph": 19.213644225607787
+      }
+    ],
+    "0.9": [
+      {
+        "minutes": 5,
+        "count": 655308,
+        "coverage": 0.9344613525243092,
+        "width_mph": 12.07344613849014,
+        "interval_score_mph": 17.85935773797285
+      },
+      {
+        "minutes": 10,
+        "count": 655309,
+        "coverage": 0.9376950415758062,
+        "width_mph": 13.537046945048104,
+        "interval_score_mph": 18.97085318801287
+      },
+      {
+        "minutes": 15,
+        "count": 655309,
+        "coverage": 0.9398756922306881,
+        "width_mph": 14.30490484097665,
+        "interval_score_mph": 20.09002966431907
+      },
+      {
+        "minutes": 20,
+        "count": 655309,
+        "coverage": 0.9399779340738491,
+        "width_mph": 15.00296078039255,
+        "interval_score_mph": 21.11609793521768
+      },
+      {
+        "minutes": 25,
+        "count": 655310,
+        "coverage": 0.9392821717965543,
+        "width_mph": 15.358252364687047,
+        "interval_score_mph": 21.914409131296004
+      },
+      {
+        "minutes": 30,
+        "count": 655310,
+        "coverage": 0.9351635103996582,
+        "width_mph": 15.13400960070387,
+        "interval_score_mph": 22.273495440025698
+      },
+      {
+        "minutes": 35,
+        "count": 655310,
+        "coverage": 0.9360577436633044,
+        "width_mph": 15.366753232609684,
+        "interval_score_mph": 22.884477098810017
+      },
+      {
+        "minutes": 40,
+        "count": 655311,
+        "coverage": 0.9374968526394338,
+        "width_mph": 16.00249831766399,
+        "interval_score_mph": 23.581511440731283
+      },
+      {
+        "minutes": 45,
+        "count": 655313,
+        "coverage": 0.9382524076281106,
+        "width_mph": 16.458098964073386,
+        "interval_score_mph": 24.29134419407904
+      },
+      {
+        "minutes": 50,
+        "count": 655315,
+        "coverage": 0.9392536413785737,
+        "width_mph": 16.960335488321004,
+        "interval_score_mph": 24.9176245874675
+      },
+      {
+        "minutes": 55,
+        "count": 655317,
+        "coverage": 0.9339144261479558,
+        "width_mph": 16.762275429212895,
+        "interval_score_mph": 25.42488675357232
+      },
+      {
+        "minutes": 60,
+        "count": 655319,
+        "coverage": 0.9322482638226574,
+        "width_mph": 16.84025086739746,
+        "interval_score_mph": 25.973366109636352
+      }
+    ]
+  },
+  "below_35_mph": {
+    "all": {
+      "count": 7863740,
+      "prevalence": 0.08771971097721949,
+      "mean_probability": 0.08406266673172746,
+      "brier": 0.02685880979942918,
+      "alerts": {
+        "0.1": {
+          "hits": 646080,
+          "false_alarms": 445545,
+          "misses": 43725,
+          "precision": 0.5918515973892133,
+          "recall": 0.9366125209298279
+        },
+        "0.5": {
+          "hits": 495284,
+          "false_alarms": 99317,
+          "misses": 194521,
+          "precision": 0.832968663019403,
+          "recall": 0.7180058132370742
+        }
+      }
+    },
+    "from_50_plus": {
+      "count": 5971996,
+      "prevalence": 0.01240439544835596,
+      "mean_probability": 0.012161864403828814,
+      "brier": 0.008857169439617766,
+      "alerts": {
+        "0.1": {
+          "hits": 49017,
+          "false_alarms": 111662,
+          "misses": 25062,
+          "precision": 0.30506164464553553,
+          "recall": 0.6616854979143887
+        },
+        "0.5": {
+          "hits": 15224,
+          "false_alarms": 7520,
+          "misses": 58855,
+          "precision": 0.6693633485754484,
+          "recall": 0.20551033356281806
+        }
+      }
+    }
+  }
+}

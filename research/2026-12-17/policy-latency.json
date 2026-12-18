@@ -1,0 +1,43 @@
+{
+  "cpu": "x86_64",
+  "onnxruntime": "1.32.0",
+  "audit_rows": [
+    26560,
+    27417
+  ],
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "windows": 373,
+  "scope": "CPU, single thread, five expert warmups, interleaved selection and forward only",
+  "policies": {
+    "traffic-router-v1": {
+      "mean_ms": 7.349273209140679,
+      "p50_ms": 0.9068039998965105,
+      "p95_ms": 30.44357419894368,
+      "mamba_calls": 82
+    },
+    "traffic-router-regime": {
+      "mean_ms": 7.912972871380815,
+      "p50_ms": 1.194108001072891,
+      "p95_ms": 30.78247440062114,
+      "mamba_calls": 84
+    },
+    "traffic-router-onset": {
+      "mean_ms": 3.36551660317571,
+      "p50_ms": 0.6982619997870643,
+      "p95_ms": 29.869734999374487,
+      "mamba_calls": 33
+    },
+    "mlp": {
+      "mean_ms": 0.6250390750395812,
+      "p50_ms": 0.6169179996504681,
+      "p95_ms": 0.7167864005168667,
+      "mamba_calls": 0
+    },
+    "mamba": {
+      "mean_ms": 29.925156581723044,
+      "p50_ms": 29.69161399960285,
+      "p95_ms": 30.883081399224466,
+      "mamba_calls": 373
+    }
+  }
+}

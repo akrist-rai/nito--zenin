@@ -1,13 +1,54 @@
 # Nito Zenin / Reshaping Traffic
 
-Research-led traffic forecasting, with a synthetic CPU API demo and a Kaggle-first path to real-data evaluation.
+Analyse observed Indian bus corridors and benchmark 5–60 minute forecasts on a separate fixed road network.
 
-- [Documentation and API playground](https://akrist-rai.github.io/nito--zenin/)
+## Two websites
+
+- **[Documentation](docs/nito-zenin/README.md)** uses the existing Next.js site in `docs/nito-zenin`. The GitHub Pages workflow builds this directory.
+- **[Map and trip planner](docs/learning/trip-planner.md)** runs separately from `web/`. Select a city and stops, inspect bus traffic, compare routes or explicitly request OSRM street directions.
+
+After installing the [map dependencies](docs/learning/trip-planner.md) and building both sites, run `python -m scripts.preview_sites` from the repository root. Open the [trip planner](http://127.0.0.1:8787/) and [product guide](http://127.0.0.1:8788/). The guide includes an illustrated map. The planner reads saved bus observations and supports signal search, nearby corridors, three route objectives, next-hour comparisons and exports.
+
+Read the [design record](research/2026-12-17/forecast-and-product-plan.md) and the [training budget experiment](research/2026-12-17/training-budget.md). The hourly challenger trains spatial Mamba for 18 epochs with a 12-fold outlier weight in the selector. Separate event estimates require an improvement over historical frequencies on later local observations. Until then the map shows probabilities as unavailable.
+
+Earlier work includes the [adaptive forecast design](research/2026-12-17/adaptive-architecture.md) and [three-seed evaluation](research/2026-12-17/hourly-results.md). The hourly selector compares local and graph MLPs, residual trees, sparse spatial Mamba, persistence and a calendar profile. The Indian archive needs at least 72 eligible transitions and a validation win before activation.
+
+## Indian city analysis
+
+[System design and operating guide](docs/learning/india-system.md) · [Five-city results and research](research/2026-12-17/india.md) · [Private Kaggle CPU job](https://www.kaggle.com/code/akristrai12/nito-india-traffic)
+
+The CPU workflow measures bus delay, distinguishes unusual and recurring slowdowns, joins mapped signals and raised traffic calming, ranks places for field review and compares time, distance and petrol scenarios. Each dashboard gives its source time. The public forecast API still uses synthetic weights.
+
+```bash
+python -m pip install -r requirements-india.txt
+python -m scripts.india_overpass bengaluru  # Optional cached map
+python -m india.pipeline --city bengaluru
+```
+
+Open `output/india/bengaluru/index.html`. The watcher defaults to importing a private India CPU job. Use `--mode local` to collect directly or `--launch` to run one private Kaggle version. The original checkpoint chain requires `--mode legacy`.
+
+## Automatic model selection
+
+The optional [XGBoost router](research/2026-12-17/request-routing.md) picks the directed risk MLP or ST-Mamba for each forecast request using the last hour of readings. On 373 later validation windows where either model could run, it used ST-Mamba 82 times and achieved 2.027 mph MAE. The decision and selected model appear in the API response under `routing`. These numbers cover only a subset of validation. A [matched replay](research/2026-12-17/india.md) also tests an expanded gate and a simple onset rule that used ST-Mamba 33 times at 2.032 mph MAE.
+
+## METR-LA validation and the next training cycle
+
+The first 207-sensor ST-Mamba run reached **2.816 mph validation MAE**, versus 3.850 for persistence and 4.316 for historical average. Its best weights came from epoch 17 of 47. Keep that checkpoint as the reference. The held-out test split is reserved for frozen models. [Read the validation audit, pilot comparisons and research rationale](research/2026-12-17/validation.md).
+
+1. Upload the new source bundle and import the updated notebook. For an existing prepared dataset, set `PREPARED_DATA` to the attached `traffic.npz` file and leave `RESUME_OUTPUT` empty. This starts a **new** experiment on identical data.
+2. Run `stmamba_risk` and `stmamba` under the same budget, seeds 1, 2 and 3. Use `directed_risk`, `directed_mlp` and `local_mlp` to measure the CPU cost and accuracy of a simpler alternative. Keep `EVALUATE_TEST=False`. The extra head estimates the probability that speed will be below 35 mph at each horizon.
+3. Compare saved runs with `python -m experiments.compare path/to/run1 path/to/run2`. Inspect slow-traffic errors, Brier scores, alert precision and recall, interval scores and outage results alongside aggregate MAE. Full resume requires the same source bundle and a matching run. The watcher stops when patience or the epoch cap is reached.
+
+**Start here:** [Kaggle training steps](docs/learning/kaggle-training.md) · [Labeled system atlas](docs/learning/system-design.md) · [Video topics](docs/learning/video-topics.md). Open [the offline visual guide](docs/learning/index.html) in a browser for enlarged diagrams and a searchable video checklist. The current documentation site lives in `docs/nito-zenin`.
+
+Build the upload containing your current local code with `python3 scripts/package_kaggle.py`, then import `notebooks/kaggle_research.ipynb` into Kaggle. Use **Save Version → Save & Run All** for a background run you can leave after closing the tab; retain the completed output for resume. Follow the guide for inputs, GPU settings and time-budget limits.
+
+- [Product documentation](https://akrist-rai.github.io/nito--zenin/)
 - [System design](research/2026-12-14/system-design.md), [research synthesis](research/2026-12-14/synthesis.md), [82-paper catalog](research/2026-12-14/bibliography.md)
 - [Experiment protocol](research/2026-12-14/experiment-plan.md) and [Kaggle notebook](notebooks/kaggle_research.ipynb)
-- [API deployment guide](docs%20website/docs-site/content/deployment.md)
+- [API reference](docs/nito-zenin/reference/articles/api.md)
 
-**Status:** the bundled model is trained on synthetic data. No real METR-LA evaluation, live traffic feed or real navigation claim is made. The public API is live at https://nito-zenin-api.onrender.com; its interactive reference is at https://nito-zenin-api.onrender.com/docs. The Free host may sleep between requests.
+**Public API status** — the bundled model is trained on synthetic data. METR-LA results here are validation only. The demo has no live traffic feed or real routing functionality. The public API is live at https://nito-zenin-api.onrender.com; its interactive reference is at https://nito-zenin-api.onrender.com/docs. The Free host may sleep between requests.
 
 ## Run the API
 
@@ -133,12 +174,12 @@ generate_data.py · train.py · evaluate.py
 ```bash
 pip install -r requirements.txt
 python generate_data.py --nodes 60 --days 42                      # synthetic world (seconds)
-python train.py --model stmamba --epochs 10                        # ~30 min on 2 CPU cores, minutes on a GPU
-python train.py --model stmamba_static   # ablation: no adaptive graph
-python train.py --model stmamba_nograph  # ablation: no GAT
-python train.py --model gru              # baseline
-python evaluate.py                                                 # -> results/forecast_metrics.*
-python -m controllers.closed_loop_eval --days 3                    # -> results/closed_loop*.{csv,png}
+python train.py --model stmamba --runs-dir runs/reproduction --epochs 10                        # ~30 min on 2 CPU cores, minutes on a GPU
+python train.py --model stmamba_static --runs-dir runs/reproduction   # ablation: no adaptive graph
+python train.py --model stmamba_nograph --runs-dir runs/reproduction  # ablation: no GAT
+python train.py --model gru --runs-dir runs/reproduction              # baseline
+python evaluate.py --runs runs/reproduction                        # -> results/forecast_metrics.*
+python -m controllers.closed_loop_eval --run runs/reproduction/stmamba --days 3                    # -> results/closed_loop*.{csv,png}
 python -m pytest tests
 ```
 
@@ -147,10 +188,10 @@ machine restart; the GRU used 16 epochs and had plateaued), seed 42, CPU only.
 
 ## Real METR-LA
 
-**GPU route:** upload `nito-zenin-completed.zip` to Kaggle or Colab and run `nito_zenin_real_metr_la.ipynb`. It downloads the speeds
-(Zenodo `METR-LA.csv`), builds the dataset with the graph in `data/real/` (from the public DCRNN repo), trains all five models, and
-produces the tables, conformal results and closed-loop runs. The pipeline was tested on fake speeds in the same format; it has not
-yet seen the real file.
+**GPU route:** use [the current Kaggle guide](docs/learning/kaggle-training.md) and
+`notebooks/kaggle_research.ipynb`. Upload the generated local source bundle, attach trusted METR-LA files,
+then start **Save Version → Save & Run All**. The older `nito_zenin_real_metr_la.ipynb` is retained as
+exploratory history. The sensor graph is not validated for routing.
 
 **Manual route:**
 
@@ -159,14 +200,13 @@ Download `metr-la.h5`, `adj_mx.pkl`, `distances_la_2012.csv` (DCRNN release / La
 ```bash
 pip install tables
 python -m dataset.metr_la --h5 metr-la.h5 --adj adj_mx.pkl --dist distances_la_2012.csv   # -> data/metr_la.npz
-python train.py --data data/metr_la.npz --model stmamba --epochs 60 --batch 32 --d-model 64 --layers 3
-python evaluate.py --data data/metr_la.npz
-python -m controllers.closed_loop_eval --data data/metr_la.npz
+python train.py --data data/metr_la.npz --model stmamba_risk --name metr-risk-s1 --seed 1 --epochs 60 --patience 8 --batch 16
+python -m experiments.evaluate_run --run runs/metr-risk-s1 --data data/metr_la.npz --split val
+python -m experiments.evaluate_run --run runs/metr-risk-s1 --data data/metr_la.npz --split val --outage-fraction 0.1
+python -m experiments.evaluate_references --data data/metr_la.npz --output runs/metr-risk-s1/val-references.json
 ```
 
-Expected scale for reference: well-tuned models reach roughly 2.6–2.8 mph MAE at 15 min and 3.0+ at 60 min on
-METR-LA (published numbers); this repo has not been run on it yet, so no claim is made.
-Use `--d-model 64`/GPU for the full 207-sensor graph; the attention is dense (N²), which is fine at this size.
+Keep prepared data and checkpoints private. `evaluate.py` and `multiseed_eval.py` reproduce historical synthetic reports. Use the experiment modules above for new work. The routing benchmark is separate and synthetic. Recent corrections to arrival times, OD sampling and the simulation tail change historical routing numbers.
 
 ## What changed from the original version
 

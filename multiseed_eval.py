@@ -40,6 +40,8 @@ def main():
     ap.add_argument("--out", default="results/multiseed.md")
     a = ap.parse_args()
     world = load_world(a.data)
+    if str(world.get("data_kind", "unknown")) != "synthetic":
+        ap.error("Historical synthetic report only. Use python -m experiments.compare for validation runs.")
     sets, scaler, _ = make_splits(world)
     res = {}
     for d in sorted(glob.glob(f"{a.runs_dir}/seed_*_s*/best.pt")):

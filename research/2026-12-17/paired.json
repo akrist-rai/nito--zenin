@@ -1,0 +1,113 @@
+{
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "split_bounds": {
+    "train": [
+      0,
+      23990
+    ],
+    "val": [
+      23990,
+      27417
+    ],
+    "test": [
+      27417,
+      34272
+    ]
+  },
+  "paired_seeds": [
+    1
+  ],
+  "units": "mph",
+  "comparisons": [
+    {
+      "recipe": {
+        "model": "stmamba",
+        "loss": "auto",
+        "sensor_dropout": 0.0,
+        "batch": 16,
+        "d_model": 32,
+        "layers": 2,
+        "lr": 0.002,
+        "epochs": 10000,
+        "patience": 30,
+        "max_train_batches": 0,
+        "init_sha256": null,
+        "source_sha256": "0ee35617f3eed849aac614fa96e5ecfbf4ac0906ce76715f1c3d39a8b7076fbd"
+      },
+      "seeds": {
+        "1": {
+          "mae": 2.816170037440818,
+          "mae_60": 3.2284317588374805,
+          "slow_mae": 8.100568134938626,
+          "onset_brier": 0.009031720413080238,
+          "weights_sha256": "17f2da502db2eca74c36d935767edd4672e63282910df5f3243e6b752413d31a"
+        }
+      },
+      "mean_mae": 2.816170037440818,
+      "sample_sd": null,
+      "paired_mae_change_vs_first": {
+        "1": 0.0
+      }
+    },
+    {
+      "recipe": {
+        "model": "directed_mlp",
+        "loss": "auto",
+        "sensor_dropout": 0.0,
+        "batch": 64,
+        "d_model": 32,
+        "layers": 2,
+        "lr": 0.002,
+        "epochs": 12,
+        "patience": 6,
+        "max_train_batches": 0,
+        "init_sha256": null,
+        "source_sha256": "4bec52dda918a64d47626ddcdc3168454518e2cb4bd7567bd01bd6c0b0e53278"
+      },
+      "seeds": {
+        "1": {
+          "mae": 2.951585662248839,
+          "mae_60": 3.511456626779035,
+          "slow_mae": 8.8579350153339,
+          "onset_brier": 0.010210051113749586,
+          "weights_sha256": "ebbf6947c50e7778d5dfa31361d389e78b603216ea2cbc10e617c24b7b6251c4"
+        }
+      },
+      "mean_mae": 2.951585662248839,
+      "sample_sd": null,
+      "paired_mae_change_vs_first": {
+        "1": 0.13541562480802094
+      }
+    },
+    {
+      "recipe": {
+        "model": "directed_risk",
+        "loss": "auto",
+        "sensor_dropout": 0.0,
+        "batch": 64,
+        "d_model": 32,
+        "layers": 2,
+        "lr": 0.002,
+        "epochs": 12,
+        "patience": 6,
+        "max_train_batches": 0,
+        "init_sha256": null,
+        "source_sha256": "5ced5c6eba19616aff820c6f33b427e8173a198fd4d32dfc5cc45879ca01e8ef"
+      },
+      "seeds": {
+        "1": {
+          "mae": 2.93733072768039,
+          "mae_60": 3.482897049255202,
+          "slow_mae": 8.811086512809553,
+          "onset_brier": 0.009060959301371569,
+          "weights_sha256": "4504d920c147fe8c6cabf4b8e0b08e37f602ea495903a272b7a64fc5ae0c2f93"
+        }
+      },
+      "mean_mae": 2.93733072768039,
+      "sample_sd": null,
+      "paired_mae_change_vs_first": {
+        "1": 0.12116069023957188
+      }
+    }
+  ]
+}

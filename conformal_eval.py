@@ -1,21 +1,20 @@
 """Calibrate the Laplace head with conformal prediction and compare coverage on the test split.
 
-    python conformal_eval.py --run stmamba --alpha 0.2 [--shift 0.85]
+    python conformal_eval.py --run stmamba-cal --alpha 0.2 [--shift 0.85]
 
-Rows: raw Laplace interval | split conformal (val-calibrated) | online ACI.
---shift multiplies observed test speeds in the 2nd half of the test split (a synthetic regime
+Rows: raw Laplace interval | split conformal (dedicated calibration split) | online ACI.
+--shift multiplies test labels only in the 2nd half of the window sequence (a synthetic regime
 shift, NOT real drift) to show how each interval behaves when exchangeability breaks.
 """
 import argparse
-import json
+from pathlib import Path
 import os
 
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from dataset.traffic_dataset import load_world, make_splits
-from train import build_model
+from experiments.evaluate_run import load_run
 from utils.conformal import aci_run, conformal_q, evaluate_intervals, scores
 
 
@@ -24,6 +23,8 @@ def predict(model, ds, scaler, bs=64):
     mu, lb, ys = [], [], []
     for X, Y in DataLoader(ds, bs):
         m, l = model(X)
+        if l is None:
+            raise ValueError("This model has no Laplace head")
         mu.append(scaler.inverse(m).numpy()); lb.append((l + np.log(scaler.std)).numpy()); ys.append(Y.numpy())  # b: z-space -> mph
     return np.concatenate(mu), np.concatenate(lb), np.concatenate(ys)
 
@@ -38,14 +39,12 @@ def main():
     ap.add_argument("--out", default="results/conformal.csv")
     a = ap.parse_args()
 
-    cfg = json.load(open(f"{a.runs_dir}/{a.run}/config.json"))
-    world = load_world(a.data)
-    sets, scaler, _ = make_splits(world)
-    model = build_model(cfg["model"], world["adj"], cfg["d_model"], cfg["layers"])
-    model.load_state_dict(torch.load(f"{a.runs_dir}/{a.run}/best.pt", map_location="cpu"))
-    model.eval()
-
-    v_mu, v_lb, v_y = predict(model, sets["val"], scaler)
+    if not 0 < a.alpha < 1 or not np.isfinite(a.shift) or a.shift <= 0:
+        ap.error("Choose 0 < alpha < 1 and a finite positive label multiplier")
+    model, cfg, sets, scaler, _ = load_run(Path(a.runs_dir) / a.run, a.data)
+    if 'cal' not in sets or cfg.get('loss') == 'mae':
+        raise ValueError("Calibration requires a probabilistic model trained with --calibration-split")
+    v_mu, v_lb, v_y = predict(model, sets["cal"], scaler)
     t_mu, t_lb, t_y = predict(model, sets["test"], scaler)
     if a.shift != 1.0:
         half = len(t_y) // 2

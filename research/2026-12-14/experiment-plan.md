@@ -37,7 +37,7 @@ For claims beyond one split, add rolling-origin evaluations with distinct dates.
 
 Before a full run, time one short warmup on the assigned Kaggle hardware, estimate peak memory, and select batch size. Set a per-run wall-clock budget below the session time shown in the user's account, with checkpoint margin. The epoch count above is a proposed cap, not a promise that every experiment fits a free session.
 
-Current implementation detail: GRU and linear models optimize masked MAE; uncertainty-head models optimize Laplace NLL. Include a matched point-loss/head ablation before attributing differences solely to architecture. The notebook defaults to a 20-epoch pilot; the 60-epoch cap below is for the declared full comparison.
+Current implementation detail: GRU and linear models optimize masked MAE; uncertainty-head models optimize Laplace NLL. Include a matched point-loss/head ablation before attributing differences solely to architecture. The notebook defaults to a five-epoch pilot; the Kaggle guide starts with one epoch to measure runtime, then resumes toward the declared full-comparison cap of 60 epochs.
 
 Keep the hyperparameter search budget equal across comparable candidates: for example, three declared learning rates and two widths on seed 1, followed by the frozen chosen configuration on all three seeds. Report both compute-budget-matched and convergence-limited results if conclusions differ. Do not allocate hidden tuning to a favored model. A stopped session resumes its own optimizer state; it does not restart with an unreported new learning schedule.
 

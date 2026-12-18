@@ -39,7 +39,7 @@ def time_features(t_idx, steps_per_day=288, start_dow=0):
 
 
 def split_bounds(T, train=0.7, val=0.1):
-    a, b = int(T * train), int(T * (train + val))
+    a, b = int(T * train), int(T * round(train + val, 12))
     return {"train": (0, a), "val": (a, b), "test": (b, T)}
 
 
@@ -54,7 +54,8 @@ class TrafficWindows(Dataset):
         self.sm = torch.stack([z, mask], -1)            # [T, N, 2]
         self.tf = tf                                    # [T, 3]
         self.n = len(raw) - hist - horizon + 1
-        assert self.n > 0, "split too short for the window size"
+        if self.n <= 0:
+            raise ValueError("Split too short for the window size")
 
     def __len__(self):
         return self.n
@@ -73,6 +74,10 @@ def load_world(path):
         raise ValueError("Expected data [time,sensor,1] and matching square adjacency")
     if not np.isfinite(raw).all() or (raw < 0).any() or not np.isfinite(adj).all() or (adj < 0).any():
         raise ValueError("Speeds and adjacency must be finite and nonnegative")
+    if "sensor_ids" in world:
+        ids = world["sensor_ids"]
+        if ids.shape != (raw.shape[1],) or len(set(ids.tolist())) != len(ids):
+            raise ValueError("Sensor catalog must have one unique ID per node")
     return world
 
 

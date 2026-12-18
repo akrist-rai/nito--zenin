@@ -1,0 +1,38 @@
+digraph Nito {
+graph [rankdir=TB, bgcolor="#f6f7f2", pad=0.35, nodesep=0.28, ranksep=0.42, fontname="DejaVu Sans", fontsize=19, fontcolor="#15303a", labelloc=t, label="NITO ZENIN    /    Traffic analysis and forecasting\n "]
+node [shape=box, style="rounded,filled", fillcolor=white, color="#b5c9cc", penwidth=1.2, fontname="DejaVu Sans", fontsize=11, fontcolor="#15303a", margin="0.18,0.12"]
+edge [color="#64838a",arrowsize=0.65,penwidth=1.25]
+subgraph cluster_india {
+style="rounded,filled"; color="#b9d6ce"; fillcolor="#eef6f2"; label="India   ·   stop-to-stop bus links   ·   km/h"; fontsize=15; margin=18
+bus [label="Reclaim bus observations\n60 min median + 7-day profile"]
+osm [label="OpenStreetMap\nSignals and traffic calming"]
+btp [label="Bengaluru police history\nHour of week + queue context"]
+check [fillcolor="#d2ebe2",label="Local collector or private Kaggle CPU job\nCheck city, age, window, geometry, support and IDs"]
+join [label="Project points onto polylines\n25 m map context   /   100 m historical context"]
+rules [label="Traffic rules\nDelay, speed loss, typical pattern"]
+rank [label="Geographic cross-validation\nLength vs hourly profile\nSuppress weak review lists"]
+history [label="Watcher and local history\nVerify job and digest\nDeduplicate source times"]
+future [label="Next-hour estimate\nProfile first, then validate\npersistence and residual trees"]
+cost [label="Directed corridor graph\nTime, distance and petrol cost\nThree shortest-path searches"]
+results [label="Private snapshot dashboard and API\nSeparate observations, map tags, hypotheses and scenarios",fillcolor="#10635d",fontcolor="white",color="#10635d"]
+bus -> check -> join
+osm -> join
+btp -> join
+join -> rules -> cost -> results
+join -> rank -> results
+join -> history -> future -> results
+}
+subgraph cluster_la {
+style="rounded,filled";color="#bec9e1";fillcolor="#eff2fa";label="Fixed-network benchmark   ·   mph";fontsize=15;margin=18
+la [label="METR-LA archive\n207 ordered roads, 5-minute bins"]
+training [label="Chronological train / validation / test\nTrain-only scaling and observed masks"]
+offline [label="Fit and freeze the two experts\nReplay on early validation"]
+gate [label="One routing decision per request\nXGBoost or a slowdown rule\nReject unusable histories",fillcolor="#d6e1f3"]
+mlp [label="Directed MLP\nIncoming / outgoing\nneighbor histories"]
+mamba [label="ST-Mamba\nGraph attention\nTemporal state"]
+api [label="ONNX response\n12 future speeds and nominal intervals\nExpert identity and reason",fillcolor="#27486c",fontcolor=white,color="#27486c"]
+la -> training -> offline -> gate
+gate -> mlp -> api
+gate -> mamba -> api
+}
+}

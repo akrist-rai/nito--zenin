@@ -1,6 +1,6 @@
 # Research synthesis: a trustworthy, inexpensive traffic forecasting service
 
-Date: 2026-12-14. Scope and retrieval limitations are in `review-method.md`. The catalog contains 82 distinct arXiv records: 53 existing candidates and 29 additions. Metadata was retrieved from arXiv; abstracts or abstract excerpts were screened. Selected methodology, evaluation, and theorem sections of pivotal works were examined more closely. This is not 82 full-paper replications or an exhaustive systematic review.
+Date: 2026-12-14. Scope and retrieval limitations are in `review-method.md`. The [catalog](catalog.json) contains 82 distinct arXiv records: 53 existing candidates and 29 additions. Metadata was retrieved from arXiv; abstracts or abstract excerpts were screened. Selected methodology, evaluation, and theorem sections of pivotal works were examined more closely. This is not 82 full-paper replications or an exhaustive systematic review.
 
 ## Recommended direction
 

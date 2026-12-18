@@ -1,0 +1,53 @@
+{
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "source_sha256": "74b8d40128bacbdeade3edbf16cd3ec136a829c57c0ca3a10867ffaa1733f5c2",
+  "router_sha256": "b7c823a7b7b6b3527a5df1a0533ed96b44dd425c318ffe2caac6deaa114794e9",
+  "xgboost": "3.4.1",
+  "expert_sha256": {
+    "mlp": "58c2cd90c89f63e78a7341159a7463afab9097b4fbc0d27f9eb8014142fbe4ee",
+    "mamba": "50f22fd93d7ac9eef3dbb5e3be5aff03b9aaaf7511f00c0330082e0aaef2b66a"
+  },
+  "required_gain_mph": 0.1,
+  "threshold": 0.5,
+  "fit_rows": [
+    23990,
+    26560
+  ],
+  "audit_rows": [
+    26560,
+    27417
+  ],
+  "split": "val",
+  "trained_windows": 621,
+  "positive_labels": 249,
+  "max_score_discrepancy": 9.490250740817885e-08,
+  "all_scored": {
+    "windows": 678,
+    "targets": 1619796,
+    "mlp_calls": 596,
+    "mamba_calls": 82,
+    "mamba_fraction": 0.12094395280235988,
+    "routed_mae": 2.5221909967646843,
+    "mlp_mae": 2.532258214423478,
+    "mamba_when_allowed_mae": 2.529576783817289,
+    "oracle_mae": 2.502925375181689
+  },
+  "both_eligible": {
+    "windows": 373,
+    "targets": 886086,
+    "mlp_calls": 291,
+    "mamba_calls": 82,
+    "mamba_fraction": 0.21983914209115282,
+    "routed_mae": 2.0267895945656345,
+    "mlp_mae": 2.045192818287535,
+    "mamba_when_allowed_mae": 2.04029106995816,
+    "oracle_mae": 1.9915713688204484,
+    "random_same_share_expected_mae": 2.0441152221400585,
+    "correct_mamba": 38,
+    "unnecessary_mamba": 44,
+    "missed_mamba": 22
+  },
+  "forced_mlp": 305,
+  "rejected": 145,
+  "unlabeled": 11
+}

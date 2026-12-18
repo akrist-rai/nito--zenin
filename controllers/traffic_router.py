@@ -37,7 +37,7 @@ class RoadNetwork:
     def arrival_minutes(self, node_cost, src):
         """Minutes after departure at which a vehicle from `src` enters each node (fastest route)."""
         d = dijkstra(self._graph(node_cost), indices=src)
-        return np.maximum(d - node_cost, 0.0)
+        return np.maximum(d + node_cost[src] - node_cost, 0.0)
 
     def two_paths(self, node_cost, src, dst, penalty=1.6):
         """Best path, and an alternative found by penalising the best path's interior nodes."""

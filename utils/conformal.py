@@ -38,14 +38,18 @@ def aci_run(cal_scores, cal_mask, test_scores, test_mask, alpha=0.2, gamma=0.02,
     The multiplier for window t is the (1 - alpha_t) quantile of the calibration scores; alpha_t
     is updated from the miss rate of window t - delay (labels arrive late). Returns q [W, P].
     """
+    if test_scores.ndim != 3 or cal_scores.ndim != 3:
+        raise ValueError("Expected window, horizon and sensor axes")
     W, P = test_scores.shape[0], test_scores.shape[1]
+    if delay < P or not 0 < alpha < 1 or not np.isfinite(gamma) or gamma <= 0:
+        raise ValueError("Require delay >= horizon and valid alpha/gamma")
+    if cal_scores.shape[1] != P or test_mask.shape != test_scores.shape:
+        raise ValueError("Mismatched calibration or test arrays")
+    conformal_q(cal_scores, cal_mask, alpha)  # Validate nonempty, finite calibration sets.
     cal = [np.sort(cal_scores[:, h][cal_mask[:, h]]) for h in range(P)]
     a = np.full(P, alpha)
     q = np.zeros((W, P))
     for t in range(W):
-        for h in range(P):
-            lvl = float(np.clip(1 - a[h], 0.0, 1.0))
-            q[t, h] = cal[h][min(len(cal[h]) - 1, int(np.ceil(lvl * len(cal[h]))) - 1 if lvl > 0 else 0)]
         if t >= delay:
             u = t - delay
             for h in range(P):
@@ -53,6 +57,11 @@ def aci_run(cal_scores, cal_mask, test_scores, test_mask, alpha=0.2, gamma=0.02,
                 if m.any():
                     miss = float((test_scores[u, h][m] > q[u, h]).mean())
                     a[h] += gamma * (alpha - miss)
+        # At issuance t the last target of window t-P has just arrived.
+        for h in range(P):
+            lvl = float(np.clip(1 - a[h], 0.0, 1.0))
+            rank = int(np.ceil(lvl * (len(cal[h]) + 1)))
+            q[t, h] = np.inf if rank > len(cal[h]) else cal[h][max(0, rank - 1)]
     return q
 
 

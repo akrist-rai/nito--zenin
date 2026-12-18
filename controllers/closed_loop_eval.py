@@ -22,7 +22,7 @@ import torch
 from controllers.policies import MarginalSplit, Predictive, Reactive, ReactiveSplit, Shortest
 from controllers.traffic_router import RoadNetwork
 from controllers.traffic_simulator import TrafficSimulator
-from dataset.traffic_dataset import F_IN, Scaler, load_world, make_splits, time_features
+from dataset.traffic_dataset import load_world, make_splits, time_features
 from train import build_model
 
 
@@ -48,14 +48,20 @@ class Forecaster:
 
 def choose_od_pairs(net, sim, n_od, rng, min_hops=5):
     pairs = []
-    while len(pairs) < n_od:
-        s, d = rng.choice(net.N, 2, replace=False)
+    for index in rng.permutation(net.N ** 2):
+        if len(pairs) == n_od:
+            break
+        s, d = divmod(int(index), net.N)
+        if s == d:
+            continue
         try:
             p, _ = net.shortest(sim.len_mi, int(s), int(d))
         except ValueError:                      # real road graphs can have unreachable pairs
             continue
         if len(p) >= min_hops and (s, d) not in pairs:
             pairs.append((int(s), int(d)))
+    if len(pairs) != n_od:
+        raise ValueError("Too few reachable OD pairs with the requested minimum path length")
     return pairs
 
 
@@ -117,7 +123,6 @@ def run_policy(policy, sim, base, t_global0, forecaster, od, flow, spd, hist=12,
     # ---- realised travel times (time-dependent traversal) ----
     R = np.stack([realised[t][0] for t in range(warm, len(base))])          # [steps, N]
     per_step = [[] for _ in range(steps)]
-    switch_prev, switch = [None] * len(od), []
     for (t, i, path, share) in deps:
         clock = float((t - warm) * 5)
         for n in path:
@@ -132,16 +137,19 @@ def run_policy(policy, sim, base, t_global0, forecaster, od, flow, spd, hist=12,
             by_od.setdefault(i, 0.0)
             by_od[i] += share * tt
         t = k + warm
-        plan_primary = {i: max((x for x in d if x[0] == i), key=lambda x: x[1]) for i in by_od}
         rec.append({"t": t, "hour": ((t - warm) % spd) / spd * 24, "mean_tt": float(np.mean(list(by_od.values()))),
                     "p95_od_tt": float(np.percentile(list(by_od.values()), 95)),
                     "max_util": realised[t][1], "mean_util": realised[t][2]})
     df = pd.DataFrame(rec)
     # route-switch rate: how often an OD's main route changes between consecutive steps
-    prim = {}
-    for (t, i, path, share) in deps:
-        if share >= prim.get((t, i), (0, None))[0]:
-            prim[(t, i)] = (share, tuple(path))
+    shares, prim = {}, {}
+    for t, i, path, share in deps:
+        if t >= len(base) - tail:
+            continue
+        key = (t, i, tuple(path))
+        shares[key] = shares.get(key, 0.) + share
+        if shares[key] >= prim.get((t, i), (0, None))[0]:
+            prim[(t, i)] = (shares[key], tuple(path))
     sw = [prim[(t, i)][1] != prim[(t - 1, i)][1] for (t, i) in prim if (t - 1, i) in prim]
     df["switch"] = float(np.mean(sw)) if sw else 0.0
     return df
@@ -161,14 +169,18 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="results")
     a = ap.parse_args()
+    if not 0 <= a.compliance <= 1 or a.days < 1 or a.n_od < 1:
+        ap.error("Invalid compliance, days or OD count")
     os.makedirs(a.out, exist_ok=True)
     suffix = "" if a.compliance >= 1.0 else f"_comp{a.compliance}"
 
     world = load_world(a.data)
     if str(world.get('data_kind', 'synthetic')) != 'synthetic' and not bool(world.get('routing_validated', False)):
         raise ValueError('Real sensor graphs are not validated road networks; routing evaluation is disabled')
-    _, scaler, bounds = make_splits(world)
     cfg = json.load(open(os.path.join(a.run, "config.json")))
+    _, scaler, bounds = make_splits(world, calibration=cfg.get("calibration_split", False))
+    if cfg.get("loss") == "mae" or cfg["model"] in ("gru", "linear"):
+        raise ValueError("The risk-aware policy requires a trained interval head")
     model = build_model(cfg["model"], world["adj"], cfg["d_model"], cfg["layers"])
     model.load_state_dict(torch.load(os.path.join(a.run, "best.pt"), map_location="cpu"))
     spd, sdow = int(world["steps_per_day"]), int(world["start_dow"])
@@ -178,7 +190,9 @@ def main():
     # start on a weekday at midnight inside the test split
     while ((t0 // spd) + sdow) % 7 >= 5 or t0 % spd:
         t0 += 1
-    base = world["clean"][t0 - 12: t0 + a.days * spd].astype(np.float64)   # 12 warm-up steps
+    if t0 + a.days * spd + 12 > len(world["clean"]):
+        raise ValueError("Insufficient test data for requested duration and tail")
+    base = world["clean"][t0 - 12: t0 + a.days * spd + 12].astype(np.float64)
     rng = np.random.default_rng(a.seed)
     cap = rng.uniform(0.8, 1.5, base.shape[1])
     sim = TrafficSimulator(world["dist"], cap)

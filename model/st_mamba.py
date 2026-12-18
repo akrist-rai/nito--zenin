@@ -62,7 +62,7 @@ class STBlock(nn.Module):
 class STMamba(nn.Module):
     def __init__(self, adj, in_features=5, d_model=32, num_layers=2, heads=4, horizon=12,
                  dropout=0.1, use_graph=True, dynamic_graph=True, use_mamba=True, probabilistic=True,
-                 adaptive_emb=False, steps_per_day=288, hist=12):
+                 adaptive_emb=False, steps_per_day=288, hist=12, risk=False):
         super().__init__()
         N = adj.shape[0]
         a = torch.as_tensor(adj, dtype=torch.float32) + torch.eye(N)
@@ -83,6 +83,7 @@ class STMamba(nn.Module):
             [STBlock(d_model, heads, dropout, use_graph, use_mamba) for _ in range(num_layers)])
         self.norm = nn.LayerNorm(d_model)
         self.head = nn.Linear(d_model, horizon * (2 if probabilistic else 1))
+        self.risk_head = nn.Linear(d_model, horizon) if risk else None
 
     def graph_bias(self, h):                      # h [B,T,N,D] -> [B,N,N] log-prior
         B, N = h.shape[0], h.shape[2]
@@ -93,8 +94,12 @@ class STMamba(nn.Module):
             A = 0.7 * A + 0.3 * dyn
         return self.graph_scale * torch.log(A + 1e-4)
 
-    def forward(self, x):                         # x [B,T,N,F]
-        last = x[:, -1, :, 0]                     # last observed z-speed [B,N]
+    def forward(self, x):
+        mean, logb, _ = self.forecast(x)
+        return mean, logb
+
+    def forecast(self, x):                        # x [B,T,N,F]
+        last = x[:, -1, :, 0]                     # last frame z-speed (zero when missing) [B,N]
         h = self.inp(x) + self.node_emb
         if self.adaptive_emb:
             ang = torch.atan2(x[:, :, 0, 2], x[:, :, 0, 3]) % (2 * math.pi)          # [B,T]
@@ -104,14 +109,16 @@ class STMamba(nn.Module):
         bias = self.graph_bias(h)
         for blk in self.blocks:
             h = blk(h, bias)
-        out = self.head(self.norm(h[:, -1]))      # [B,N,P or 2P]
+        features = self.norm(h[:, -1])
+        logits = self.risk_head(features).transpose(1, 2) if self.risk_head is not None else None
+        out = self.head(features)
         P = self.horizon
         mean = out[..., :P] + last.unsqueeze(-1)  # residual on persistence
         mean = mean.permute(0, 2, 1)
         if not self.probabilistic:
-            return mean, None
+            return mean, None, logits
         logb = out[..., P:].clamp(-4, 3).permute(0, 2, 1)
-        return mean, logb
+        return mean, logb, logits
 
 
 NewtonGraphMamba = STMamba  # backwards-compatible name used in the old README

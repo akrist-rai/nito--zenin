@@ -15,3 +15,9 @@ research/2026-12-14/arxiv-retrieval-error.txt
 .env.*
 !.env.example
 artifacts/*/export-inputs.npz
+output/kaggle/
+
+output/india/
+
+web/node_modules/
+web/dist/

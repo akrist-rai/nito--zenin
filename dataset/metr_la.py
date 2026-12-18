@@ -30,6 +30,9 @@ def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0
         raise ValueError("Timestamps must be unique and increasing")
     if len(df) < 2 or not ((df.index[1:] - df.index[:-1]) == pd.Timedelta(minutes=5)).all():
         raise ValueError("Expected regular five-minute timestamps; repair gaps explicitly")
+    ticks = df.index if df.index.tz is None else df.index.tz_convert("UTC")
+    if (ticks != ticks.floor("5min")).any():
+        raise ValueError("Timestamps must align with five-minute boundaries")
     if not df.columns.is_unique:
         raise ValueError("Duplicate sensor IDs")
     df = df.fillna(0.0)
@@ -38,6 +41,10 @@ def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0
         ids, id_to_idx, adj_w = pickle.load(f, encoding="latin1")
     ids = [int(i) for i in ids]
     cols = [int(c) for c in df.columns]
+    if len(set(ids)) != len(ids) or len(set(cols)) != len(cols) or set(cols) != set(ids):
+        raise ValueError("Sensor IDs must be unique and match the adjacency catalog")
+    if np.shape(adj_w) != (len(ids), len(ids)) or not np.isfinite(adj_w).all() or (np.asarray(adj_w) < 0).any():
+        raise ValueError("Invalid adjacency matrix")
     order = [ids.index(c) for c in cols]
     adj_w = np.asarray(adj_w)[np.ix_(order, order)]
     adj = np.where(adj_w > edge_thresh, adj_w, 0).astype(np.float32)
@@ -51,8 +58,8 @@ def build(h5_path, adj_pkl, dist_csv=None, out="data/metr_la.npz", edge_thresh=0
         for a, b, cost in d.itertuples(index=False):
             if int(a) in idx and int(b) in idx:
                 dist[idx[int(a)], idx[int(b)]] = cost / 1000.0
-        dist = np.minimum(np.where(dist > 0, dist, np.inf), np.where(dist.T > 0, dist.T, np.inf))
-        dist = np.where(np.isinf(dist), 0, dist)
+        if not np.isfinite(dist).all() or (dist < 0).any():
+            raise ValueError("Invalid directed sensor distances")
     # Sensor distances are metadata, not a validated drivable topology. No invented links.
     dist = np.where(adj > 0, dist, 0.0).astype(np.float32)
     clean = pd.DataFrame(np.where(data == 0, np.nan, data)).ffill().fillna(0.0).values.astype(np.float32)

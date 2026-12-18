@@ -1,0 +1,6 @@
+{
+  "windows": 12,
+  "with_silent": 3,
+  "max_error_mph": 1.52587890625e-05,
+  "max_probability_error": 5.960464477539062e-07
+}

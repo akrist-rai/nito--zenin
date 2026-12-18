@@ -1,0 +1,1538 @@
+[
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.401264190673828,
+        "ordinary": 2.6731786727905273,
+        "unusual": 19.11388397216797,
+        "slowdown": 27.24065589904785,
+        "speedup": 9.013143539428711
+      },
+      "graph_mlp": {
+        "mae": 4.343789100646973,
+        "ordinary": 2.663763999938965,
+        "unusual": 18.647232055664062,
+        "slowdown": 25.6840763092041,
+        "speedup": 9.901161193847656
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.502026557922363,
+        "ordinary": 2.7621421813964844,
+        "unusual": 19.315099716186523,
+        "slowdown": 26.179040908813477,
+        "speedup": 10.783927917480469
+      },
+      "rule": {
+        "mae": 4.340078353881836,
+        "ordinary": 2.694077730178833,
+        "unusual": 18.353839874267578,
+        "slowdown": 25.925573348999023,
+        "speedup": 8.942956924438477
+      },
+      "mean": {
+        "mae": 4.770721912384033,
+        "ordinary": 2.78222918510437,
+        "unusual": 21.70040512084961,
+        "slowdown": 27.131406784057617,
+        "speedup": 14.950226783752441
+      },
+      "router": {
+        "mae": 4.511451244354248,
+        "ordinary": 3.1977152824401855,
+        "unusual": 15.696371078491211,
+        "slowdown": 21.529769897460938,
+        "speedup": 8.446061134338379
+      },
+      "oracle": {
+        "mae": 2.1497199535369873,
+        "ordinary": 1.0473090410232544,
+        "unusual": 11.535454750061035,
+        "slowdown": 16.839147567749023,
+        "speedup": 4.943512916564941
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "router",
+    "assigned": {
+      "profile": 27,
+      "persistence": 12378,
+      "mlp": 7443,
+      "graph_mlp": 7394,
+      "trees": 25202,
+      "spatial_mamba": 9139
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 42,
+    "tuning": [
+      {
+        "weight": 1.0,
+        "mae": 4.077752113342285,
+        "unusual": 17.82115936279297,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 4.0,
+        "mae": 4.147433280944824,
+        "unusual": 15.957132339477539,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 12.0,
+        "mae": 4.34267520904541,
+        "unusual": 15.444069862365723,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 32.0,
+        "mae": 4.481034278869629,
+        "unusual": 15.270379066467285,
+        "reference_unusual": 15.692268371582031
+      }
+    ],
+    "outlier_weight": 12.0,
+    "epochs": 6,
+    "mamba_epochs": 6,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.401264190673828,
+        "ordinary": 2.6731786727905273,
+        "unusual": 19.11388397216797,
+        "slowdown": 27.24065589904785,
+        "speedup": 9.013143539428711
+      },
+      "graph_mlp": {
+        "mae": 4.343789100646973,
+        "ordinary": 2.663763999938965,
+        "unusual": 18.647232055664062,
+        "slowdown": 25.6840763092041,
+        "speedup": 9.901161193847656
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.401849269866943,
+        "ordinary": 2.7968599796295166,
+        "unusual": 18.066452026367188,
+        "slowdown": 24.2100830078125,
+        "speedup": 10.430547714233398
+      },
+      "rule": {
+        "mae": 4.259006977081299,
+        "ordinary": 2.6709439754486084,
+        "unusual": 17.779502868652344,
+        "slowdown": 24.849143981933594,
+        "speedup": 8.992666244506836
+      },
+      "mean": {
+        "mae": 4.740042686462402,
+        "ordinary": 2.7882773876190186,
+        "unusual": 21.357032775878906,
+        "slowdown": 26.586315155029297,
+        "speedup": 14.857577323913574
+      },
+      "router": {
+        "mae": 4.2636284828186035,
+        "ordinary": 2.894575595855713,
+        "unusual": 15.919507026672363,
+        "slowdown": 21.94819450378418,
+        "speedup": 8.426472663879395
+      },
+      "oracle": {
+        "mae": 2.1014351844787598,
+        "ordinary": 1.040279746055603,
+        "unusual": 11.135927200317383,
+        "slowdown": 16.149063110351562,
+        "speedup": 4.905121326446533
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "persistence",
+    "assigned": {
+      "profile": 42,
+      "persistence": 12527,
+      "mlp": 12031,
+      "graph_mlp": 11044,
+      "trees": 4386,
+      "spatial_mamba": 21553
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 42,
+    "tuning": [
+      {
+        "weight": 1.0,
+        "mae": 4.0503315925598145,
+        "unusual": 17.33429527282715,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 4.0,
+        "mae": 4.107263088226318,
+        "unusual": 15.540691375732422,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 12.0,
+        "mae": 4.28837251663208,
+        "unusual": 15.017449378967285,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 32.0,
+        "mae": 4.426769733428955,
+        "unusual": 14.932589530944824,
+        "reference_unusual": 15.692268371582031
+      }
+    ],
+    "outlier_weight": 4.0,
+    "epochs": 6,
+    "mamba_epochs": 18,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.401264190673828,
+        "ordinary": 2.6731786727905273,
+        "unusual": 19.11388397216797,
+        "slowdown": 27.24065589904785,
+        "speedup": 9.013143539428711
+      },
+      "graph_mlp": {
+        "mae": 4.343789100646973,
+        "ordinary": 2.663763999938965,
+        "unusual": 18.647232055664062,
+        "slowdown": 25.6840763092041,
+        "speedup": 9.901161193847656
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.401849269866943,
+        "ordinary": 2.7968599796295166,
+        "unusual": 18.066452026367188,
+        "slowdown": 24.2100830078125,
+        "speedup": 10.430547714233398
+      },
+      "rule": {
+        "mae": 4.259006977081299,
+        "ordinary": 2.6709439754486084,
+        "unusual": 17.779502868652344,
+        "slowdown": 24.849143981933594,
+        "speedup": 8.992666244506836
+      },
+      "mean": {
+        "mae": 4.740042686462402,
+        "ordinary": 2.7882773876190186,
+        "unusual": 21.357032775878906,
+        "slowdown": 26.586315155029297,
+        "speedup": 14.857577323913574
+      },
+      "router": {
+        "mae": 4.455600738525391,
+        "ordinary": 3.1777427196502686,
+        "unusual": 15.335057258605957,
+        "slowdown": 21.088359832763672,
+        "speedup": 8.184294700622559
+      },
+      "oracle": {
+        "mae": 2.1014351844787598,
+        "ordinary": 1.040279746055603,
+        "unusual": 11.135927200317383,
+        "slowdown": 16.149063110351562,
+        "speedup": 4.905121326446533
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "router",
+    "assigned": {
+      "profile": 26,
+      "persistence": 10208,
+      "mlp": 6715,
+      "graph_mlp": 4703,
+      "trees": 20244,
+      "spatial_mamba": 19687
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 42,
+    "tuning": [],
+    "outlier_weight": 12.0,
+    "epochs": 6,
+    "mamba_epochs": 18,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.3798136711120605,
+        "ordinary": 2.592212677001953,
+        "unusual": 19.599132537841797,
+        "slowdown": 27.58405303955078,
+        "speedup": 9.674703598022461
+      },
+      "graph_mlp": {
+        "mae": 4.340193271636963,
+        "ordinary": 2.483185291290283,
+        "unusual": 20.15043067932129,
+        "slowdown": 29.191429138183594,
+        "speedup": 8.91340446472168
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.48086404800415,
+        "ordinary": 2.8436858654022217,
+        "unusual": 18.41951560974121,
+        "slowdown": 24.551069259643555,
+        "speedup": 10.798627853393555
+      },
+      "rule": {
+        "mae": 4.320387840270996,
+        "ordinary": 2.699965476989746,
+        "unusual": 18.116382598876953,
+        "slowdown": 24.893346786499023,
+        "speedup": 9.693315505981445
+      },
+      "mean": {
+        "mae": 4.768846035003662,
+        "ordinary": 2.753575563430786,
+        "unusual": 21.926511764526367,
+        "slowdown": 27.586042404174805,
+        "speedup": 14.89229965209961
+      },
+      "router": {
+        "mae": 4.467492580413818,
+        "ordinary": 3.1615281105041504,
+        "unusual": 15.586250305175781,
+        "slowdown": 21.49089813232422,
+        "speedup": 8.247382164001465
+      },
+      "oracle": {
+        "mae": 2.1479883193969727,
+        "ordinary": 1.053279161453247,
+        "unusual": 11.468153953552246,
+        "slowdown": 16.696130752563477,
+        "speedup": 4.970315456390381
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "router",
+    "assigned": {
+      "profile": 28,
+      "persistence": 11758,
+      "mlp": 10712,
+      "graph_mlp": 4698,
+      "trees": 18401,
+      "spatial_mamba": 15986
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 43,
+    "tuning": [
+      {
+        "weight": 1.0,
+        "mae": 4.054861545562744,
+        "unusual": 17.688068389892578,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 4.0,
+        "mae": 4.138635635375977,
+        "unusual": 15.938257217407227,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 12.0,
+        "mae": 4.27835750579834,
+        "unusual": 15.370028495788574,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 32.0,
+        "mae": 4.432033538818359,
+        "unusual": 15.257121086120605,
+        "reference_unusual": 15.692268371582031
+      }
+    ],
+    "outlier_weight": 12.0,
+    "epochs": 6,
+    "mamba_epochs": 6,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.3798136711120605,
+        "ordinary": 2.592212677001953,
+        "unusual": 19.599132537841797,
+        "slowdown": 27.58405303955078,
+        "speedup": 9.674703598022461
+      },
+      "graph_mlp": {
+        "mae": 4.340193271636963,
+        "ordinary": 2.483185291290283,
+        "unusual": 20.15043067932129,
+        "slowdown": 29.191429138183594,
+        "speedup": 8.91340446472168
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.3867878913879395,
+        "ordinary": 2.7886223793029785,
+        "unusual": 17.9932918548584,
+        "slowdown": 24.511943817138672,
+        "speedup": 9.891277313232422
+      },
+      "rule": {
+        "mae": 4.231252670288086,
+        "ordinary": 2.613725423812866,
+        "unusual": 18.00259780883789,
+        "slowdown": 24.688974380493164,
+        "speedup": 9.692119598388672
+      },
+      "mean": {
+        "mae": 4.732510566711426,
+        "ordinary": 2.73219895362854,
+        "unusual": 21.7628173828125,
+        "slowdown": 27.466001510620117,
+        "speedup": 14.674348831176758
+      },
+      "router": {
+        "mae": 4.213256359100342,
+        "ordinary": 2.834575653076172,
+        "unusual": 15.951104164123535,
+        "slowdown": 22.221967697143555,
+        "speedup": 8.157071113586426
+      },
+      "oracle": {
+        "mae": 2.0967917442321777,
+        "ordinary": 1.0382006168365479,
+        "unusual": 11.109452247619629,
+        "slowdown": 16.225820541381836,
+        "speedup": 4.750336647033691
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "persistence",
+    "assigned": {
+      "profile": 32,
+      "persistence": 12454,
+      "mlp": 16658,
+      "graph_mlp": 6431,
+      "trees": 3489,
+      "spatial_mamba": 22519
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 43,
+    "tuning": [
+      {
+        "weight": 1.0,
+        "mae": 4.023943901062012,
+        "unusual": 16.95781898498535,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 4.0,
+        "mae": 4.085111618041992,
+        "unusual": 15.547561645507812,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 12.0,
+        "mae": 4.21973991394043,
+        "unusual": 15.18399715423584,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 32.0,
+        "mae": 4.406761169433594,
+        "unusual": 14.89722728729248,
+        "reference_unusual": 15.692268371582031
+      }
+    ],
+    "outlier_weight": 4.0,
+    "epochs": 6,
+    "mamba_epochs": 18,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.3798136711120605,
+        "ordinary": 2.592212677001953,
+        "unusual": 19.599132537841797,
+        "slowdown": 27.58405303955078,
+        "speedup": 9.674703598022461
+      },
+      "graph_mlp": {
+        "mae": 4.340193271636963,
+        "ordinary": 2.483185291290283,
+        "unusual": 20.15043067932129,
+        "slowdown": 29.191429138183594,
+        "speedup": 8.91340446472168
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.3867878913879395,
+        "ordinary": 2.7886223793029785,
+        "unusual": 17.9932918548584,
+        "slowdown": 24.511943817138672,
+        "speedup": 9.891277313232422
+      },
+      "rule": {
+        "mae": 4.231252670288086,
+        "ordinary": 2.613725423812866,
+        "unusual": 18.00259780883789,
+        "slowdown": 24.688974380493164,
+        "speedup": 9.692119598388672
+      },
+      "mean": {
+        "mae": 4.732510566711426,
+        "ordinary": 2.73219895362854,
+        "unusual": 21.7628173828125,
+        "slowdown": 27.466001510620117,
+        "speedup": 14.674348831176758
+      },
+      "router": {
+        "mae": 4.381380558013916,
+        "ordinary": 3.083608388900757,
+        "unusual": 15.430395126342773,
+        "slowdown": 21.551204681396484,
+        "speedup": 7.822856903076172
+      },
+      "oracle": {
+        "mae": 2.0967917442321777,
+        "ordinary": 1.0382006168365479,
+        "unusual": 11.109452247619629,
+        "slowdown": 16.225820541381836,
+        "speedup": 4.750336647033691
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "router",
+    "assigned": {
+      "profile": 47,
+      "persistence": 10995,
+      "mlp": 10034,
+      "graph_mlp": 4774,
+      "trees": 13045,
+      "spatial_mamba": 22688
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 43,
+    "tuning": [],
+    "outlier_weight": 12.0,
+    "epochs": 6,
+    "mamba_epochs": 18,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.467731952667236,
+        "ordinary": 2.5196218490600586,
+        "unusual": 21.053607940673828,
+        "slowdown": 30.482009887695312,
+        "speedup": 9.335075378417969
+      },
+      "graph_mlp": {
+        "mae": 4.3204498291015625,
+        "ordinary": 2.469092845916748,
+        "unusual": 20.082582473754883,
+        "slowdown": 29.06197166442871,
+        "speedup": 8.922131538391113
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.466107368469238,
+        "ordinary": 2.8161256313323975,
+        "unusual": 18.513763427734375,
+        "slowdown": 24.691999435424805,
+        "speedup": 10.834850311279297
+      },
+      "rule": {
+        "mae": 4.373623847961426,
+        "ordinary": 2.734811544418335,
+        "unusual": 18.326183319091797,
+        "slowdown": 25.522642135620117,
+        "speedup": 9.38172721862793
+      },
+      "mean": {
+        "mae": 4.774926662445068,
+        "ordinary": 2.7352559566497803,
+        "unusual": 22.14032745361328,
+        "slowdown": 28.013063430786133,
+        "speedup": 14.841126441955566
+      },
+      "router": {
+        "mae": 4.488144874572754,
+        "ordinary": 3.1740801334381104,
+        "unusual": 15.675862312316895,
+        "slowdown": 21.49564552307129,
+        "speedup": 8.442473411560059
+      },
+      "oracle": {
+        "mae": 2.146212339401245,
+        "ordinary": 1.0420942306518555,
+        "unusual": 11.546480178833008,
+        "slowdown": 16.828290939331055,
+        "speedup": 4.981734275817871
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "router",
+    "assigned": {
+      "profile": 19,
+      "persistence": 11211,
+      "mlp": 7738,
+      "graph_mlp": 6072,
+      "trees": 24749,
+      "spatial_mamba": 11794
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 44,
+    "tuning": [
+      {
+        "weight": 1.0,
+        "mae": 4.0525102615356445,
+        "unusual": 17.79886817932129,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 4.0,
+        "mae": 4.153915882110596,
+        "unusual": 15.766672134399414,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 12.0,
+        "mae": 4.292747974395752,
+        "unusual": 15.317620277404785,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 32.0,
+        "mae": 4.4652419090271,
+        "unusual": 15.198225021362305,
+        "reference_unusual": 15.692268371582031
+      }
+    ],
+    "outlier_weight": 12.0,
+    "epochs": 6,
+    "mamba_epochs": 6,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.467731952667236,
+        "ordinary": 2.5196218490600586,
+        "unusual": 21.053607940673828,
+        "slowdown": 30.482009887695312,
+        "speedup": 9.335075378417969
+      },
+      "graph_mlp": {
+        "mae": 4.3204498291015625,
+        "ordinary": 2.469092845916748,
+        "unusual": 20.082582473754883,
+        "slowdown": 29.06197166442871,
+        "speedup": 8.922131538391113
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.380712509155273,
+        "ordinary": 2.7556943893432617,
+        "unusual": 18.215831756591797,
+        "slowdown": 24.397188186645508,
+        "speedup": 10.53304386138916
+      },
+      "rule": {
+        "mae": 4.318185329437256,
+        "ordinary": 2.6556921005249023,
+        "unusual": 18.47236442565918,
+        "slowdown": 25.791196823120117,
+        "speedup": 9.375812530517578
+      },
+      "mean": {
+        "mae": 4.761241912841797,
+        "ordinary": 2.723923683166504,
+        "unusual": 22.106611251831055,
+        "slowdown": 28.01201820373535,
+        "speedup": 14.766799926757812
+      },
+      "router": {
+        "mae": 4.20454216003418,
+        "ordinary": 2.825104236602783,
+        "unusual": 15.94883918762207,
+        "slowdown": 22.101520538330078,
+        "speedup": 8.301691055297852
+      },
+      "oracle": {
+        "mae": 2.112316846847534,
+        "ordinary": 1.0346505641937256,
+        "unusual": 11.287381172180176,
+        "slowdown": 16.390220642089844,
+        "speedup": 4.945080280303955
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "persistence",
+    "assigned": {
+      "profile": 85,
+      "persistence": 12703,
+      "mlp": 7729,
+      "graph_mlp": 5582,
+      "trees": 3215,
+      "spatial_mamba": 32269
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 44,
+    "tuning": [
+      {
+        "weight": 1.0,
+        "mae": 4.040041446685791,
+        "unusual": 17.36699676513672,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 4.0,
+        "mae": 4.075530052185059,
+        "unusual": 15.604979515075684,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 12.0,
+        "mae": 4.185832977294922,
+        "unusual": 15.205761909484863,
+        "reference_unusual": 15.692268371582031
+      },
+      {
+        "weight": 32.0,
+        "mae": 4.387706756591797,
+        "unusual": 15.032720565795898,
+        "reference_unusual": 15.692268371582031
+      }
+    ],
+    "outlier_weight": 4.0,
+    "epochs": 6,
+    "mamba_epochs": 18,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  },
+  {
+    "models": {
+      "profile": {
+        "mae": 7.680901050567627,
+        "ordinary": 3.3239905834198,
+        "unusual": 44.77488327026367,
+        "slowdown": 43.52690124511719,
+        "speedup": 46.325992584228516
+      },
+      "persistence": {
+        "mae": 5.542393207550049,
+        "ordinary": 4.344306468963623,
+        "unusual": 15.742692947387695,
+        "slowdown": 22.64070701599121,
+        "speedup": 7.169171333312988
+      },
+      "mlp": {
+        "mae": 4.467731952667236,
+        "ordinary": 2.5196218490600586,
+        "unusual": 21.053607940673828,
+        "slowdown": 30.482009887695312,
+        "speedup": 9.335075378417969
+      },
+      "graph_mlp": {
+        "mae": 4.3204498291015625,
+        "ordinary": 2.469092845916748,
+        "unusual": 20.082582473754883,
+        "slowdown": 29.06197166442871,
+        "speedup": 8.922131538391113
+      },
+      "trees": {
+        "mae": 4.810783386230469,
+        "ordinary": 3.006122350692749,
+        "unusual": 20.175352096557617,
+        "slowdown": 26.65994644165039,
+        "speedup": 12.115673065185547
+      },
+      "spatial_mamba": {
+        "mae": 4.380712509155273,
+        "ordinary": 2.7556943893432617,
+        "unusual": 18.215831756591797,
+        "slowdown": 24.397188186645508,
+        "speedup": 10.53304386138916
+      },
+      "rule": {
+        "mae": 4.318185329437256,
+        "ordinary": 2.6556921005249023,
+        "unusual": 18.47236442565918,
+        "slowdown": 25.791196823120117,
+        "speedup": 9.375812530517578
+      },
+      "mean": {
+        "mae": 4.761241912841797,
+        "ordinary": 2.723923683166504,
+        "unusual": 22.106611251831055,
+        "slowdown": 28.01201820373535,
+        "speedup": 14.766799926757812
+      },
+      "router": {
+        "mae": 4.364017009735107,
+        "ordinary": 3.0503203868865967,
+        "unusual": 15.548598289489746,
+        "slowdown": 21.436431884765625,
+        "speedup": 8.230630874633789
+      },
+      "oracle": {
+        "mae": 2.112316846847534,
+        "ordinary": 1.0346505641937256,
+        "unusual": 11.287381172180176,
+        "slowdown": 16.390220642089844,
+        "speedup": 4.945080280303955
+      }
+    },
+    "validation_examples": 61583,
+    "outliers": 6473,
+    "slowdowns": 3587,
+    "complete_histories": 57963,
+    "reference": "persistence",
+    "selected": "router",
+    "assigned": {
+      "profile": 21,
+      "persistence": 10539,
+      "mlp": 4608,
+      "graph_mlp": 5735,
+      "trees": 12527,
+      "spatial_mamba": 28153
+    },
+    "events": {
+      "active": true,
+      "classes": [
+        "slow",
+        "ordinary",
+        "fast"
+      ],
+      "training": [
+        8787,
+        167528,
+        7943
+      ],
+      "validation": [
+        3587,
+        55110,
+        2886
+      ],
+      "reason": "passed",
+      "brier": 0.08069358829609849,
+      "prior_brier": 0.1939137972771551,
+      "directions": {
+        "slow": {
+          "brier": 0.03234894395439828,
+          "prior_brier": 0.05496540024403026,
+          "prevalence": 0.05824659402757255,
+          "average_precision": 0.6365156272760046
+        },
+        "fast": {
+          "brier": 0.009790913669414753,
+          "prior_brier": 0.04468149126878807,
+          "prevalence": 0.04686358248217852,
+          "average_precision": 0.9370294177009348
+        }
+      }
+    },
+    "seed": 44,
+    "tuning": [],
+    "outlier_weight": 12.0,
+    "epochs": 6,
+    "mamba_epochs": 18,
+    "examples": [
+      184258,
+      63433,
+      61583
+    ],
+    "time_blocks": [
+      [
+        1332979200,
+        1336453200
+      ],
+      [
+        1336456800,
+        1337612400
+      ],
+      [
+        1337616000,
+        1338778800
+      ]
+    ],
+    "network": "METR-LA",
+    "units": "km/h",
+    "hourly_pairs": 1611,
+    "reference_hours": 672,
+    "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+    "exclusive_row_end": 27408,
+    "time_basis": "local wall clock expressed in seconds since 1970, no timezone conversion"
+  }
+]

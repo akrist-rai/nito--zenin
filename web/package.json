@@ -1,0 +1,9 @@
+{
+  "name":"nito-traffic",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "scripts":{"test":"node --test signals.test.js","build":"vite build","dev":"vite --host 127.0.0.1"},
+  "dependencies":{"leaflet":"1.9.4","lucide":"^0.545.0","@fontsource-variable/manrope":"^5.2.5"},
+  "devDependencies":{"vite":"^7.2.2"}
+}

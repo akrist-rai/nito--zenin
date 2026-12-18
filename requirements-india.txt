@@ -1,0 +1,9 @@
+numpy>=1.26
+scipy>=1.11
+requests>=2.31
+scikit-learn>=1.4
+# Optional local map preparation only (not needed in Kaggle)
+osmium>=4.0
+
+# Used on the archive host after 72 independent transitions
+torch>=2.2

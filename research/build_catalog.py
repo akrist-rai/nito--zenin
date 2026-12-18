@@ -112,6 +112,5 @@ for i, (pid, note) in enumerate(zip(ids, notes)):
     else: cluster = 'Reproducibility'
     rows.append(dict(n=i+1, cluster=cluster, title=m['title'], authors=m['authors'], by=', '.join(m['authors'][:3])+(' et al.' if len(m['authors']) > 3 else ''), when=m['published'][:4]+' (arXiv)', what=note, arxiv=pid, version_url=m['id'].replace('http:', 'https:'), review='Selected full-text sections' if pid in selected else 'Metadata and abstract/excerpt screening'))
 (DIR / 'catalog.json').write_text(json.dumps(rows, indent=2, ensure_ascii=False)+'\n')
-(ROOT / 'docs website/docs-site/src/lib/research-catalog.json').write_text(json.dumps(rows, ensure_ascii=False)+'\n')
 (DIR / 'bibliography.md').write_text('# Verified literature catalog\n\n82 metadata records; selected-section review for pivotal papers, not 82 full-text reviews. Years denote first arXiv submission, not a claim of peer review. Retrieved 2026-12-14.\n\n'+'\n\n'.join(f"{p['n']}. **[{p['title']}]({p['version_url']})** — {', '.join(p['authors'])}. {p['when']}.\n\n   Relevance: {p['what']} Review depth: {p['review']}." for p in rows)+'\n')
 print(f'Wrote {len(rows)} verified records; no abstracts copied.')

@@ -1,0 +1,14 @@
+{
+  "architecture": "directed_mlp",
+  "weights_sha256": "ebbf6947c50e7778d5dfa31361d389e78b603216ea2cbc10e617c24b7b6251c4",
+  "model_sha256": "1f522d367e5bb871d0a1a1b814c2607f82adf70b80ffc021671f126598957bfb",
+  "onnx_bytes": 880556,
+  "cpu": "x86_64",
+  "onnxruntime": "1.32.0",
+  "repetitions": 100,
+  "load_ms": 16.822854999190895,
+  "first_ms": 0.8985950007627252,
+  "p50_ms": 0.4307865001464961,
+  "p95_ms": 0.4663205503675272,
+  "scope": "CPU model execution only, one thread, fixed input, ten warmups"
+}

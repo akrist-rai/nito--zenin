@@ -1,0 +1,203 @@
+{
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "data_kind": "real",
+  "split": "val",
+  "split_bounds": {
+    "train": [
+      0,
+      23990
+    ],
+    "val": [
+      23990,
+      27417
+    ],
+    "test": [
+      27417,
+      34272
+    ]
+  },
+  "windows": 3404,
+  "units": "mph",
+  "persistence": "Last observed in 12 input frames; train mean if all missing",
+  "historical_average": "Train-only sensor/time-of-week means; global train mean for unseen slots",
+  "results": {
+    "persistence": {
+      "all_horizon_mae": 3.8502675357357536,
+      "per_horizon": [
+        {
+          "minutes": 5,
+          "observed_count": 655308,
+          "mae": 2.628499440305043,
+          "rmse": 4.3654606236122575,
+          "mape": 5.88739979461405
+        },
+        {
+          "minutes": 10,
+          "observed_count": 655309,
+          "mae": 2.971492343019503,
+          "rmse": 5.322077728918147,
+          "mape": 6.947025710931852
+        },
+        {
+          "minutes": 15,
+          "observed_count": 655309,
+          "mae": 3.221547076496516,
+          "rmse": 6.002938825385177,
+          "mape": 7.753404333229434
+        },
+        {
+          "minutes": 20,
+          "observed_count": 655309,
+          "mae": 3.4421548540724056,
+          "rmse": 6.567287711487848,
+          "mape": 8.477289591282279
+        },
+        {
+          "minutes": 25,
+          "observed_count": 655310,
+          "mae": 3.641556404997313,
+          "rmse": 7.056877963524792,
+          "mape": 9.122306546755595
+        },
+        {
+          "minutes": 30,
+          "observed_count": 655310,
+          "mae": 3.825430836779204,
+          "rmse": 7.498392080499649,
+          "mape": 9.71696834468333
+        },
+        {
+          "minutes": 35,
+          "observed_count": 655310,
+          "mae": 4.004972728705905,
+          "rmse": 7.912330588879294,
+          "mape": 10.305581248806021
+        },
+        {
+          "minutes": 40,
+          "observed_count": 655311,
+          "mae": 4.178307272161451,
+          "rmse": 8.295574636742739,
+          "mape": 10.873914529656028
+        },
+        {
+          "minutes": 45,
+          "observed_count": 655313,
+          "mae": 4.339978902095333,
+          "rmse": 8.644232787386603,
+          "mape": 11.403611196163832
+        },
+        {
+          "minutes": 50,
+          "observed_count": 655315,
+          "mae": 4.49849806573744,
+          "rmse": 8.969038299184803,
+          "mape": 11.908612193624194
+        },
+        {
+          "minutes": 55,
+          "observed_count": 655317,
+          "mae": 4.648151104150404,
+          "rmse": 9.277344560173102,
+          "mape": 12.38660211932741
+        },
+        {
+          "minutes": 60,
+          "observed_count": 655319,
+          "mae": 4.80258545775113,
+          "rmse": 9.577936610923405,
+          "mape": 12.87092960313687
+        }
+      ]
+    },
+    "historical_average": {
+      "all_horizon_mae": 4.315864236421022,
+      "per_horizon": [
+        {
+          "minutes": 5,
+          "observed_count": 655308,
+          "mae": 4.324561763220481,
+          "rmse": 8.087599640949897,
+          "mape": 12.606171428737776
+        },
+        {
+          "minutes": 10,
+          "observed_count": 655309,
+          "mae": 4.323100171580277,
+          "rmse": 8.08478742523712,
+          "mape": 12.59393373168478
+        },
+        {
+          "minutes": 15,
+          "observed_count": 655309,
+          "mae": 4.321651809799392,
+          "rmse": 8.08210012411072,
+          "mape": 12.58214506453383
+        },
+        {
+          "minutes": 20,
+          "observed_count": 655309,
+          "mae": 4.320236189441038,
+          "rmse": 8.079401942081756,
+          "mape": 12.569751995637642
+        },
+        {
+          "minutes": 25,
+          "observed_count": 655310,
+          "mae": 4.318863939939786,
+          "rmse": 8.076853586070536,
+          "mape": 12.558075169681866
+        },
+        {
+          "minutes": 30,
+          "observed_count": 655310,
+          "mae": 4.317139518002435,
+          "rmse": 8.073625610839677,
+          "mape": 12.543793375811983
+        },
+        {
+          "minutes": 35,
+          "observed_count": 655310,
+          "mae": 4.315322848687404,
+          "rmse": 8.070338192998715,
+          "mape": 12.529047004263969
+        },
+        {
+          "minutes": 40,
+          "observed_count": 655311,
+          "mae": 4.313563742049232,
+          "rmse": 8.06703191109405,
+          "mape": 12.51409128344999
+        },
+        {
+          "minutes": 45,
+          "observed_count": 655313,
+          "mae": 4.311726495864675,
+          "rmse": 8.063628613249948,
+          "mape": 12.49942675529671
+        },
+        {
+          "minutes": 50,
+          "observed_count": 655315,
+          "mae": 4.310035374784335,
+          "rmse": 8.060473735282613,
+          "mape": 12.486774151338999
+        },
+        {
+          "minutes": 55,
+          "observed_count": 655317,
+          "mae": 4.308103433759081,
+          "rmse": 8.056989398184344,
+          "mape": 12.473547226790027
+        },
+        {
+          "minutes": 60,
+          "observed_count": 655319,
+          "mae": 4.306065887412181,
+          "rmse": 8.053092733901865,
+          "mape": 12.459573520941094
+        }
+      ]
+    }
+  }
+}

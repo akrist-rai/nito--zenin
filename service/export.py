@@ -4,13 +4,14 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import subprocess
 
 import numpy as np
 import onnxruntime as ort
 import torch
 
 from train import build_model
+from utils.provenance import source_metadata
+from utils.metrics import SLOW_MPH
 
 
 def sha256(path):
@@ -18,14 +19,20 @@ def sha256(path):
 
 
 class ForecastExport(torch.nn.Module):
-    def __init__(self, model, mean, std):
+    def __init__(self, model, mean, std, intervals=True):
         super().__init__()
         self.model, self.mean, self.std = model, mean, std
+        self.intervals = intervals
 
     def forward(self, features):
-        point, logb = self.model(features)
-        scale = torch.zeros_like(point) if logb is None else logb.exp() * self.std
-        return point * self.std + self.mean, scale
+        if getattr(self.model, 'risk_head', None) is not None:
+            point, logb, logits = self.model.forecast(features)
+            extra = (logits.sigmoid(),)
+        else:
+            point, logb = self.model(features)
+            extra = ()
+        scale = torch.zeros_like(point) if not self.intervals or logb is None else logb.exp() * self.std
+        return (point * self.std + self.mean, scale) + extra
 
 
 def export_run(run, output, model_id, network_id, data_kind, timezone, sensor_ids=None):
@@ -40,11 +47,21 @@ def export_run(run, output, model_id, network_id, data_kind, timezone, sensor_id
         sensor_ids = [f'synthetic-{i:03d}' for i in range(len(state['node_emb']))]
     if len(set(sensor_ids)) != len(sensor_ids) or not sensor_ids:
         raise ValueError('Sensor IDs must be nonempty and unique')
+    for key, value in [('sensor_ids', sensor_ids), ('data_kind', data_kind), ('network_id', network_id),
+                       ('timezone', timezone)]:
+        if key in config and config[key] != value:
+            raise ValueError(f'Export {key} disagrees with training')
+    if (run / 'progress.json').exists():
+        if json.loads((run / 'progress.json').read_text())['best_sha256'] != sha256(run / 'best.pt'):
+            raise ValueError('Best weights differ from training record')
     nodes = len(sensor_ids)
     model = build_model(config['model'], np.zeros((nodes, nodes), np.float32),
                         config['d_model'], config['layers']).eval()
     model.load_state_dict(state, strict=True)
-    wrapper = ForecastExport(model, *config['scaler']).eval()
+    intervals = config.get('loss') != 'mae' and config['model'] not in ('gru', 'linear')
+    risk = getattr(model, 'risk_head', None) is not None
+    partial = config['model'] in ('directed_risk', 'directed_mlp')
+    wrapper = ForecastExport(model, *config['scaler'], intervals=intervals).eval()
     output.mkdir(parents=True, exist_ok=False)
     torch.set_num_threads(2)
     rng = np.random.default_rng(7)
@@ -59,9 +76,13 @@ def export_run(run, output, model_id, network_id, data_kind, timezone, sensor_id
         x[0, :, :, 3] = np.cos(angle)[:, None]
         x[..., 4] = 2 / 6
         cases.append(x)
+    if partial:
+        outage = cases[0].copy()
+        outage[:, :, 0, :2] = 0
+        cases.append(outage)
     path = output / 'model.onnx'
     torch.onnx.export(wrapper, torch.from_numpy(cases[0]), str(path), opset_version=17,
-                      dynamo=False, input_names=['features'], output_names=['point', 'scale'])
+                      dynamo=False, input_names=['features'], output_names=['point', 'scale'] + (['slow_probability'] if risk else []))
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     opts.inter_op_num_threads = 1
@@ -80,31 +101,34 @@ def export_run(run, output, model_id, network_id, data_kind, timezone, sensor_id
                 errors.append(float(np.max(np.abs(e - a))))
             differences.append(errors)
     manifest = {
-        'schema_version': 1, 'model_id': model_id, 'network_id': network_id,
+        'schema_version': 2 if risk or partial else 1, 'model_id': model_id, 'network_id': network_id,
         'architecture': config['model'], 'sensor_ids': sensor_ids, 'nodes': nodes,
         'history': 12, 'horizon': 12, 'cadence_seconds': 300, 'units': 'mph',
         'timezone': timezone, 'data_kind': data_kind, 'missing_value': 'null_or_zero',
         'feature_schema': ['z_speed', 'observed_mask', 'sin_time_of_day', 'cos_time_of_day', 'day_of_week_over_6'],
-        'scaler': config['scaler'], 'has_uncertainty': config['model'] not in ('gru', 'linear'),
-        'interval_method': 'nominal_laplace' if config['model'] not in ('gru', 'linear') else 'unavailable',
+        'scaler': config['scaler'], 'has_uncertainty': intervals,
+        'training_source_sha256': config.get('source_sha256'),
+        'max_silent_fraction': 0.1 if partial else 0.,
+        'slow_threshold_mph': SLOW_MPH if risk else None,
+        'interval_method': 'nominal_laplace' if intervals else 'unavailable',
         'calibration_status': 'not_calibrated', 'validation_status': 'synthetic_only' if data_kind == 'synthetic' else 'pending_review',
         'model_sha256': sha256(path), 'source_checkpoint_sha256': sha256(run / 'best.pt'),
         'data_sha256': config.get('data_sha256'),
-        'source_revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-        'working_tree_changes': bool(subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip()),
-        'source_file_sha256': {str(p): sha256(p) for p in [Path('train.py'), Path('service/export.py'), *sorted(Path('model').glob('*.py'))]},
+        **source_metadata(),
         'export_versions': {'torch': str(torch.__version__), 'onnxruntime': ort.__version__, 'numpy': np.__version__},
         'limitations': ['Fixed trained sensor network; no transfer to arbitrary roads.',
                         'No live traffic feed or routing recommendations.',
                         'Intervals are nominal model outputs, not coverage guarantees.',
                         'Zero speed is treated as missing by this legacy feature schema.'],
     }
+    if risk:
+        manifest['limitations'].append('Slow-speed probabilities are experimental and uncalibrated.')
     if data_kind == 'synthetic':
         manifest['limitations'].insert(0, 'Trained on synthetic data; not validated on METR-LA or real-world traffic.')
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     (output / 'export-validation.json').write_text(json.dumps({
         'cases': len(cases), 'missing_fractions': [0.0, 0.1, 0.3],
-        'max_absolute_errors_point_scale': differences, 'atol': 0.001, 'rtol': 0.0001,
+        'max_absolute_errors_by_output': differences, 'silent_sensor_case': partial, 'atol': 0.001, 'rtol': 0.0001,
         'scope': 'Numerical export parity only; not forecasting validation.'}, indent=2) + '\n')
     (output / 'MODEL_CARD.md').write_text(
         f'# {model_id}\n\nArchitecture: {config["model"]}. Data: **{data_kind}**.\n\n'

@@ -1,0 +1,14 @@
+{
+  "architecture": "directed_risk",
+  "weights_sha256": "4504d920c147fe8c6cabf4b8e0b08e37f602ea495903a272b7a64fc5ae0c2f93",
+  "model_sha256": "58c2cd90c89f63e78a7341159a7463afab9097b4fbc0d27f9eb8014142fbe4ee",
+  "onnx_bytes": 881800,
+  "cpu": "x86_64",
+  "onnxruntime": "1.32.0",
+  "repetitions": 100,
+  "load_ms": 14.241903998481575,
+  "first_ms": 0.8082900003500981,
+  "p50_ms": 0.45053499979985645,
+  "p95_ms": 0.45974040167493513,
+  "scope": "CPU model execution only, one thread, fixed input, ten warmups"
+}

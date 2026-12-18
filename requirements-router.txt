@@ -1,0 +1,6 @@
+# Fit and package the optional request router. The inference server only needs requirements-api.txt.
+-r requirements.txt
+onnx
+onnxruntime
+xgboost-cpu>=3.1,<4
+scikit-learn>=1.4

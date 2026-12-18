@@ -33,6 +33,15 @@ class ForecastRequest(BaseModel):
         return value
 
 
+class RoutingDecision(BaseModel):
+    expert_id: str
+    expert_sha256: str
+    reason: Literal['xgboost', 'onset_rule', 'incomplete_history']
+    mamba_score: float | None
+    threshold: float
+    required_gain_mph: float
+
+
 class ForecastResponse(BaseModel):
     request_id: str
     model_id: str
@@ -50,3 +59,7 @@ class ForecastResponse(BaseModel):
     nominal_coverage: float | None
     input_missing_fraction: float
     warnings: list[str]
+    silent_sensor_ids: list[str] | None = None
+    slow_probability: list[list[float]] | None = None
+    slow_threshold_mph: float | None = None
+    routing: RoutingDecision | None = None

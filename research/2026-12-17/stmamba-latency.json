@@ -1,0 +1,14 @@
+{
+  "architecture": "stmamba",
+  "weights_sha256": "17f2da502db2eca74c36d935767edd4672e63282910df5f3243e6b752413d31a",
+  "model_sha256": "50f22fd93d7ac9eef3dbb5e3be5aff03b9aaaf7511f00c0330082e0aaef2b66a",
+  "onnx_bytes": 586971,
+  "cpu": "x86_64",
+  "onnxruntime": "1.32.0",
+  "repetitions": 100,
+  "load_ms": 37.88325500136125,
+  "first_ms": 44.50480600098672,
+  "p50_ms": 32.07512799963297,
+  "p95_ms": 54.50236810165734,
+  "scope": "CPU model execution only, one thread, fixed input, ten warmups"
+}

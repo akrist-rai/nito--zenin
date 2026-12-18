@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from service.runtime import ForecastRuntime
+from service.runtime import load_runtime
 from service.schemas import ForecastRequest, ForecastResponse
 
 LOG = logging.getLogger('nito.api')
@@ -30,7 +30,7 @@ class RequestLimits:
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http' or scope['method'] != 'POST':
             return await self.app(scope, receive, send)
-        if scope['path'] == '/v1/forecast':
+        if scope['path'] == '/v1/forecast' or scope['path'].startswith('/v1/india/'):
             now = time.monotonic()
             while self.calls and now - self.calls[0] > 60:
                 self.calls.popleft()
@@ -67,7 +67,7 @@ def create_app(artifact_dir=None, rate_limit=30):
     async def lifespan(app):
         app.state.runtime = None
         try:
-            app.state.runtime = ForecastRuntime(artifact_dir or os.environ.get('ARTIFACT_DIR', DEFAULT_ARTIFACT))
+            app.state.runtime = load_runtime(artifact_dir or os.environ.get('ARTIFACT_DIR', DEFAULT_ARTIFACT))
         except Exception:
             LOG.exception('Artifact failed startup validation')
         yield
@@ -77,6 +77,9 @@ def create_app(artifact_dir=None, rate_limit=30):
                   description='Research demo. The bundled model is synthetic-trained, not real-traffic validated. '
                               'No live traffic feed or navigation. All forecast matrices are [horizon, sensor].')
     app.state.runtime = None
+    if os.environ.get('INDIA_DIR'):
+        from service.india import routes
+        app.include_router(routes(os.environ['INDIA_DIR']))
     app.add_middleware(RequestLimits, per_minute=rate_limit)
     origins = os.environ.get('CORS_ORIGINS', 'https://akrist-rai.github.io,http://localhost:3000,http://127.0.0.1:3000')
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins.split(',') if o.strip()],

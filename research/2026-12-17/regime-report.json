@@ -1,0 +1,141 @@
+{
+  "data_sha256": "d04dab66fdfa75d92fe03c26cb1de0070a91a09b37db739fa96c379f8e6d238d",
+  "source_sha256": "b60f949755d877c6f11c94af5782e2a9196fda31585cb702e686fd2c0bedef33",
+  "router_sha256": "61bcdfd97602ad7ec3909595ca09805a254985157a85323ec6662617667a99bb",
+  "xgboost": "3.4.1",
+  "expert_sha256": {
+    "mlp": "58c2cd90c89f63e78a7341159a7463afab9097b4fbc0d27f9eb8014142fbe4ee",
+    "mamba": "50f22fd93d7ac9eef3dbb5e3be5aff03b9aaaf7511f00c0330082e0aaef2b66a"
+  },
+  "features": [
+    "sin_time",
+    "cos_time",
+    "weekend",
+    "missing",
+    "latest_missing",
+    "mean_speed",
+    "speed_sd",
+    "slow_fraction",
+    "latest_slow_fraction",
+    "speed_change",
+    "mean_abs_change",
+    "large_drop_fraction",
+    "mean_abs_step",
+    "abrupt_step_fraction",
+    "recent_change",
+    "recent_abs_change",
+    "recent_onset",
+    "recent_recovery",
+    "persistent_slow",
+    "relative_loss",
+    "slow_tail",
+    "recent_abrupt_drop"
+  ],
+  "required_gain_mph": 0.1,
+  "threshold": 0.5,
+  "fit_rows": [
+    23990,
+    26560
+  ],
+  "audit_rows": [
+    26560,
+    27417
+  ],
+  "split": "val",
+  "trained_windows": 621,
+  "positive_labels": 249,
+  "max_score_discrepancy": 9.622158914091017e-08,
+  "all_scored": {
+    "windows": 678,
+    "targets": 1619796,
+    "mlp_calls": 594,
+    "mamba_calls": 84,
+    "mamba_fraction": 0.12389380530973451,
+    "routed_mae": 2.5213979906897928,
+    "mlp_mae": 2.532258214423478,
+    "mamba_when_allowed_mae": 2.529576783817289,
+    "oracle_mae": 2.502925375181689
+  },
+  "both_eligible": {
+    "windows": 373,
+    "targets": 886086,
+    "mlp_calls": 289,
+    "mamba_calls": 84,
+    "mamba_fraction": 0.225201072386059,
+    "routed_mae": 2.025339951903314,
+    "mlp_mae": 2.045192818287535,
+    "mamba_when_allowed_mae": 2.04029106995816,
+    "oracle_mae": 1.9915713688204484,
+    "random_same_share_expected_mae": 2.0440889393071933,
+    "correct_mamba": 39,
+    "unnecessary_mamba": 45,
+    "missed_mamba": 21
+  },
+  "forced_mlp": 305,
+  "rejected": 145,
+  "unlabeled": 11,
+  "comparisons": {
+    "original_gate": {
+      "all_scored": {
+        "windows": 678,
+        "targets": 1619796,
+        "mlp_calls": 596,
+        "mamba_calls": 82,
+        "mamba_fraction": 0.12094395280235988,
+        "routed_mae": 2.5221909967646843,
+        "mlp_mae": 2.532258214423478,
+        "mamba_when_allowed_mae": 2.529576783817289,
+        "oracle_mae": 2.502925375181689
+      },
+      "both_eligible": {
+        "windows": 373,
+        "targets": 886086,
+        "mlp_calls": 291,
+        "mamba_calls": 82,
+        "mamba_fraction": 0.21983914209115282,
+        "routed_mae": 2.0267895945656345,
+        "mlp_mae": 2.045192818287535,
+        "mamba_when_allowed_mae": 2.04029106995816,
+        "oracle_mae": 1.9915713688204484,
+        "random_same_share_expected_mae": 2.0441152221400585,
+        "correct_mamba": 38,
+        "unnecessary_mamba": 44,
+        "missed_mamba": 22
+      },
+      "forced_mlp": 305,
+      "rejected": 145,
+      "unlabeled": 11
+    },
+    "onset_rule": {
+      "all_scored": {
+        "windows": 678,
+        "targets": 1619796,
+        "mlp_calls": 645,
+        "mamba_calls": 33,
+        "mamba_fraction": 0.048672566371681415,
+        "routed_mae": 2.524945667758057,
+        "mlp_mae": 2.532258214423478,
+        "mamba_when_allowed_mae": 2.529576783817289,
+        "oracle_mae": 2.502925375181689
+      },
+      "both_eligible": {
+        "windows": 373,
+        "targets": 886086,
+        "mlp_calls": 340,
+        "mamba_calls": 33,
+        "mamba_fraction": 0.08847184986595175,
+        "routed_mae": 2.031825228867927,
+        "mlp_mae": 2.045192818287535,
+        "mamba_when_allowed_mae": 2.04029106995816,
+        "oracle_mae": 1.9915713688204484,
+        "random_same_share_expected_mae": 2.044759151545258,
+        "correct_mamba": 22,
+        "unnecessary_mamba": 11,
+        "missed_mamba": 38
+      },
+      "forced_mlp": 305,
+      "rejected": 145,
+      "unlabeled": 11
+    }
+  }
+}

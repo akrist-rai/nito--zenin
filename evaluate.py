@@ -61,6 +61,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
 
     world = load_world(a.data)
+    if str(world.get("data_kind", "unknown")) != "synthetic":
+        ap.error("Historical synthetic report only. Use python -m experiments.evaluate_run for real data.")
     sets, scaler, bounds = make_splits(world)
     test = sets["test"]
     loader = DataLoader(test, 128)
@@ -76,7 +78,7 @@ def main():
     # persistence on a missing last reading is meaningless -> use last observed value
     for i in range(len(test)):
         for n in np.where(last[i].numpy() == 0)[0]:
-            seen = test.raw[max(0, i - 200):i + test.hist, n]
+            seen = test.raw[i:i + test.hist, n]
             nz = seen[seen > 0]
             persist[i, :, n] = nz[-1] if len(nz) else scaler.mean
     ha = HistoricalAverage(raw[slice(*bounds["train"])], spd, sdow)
@@ -92,6 +94,8 @@ def main():
         if not os.path.exists(os.path.join(d, "best.pt")):
             continue
         cfg = json.load(open(os.path.join(d, "config.json")))
+        if cfg.get("calibration_split") or cfg.get("loss") == "mae":
+            ap.error("Use experiments.evaluate_run for calibration or MAE-only runs")
         m = build_model(cfg["model"], world["adj"], cfg["d_model"], cfg["layers"])
         m.load_state_dict(torch.load(os.path.join(d, "best.pt"), map_location="cpu"))
         p, y, lb = collect(m, loader, scaler)

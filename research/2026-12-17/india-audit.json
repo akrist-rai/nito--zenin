@@ -1,0 +1,561 @@
+[
+  {
+    "city": "bengaluru",
+    "source_updated": 1797487332,
+    "as_of": "2026-12-17T11:32:12+05:30",
+    "rows": 4160,
+    "rejected": {
+      "invalid or low support": 1
+    },
+    "possibly_capped": false,
+    "day_pattern": {
+      "links": 3498,
+      "hours_ist": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "speed_kmh": [
+        26.1,
+        22.6,
+        19.2,
+        18.4,
+        18.7,
+        18.6,
+        18.1,
+        18.2,
+        18.9,
+        17.95,
+        17.4,
+        16.5,
+        14.8,
+        15.2,
+        17.7,
+        19.8
+      ],
+      "slowest_ist": 18,
+      "fastest_ist": 6
+    },
+    "patterns": {
+      "slow": 83,
+      "near reference": 2804,
+      "recurring slowdown": 1105,
+      "unusually slow": 142,
+      "insufficient baseline": 26
+    },
+    "median_kmh": 19.1,
+    "median_congestion": 21.2,
+    "median_delay_s": 22.406143674154357,
+    "police_period": [
+      "2026-08-01",
+      "2026-10-07"
+    ],
+    "near_hotspot": 1337,
+    "links_near_signal": 1418,
+    "links_near_bump": 486,
+    "map_info": {
+      "city": "bengaluru",
+      "bbox": [
+        77.38,
+        12.78,
+        77.82,
+        13.18
+      ],
+      "timestamp": "2026-12-16T21:21:18Z",
+      "source": "southern-zone-261216.osm.pbf",
+      "license": "\u00a9 OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright"
+    },
+    "raw_sha256": "204aa4853e68b166a6f77d013f65b6150ca0d6aca219ddbfb7af3836b44fea06",
+    "map_sha256": "943661e66a83ce2dcb1541c6b3ce1a0a1d83ceff1601ed110c0253c9941fed08",
+    "control_review": {
+      "eligible": 3673,
+      "tiles": 310,
+      "signal": {
+        "mapped_links": 1372,
+        "prevalence": 0.37353661856792814,
+        "length_only": {
+          "average_precision": 0.4375270653611547,
+          "top_decile_precision": 0.5135869565217391
+        },
+        "hourly_profile": {
+          "average_precision": 0.7041188875328159,
+          "top_decile_precision": 0.8315217391304348
+        },
+        "review_count": 20
+      },
+      "bump": {
+        "mapped_links": 475,
+        "prevalence": 0.12932208004356113,
+        "length_only": {
+          "average_precision": 0.21601062104645574,
+          "top_decile_precision": 0.2907608695652174
+        },
+        "hourly_profile": {
+          "average_precision": 0.23429327805198585,
+          "top_decile_precision": 0.28532608695652173
+        },
+        "review_count": 0
+      }
+    },
+    "next_hour": {
+      "pairs": 0,
+      "policy": "profile",
+      "coverage": 4057
+    }
+  },
+  {
+    "city": "chennai",
+    "source_updated": 1797486730,
+    "as_of": "2026-12-17T11:22:10+05:30",
+    "rows": 5000,
+    "rejected": {},
+    "possibly_capped": true,
+    "day_pattern": {
+      "links": 4243,
+      "hours_ist": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "speed_kmh": [
+        25.7,
+        23.6,
+        20.9,
+        20.2,
+        20.4,
+        20.4,
+        20.1,
+        20.5,
+        21.1,
+        20.8,
+        19.6,
+        18.3,
+        16.4,
+        17.1,
+        18.9,
+        20.6
+      ],
+      "slowest_ist": 18,
+      "fastest_ist": 6
+    },
+    "patterns": {
+      "near reference": 3735,
+      "recurring slowdown": 609,
+      "slow": 142,
+      "unusually slow": 422,
+      "insufficient baseline": 92
+    },
+    "median_kmh": 20.4,
+    "median_congestion": 15.9,
+    "median_delay_s": 16.131548107793783,
+    "police_period": null,
+    "near_hotspot": 0,
+    "links_near_signal": 1146,
+    "links_near_bump": 102,
+    "map_info": {
+      "city": "chennai",
+      "bbox": [
+        80.1,
+        12.85,
+        80.35,
+        13.25
+      ],
+      "timestamp": "2026-12-16T21:21:18Z",
+      "source": "southern-zone-261216.osm.pbf",
+      "license": "\u00a9 OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright"
+    },
+    "raw_sha256": "bd16395893a4953f1fdf6c4b11129707f4c05703c0324f80ab0f310e5741fb84",
+    "map_sha256": "48d78400b0e9cfe0ce9fae327998df06def96cc13ffbd2244d4a9d9a47d48b3e",
+    "control_review": {
+      "eligible": 3734,
+      "tiles": 168,
+      "signal": {
+        "mapped_links": 1114,
+        "prevalence": 0.29833958221746115,
+        "length_only": {
+          "average_precision": 0.4295745707522163,
+          "top_decile_precision": 0.46524064171123
+        },
+        "hourly_profile": {
+          "average_precision": 0.514099269057712,
+          "top_decile_precision": 0.5828877005347594
+        },
+        "review_count": 20
+      },
+      "bump": {
+        "mapped_links": 96,
+        "prevalence": 0.025709694697375468,
+        "length_only": {
+          "average_precision": 0.028005704864891255,
+          "top_decile_precision": 0.026737967914438502
+        },
+        "hourly_profile": {
+          "average_precision": 0.03867018189474831,
+          "top_decile_precision": 0.03208556149732621
+        },
+        "review_count": 0
+      }
+    },
+    "next_hour": {
+      "pairs": 0,
+      "policy": "profile",
+      "coverage": 4817
+    }
+  },
+  {
+    "city": "delhi",
+    "source_updated": 1797486730,
+    "as_of": "2026-12-17T11:22:10+05:30",
+    "rows": 4995,
+    "rejected": {
+      "invalid or low support": 5
+    },
+    "possibly_capped": true,
+    "day_pattern": {
+      "links": 3363,
+      "hours_ist": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "speed_kmh": [
+        28.6,
+        25.6,
+        23.7,
+        21.7,
+        21.6,
+        21.1,
+        19.9,
+        18.9,
+        18.9,
+        19.2,
+        19.3,
+        18.0,
+        16.6,
+        17.2,
+        18.9,
+        21.1
+      ],
+      "slowest_ist": 18,
+      "fastest_ist": 6
+    },
+    "patterns": {
+      "recurring slowdown": 939,
+      "near reference": 3406,
+      "slow": 141,
+      "unusually slow": 427,
+      "insufficient baseline": 82
+    },
+    "median_kmh": 21.0,
+    "median_congestion": 20.3,
+    "median_delay_s": 17.40116054158608,
+    "police_period": null,
+    "near_hotspot": 0,
+    "links_near_signal": 1376,
+    "links_near_bump": 302,
+    "map_info": {
+      "city": "delhi",
+      "bbox": [
+        76.85,
+        28.4,
+        77.35,
+        28.9
+      ],
+      "timestamp": "2026-12-17T06:05:28Z",
+      "license": "\u00a9 OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright",
+      "source": "https://overpass-api.de/api/interpreter"
+    },
+    "raw_sha256": "0a95f43384453be97fbceeeaac5bcdf3d9110d5647709f3ae0908b5fde611054",
+    "map_sha256": "0760cf5729cd1930877fdbe1fa0067cc390198b706debb054e342f9629127bf4",
+    "control_review": {
+      "eligible": 4626,
+      "tiles": 271,
+      "signal": {
+        "mapped_links": 1283,
+        "prevalence": 0.27734543882403806,
+        "length_only": {
+          "average_precision": 0.29539443395745085,
+          "top_decile_precision": 0.2526997840172786
+        },
+        "hourly_profile": {
+          "average_precision": 0.45463099009667574,
+          "top_decile_precision": 0.5615550755939525
+        },
+        "review_count": 20
+      },
+      "bump": {
+        "mapped_links": 282,
+        "prevalence": 0.0609597924773022,
+        "length_only": {
+          "average_precision": 0.0622332928171071,
+          "top_decile_precision": 0.06911447084233262
+        },
+        "hourly_profile": {
+          "average_precision": 0.06447902180549656,
+          "top_decile_precision": 0.0734341252699784
+        },
+        "review_count": 0
+      }
+    },
+    "next_hour": {
+      "pairs": 0,
+      "policy": "profile",
+      "coverage": 4711
+    }
+  },
+  {
+    "city": "hyderabad",
+    "source_updated": 1797487174,
+    "as_of": "2026-12-17T11:29:34+05:30",
+    "rows": 4995,
+    "rejected": {
+      "invalid or low support": 5
+    },
+    "possibly_capped": true,
+    "day_pattern": {
+      "links": 4814,
+      "hours_ist": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "speed_kmh": [
+        27.0,
+        25.0,
+        21.0,
+        21.0,
+        21.0,
+        21.0,
+        19.0,
+        19.0,
+        21.0,
+        21.0,
+        19.0,
+        17.0,
+        17.0,
+        17.0,
+        19.0,
+        21.0
+      ],
+      "slowest_ist": 17,
+      "fastest_ist": 6
+    },
+    "patterns": {
+      "near reference": 3260,
+      "slow": 115,
+      "recurring slowdown": 1373,
+      "unusually slow": 241,
+      "insufficient baseline": 6
+    },
+    "median_kmh": 21.0,
+    "median_congestion": 21.7,
+    "median_delay_s": 47.54400000000001,
+    "police_period": null,
+    "near_hotspot": 0,
+    "links_near_signal": 1476,
+    "links_near_bump": 4,
+    "map_info": {
+      "city": "hyderabad",
+      "bbox": [
+        78.2,
+        17.2,
+        78.7,
+        17.6
+      ],
+      "timestamp": "2026-12-16T21:21:18Z",
+      "source": "southern-zone-261216.osm.pbf",
+      "license": "\u00a9 OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright"
+    },
+    "raw_sha256": "aadeeb20927ba85acce028ac57942b3ce703e62f77a9e134fe6f4e37a97fe418",
+    "map_sha256": "b1ff4ee429c6486f16807662335162dad946a6729104c86476fd9e0169fef93b",
+    "control_review": {
+      "eligible": 4346,
+      "tiles": 281,
+      "signal": {
+        "mapped_links": 1472,
+        "prevalence": 0.3387022549470778,
+        "length_only": {
+          "average_precision": 0.41282213441546967,
+          "top_decile_precision": 0.4574712643678161
+        },
+        "hourly_profile": {
+          "average_precision": 0.5666426859166652,
+          "top_decile_precision": 0.6597701149425287
+        },
+        "review_count": 20
+      },
+      "bump": {
+        "status": "too few mapped examples"
+      }
+    },
+    "next_hour": {
+      "pairs": 0,
+      "policy": "profile",
+      "coverage": 4978
+    }
+  },
+  {
+    "city": "mumbai",
+    "source_updated": 1797486730,
+    "as_of": "2026-12-17T11:22:10+05:30",
+    "rows": 4757,
+    "rejected": {},
+    "possibly_capped": false,
+    "day_pattern": {
+      "links": 4242,
+      "hours_ist": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "speed_kmh": [
+        24.1,
+        20.1,
+        17.8,
+        16.0,
+        15.3,
+        14.7,
+        14.4,
+        14.7,
+        15.2,
+        14.9,
+        14.1,
+        13.2,
+        11.9,
+        12.1,
+        13.4,
+        15.1
+      ],
+      "slowest_ist": 18,
+      "fastest_ist": 6
+    },
+    "patterns": {
+      "recurring slowdown": 1941,
+      "near reference": 2316,
+      "unusually slow": 310,
+      "slow": 185,
+      "insufficient baseline": 5
+    },
+    "median_kmh": 14.6,
+    "median_congestion": 30.4,
+    "median_delay_s": 28.896971996300934,
+    "police_period": null,
+    "near_hotspot": 0,
+    "links_near_signal": 2399,
+    "links_near_bump": 142,
+    "map_info": {
+      "city": "mumbai",
+      "bbox": [
+        72.76,
+        18.88,
+        73.05,
+        19.29
+      ],
+      "timestamp": "2026-12-17T06:04:21Z",
+      "license": "\u00a9 OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright",
+      "source": "https://overpass-api.de/api/interpreter"
+    },
+    "raw_sha256": "6d1127f9eff45c20b9159c1da548f10beacf33399730a5791fe3a340c890bfbc",
+    "map_sha256": "c7f970fce1429de800dd8b163288d13758c02319b74a4b2802dd28100121875e",
+    "control_review": {
+      "eligible": 4645,
+      "tiles": 125,
+      "signal": {
+        "mapped_links": 2386,
+        "prevalence": 0.513670613562971,
+        "length_only": {
+          "average_precision": 0.7121873935880642,
+          "top_decile_precision": 0.8236559139784946
+        },
+        "hourly_profile": {
+          "average_precision": 0.7735943924928057,
+          "top_decile_precision": 0.8881720430107527
+        },
+        "review_count": 20
+      },
+      "bump": {
+        "mapped_links": 141,
+        "prevalence": 0.030355220667384285,
+        "length_only": {
+          "average_precision": 0.027423014454703177,
+          "top_decile_precision": 0.012903225806451613
+        },
+        "hourly_profile": {
+          "average_precision": 0.08731296958913648,
+          "top_decile_precision": 0.08602150537634409
+        },
+        "review_count": 0
+      }
+    },
+    "next_hour": {
+      "pairs": 0,
+      "policy": "profile",
+      "coverage": 4726
+    }
+  }
+]
