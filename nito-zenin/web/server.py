@@ -86,6 +86,8 @@ last_refresh = {}
 def refresh(city: str, request: Request):
     """Only manual local requests. The browser must opt in to a same-origin POST."""
     location(city)
+    if os.environ.get("NITO_READONLY") == "1":
+        raise HTTPException(403, "Fresh collection is turned off on this public copy")
     if request.headers.get("x-nito-refresh") != "1":
         raise HTTPException(403, "Use the refresh button on this server")
     if not refresh_lock.acquire(blocking=False):
