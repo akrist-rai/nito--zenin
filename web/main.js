@@ -178,6 +178,18 @@ function details(){
  })
  $('details').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{const link=r[b.dataset.row];focusLink(link);inspect(link);showMap()})
 }
+function showSplit(result){
+ const {counts,trips,capacity,overflow_trips,fastest_minutes,coordinated_minutes}=result
+ const alternatives=Object.entries(counts)
+ $('split').innerHTML=`<summary>What if ${trips} trips leave together?</summary>
+ <p>Simulated split across distinct routes, allowing up to 20% extra time against the fastest option at each assignment.</p>
+ ${alternatives.map(([key,n])=>`<div class="row"><span>${options[key][0]}</span><b>${n} trips</b></div>`).join('')}
+ <p>${alternatives.length===1?'All three choices use the same path. ':''}Total trip minutes, rounded to the nearest minute</p>
+ <div class="row">All on fastest <b>${Math.round(fastest_minutes)}</b></div>
+ <div class="row">Coordinated <b>${Math.round(coordinated_minutes)}</b></div>
+ <p>Assumed budget of ${capacity} extra trips per link. ${overflow_trips} trips exceed at least one budget. Actual capacity is unknown.</p>
+ <a href="/lab.html">Test two groups at a shared junction →</a>`
+}
 function choose(key){
  if(!plan)return
  selected=key;clearInspect()
@@ -208,7 +220,7 @@ async function calculate(auto=false){
   const result=await response.json()
   if(id!==requestId)return
   if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'Check the stop selection and fuel settings.')
-  plan=result;from=result.origin;to=result.destination;updateInputs()
+  plan=result;showSplit(plan.coordination);from=result.origin;to=result.destination;updateInputs()
   $('trip').hidden=false;setStatus('');choose(selected);fit()
  }catch(e){if(id===requestId){
     setStatus(e.message)

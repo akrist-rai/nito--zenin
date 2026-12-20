@@ -1,4 +1,4 @@
-"""Private same-origin map application. Only reads the five explicitly configured city snapshots."""
+"""Private same-origin map application. City snapshots and local routing simulations."""
 
 import json
 import os
@@ -20,11 +20,13 @@ from india.corridors import Petrol, compare
 from india.maps import BOXES
 from india.observe import collect, digest, metrics
 from india.pipeline import archive, read
+from .coordination import corridor_split, router
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPS = ROOT / "docs/nito-zenin/public/maps"
 STORE = Path(os.environ.get("INDIA_DIR", ROOT / "output/india"))
 app = FastAPI(title="Nito Zenin • local traffic", docs_url=None, redoc_url=None)
+app.include_router(router)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=3)
 
 
@@ -48,8 +50,19 @@ def location(city):
 
 @lru_cache(maxsize=4)
 def load(path, mtime):
-    data = json.loads(path.read_text())
-    if data["city"] != path.parent.name or data.get("schema") != 1:
+    try:
+        data = read(path)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "Cannot read the saved snapshot. Try collecting again.") from exc
+    if (
+        not isinstance(data, dict)
+        or data.get("city") != path.parent.name
+        or data.get("schema") != 1
+        or not isinstance(data.get("rows"), list)
+        or not data["rows"]
+        or not isinstance(data.get("source_updated"), int)
+        or not isinstance(data.get("ist"), str)
+    ):
         raise HTTPException(503, "Snapshot city or format mismatch")
     return data
 
@@ -74,6 +87,8 @@ last_refresh = {}
 def refresh(city: str, request: Request):
     """Only manual local requests. The browser must opt in to a same-origin POST."""
     location(city)
+    if os.environ.get("NITO_READONLY") == "1":
+        raise HTTPException(403, "Fresh collection is turned off on this public copy")
     if request.headers.get("x-nito-refresh") != "1":
         raise HTTPException(403, "Use the refresh button on this server")
     if not refresh_lock.acquire(blocking=False):
@@ -104,9 +119,13 @@ def network(city: str):
     data = snapshot(city)
     meta = json.loads((MAPS / "india.json").read_text())[city]
     path = STORE / f"{city}-osm.json"
-    layer = read(path) if path.is_file() else None
+    try:
+        layer = read(path)
+    except (OSError, ValueError):
+        # The optional control overlay must never block the bus network.
+        layer = None
     # Distances on saved links only refer to the exact layer used at collection.
-    matched = bool(layer and layer.get("city") == city and digest(layer) == data.get("map_sha256"))
+    matched = bool(isinstance(layer, dict) and layer.get("city") == city and digest(layer) == data.get("map_sha256"))
     controls = layer["nodes"] if matched else []
     return Response(
         json.dumps(
@@ -205,6 +224,7 @@ def plan(city: str, request: Plan):
         origin=a,
         destination=b,
         paths=paths,
+        coordination=corridor_split(paths, costs),
         assumptions=vars(scenario),
         as_of=data["ist"],
         period=request.period,

@@ -25,3 +25,5 @@ scripts
 instructions.md
 summary.md
 
+/.site-backup/
+!/nito-zenin/scripts/

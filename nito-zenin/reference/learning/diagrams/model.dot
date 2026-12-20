@@ -1,0 +1,23 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.5", fontname="DejaVu Sans", fontsize=18, labelloc=t, label="ST-Mamba tensor architecture"];
+node [shape=box, style="rounded,filled", color="#718096", fontcolor="#142c40", fontname="DejaVu Sans", fontsize=12, margin="0.20,0.14"];
+edge [color="#596b7a", fontcolor="#334b60", fontname="DejaVu Sans", fontsize=10, arrowsize=0.7];
+x [label="INPUT X\n[B,T=12,N,F=5]", fillcolor="#e6f2ff", style="rounded,filled"];
+embed [label="PROJECTION + NODE EMBEDDING\n[B,T,N,D] · pilot D=32", fillcolor="#edf5f2", style="rounded,filled"];
+prior [label="GRAPH PRIOR\n0.7 static + 0.3 adaptive\nLog-prior added to attention scores", fillcolor="#e6f2ff", style="rounded,filled"];
+gat [label="REPEATED ST BLOCK · SPACE\nPre-norm → graph attention → residual\nAttention across N sensors per timestep", fillcolor="#edf5f2", style="rounded,filled"];
+mamba [label="REPEATED ST BLOCK · TIME\n[B*N,T,D] → selective scan → residual\nMamba per sensor · pilot 2 blocks", fillcolor="#edf5f2", style="rounded,filled"];
+last [label="LAST HIDDEN STATE\nNormalize [B,N,D]", fillcolor="#edf5f2", style="rounded,filled"];
+head [label="MULTI-HORIZON HEAD\n12 residual means + 12 log-scales\nMean adds last normalized speed", fillcolor="#edf5f2", style="rounded,filled"];
+out [label="OUTPUTS\nMean + log-scale [B,P=12,N]\nInverse scaler → mph", fillcolor="#e6f2ff", style="rounded,filled"];
+loss [label="TRAINING ONLY\nMasked Laplace NLL → AdamW\nValidation MAE → best checkpoint", fillcolor="#edf5f2", style="rounded,filled"];
+x -> embed [label="linear features"];
+embed -> prior [label="history-conditioned graph"];
+embed -> gat [label="hidden features"];
+prior -> gat [label="attention bias"];
+gat -> mamba [label="spatial features"];
+mamba -> last [label="after all ST blocks"];
+last -> head [label="linear head"];
+head -> out [label="reshape horizons"];
+out -> loss [label="observed targets"];
+}

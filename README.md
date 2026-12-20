@@ -1,13 +1,42 @@
-# Nito Zenin / Reshaping Traffic
+# Nito Zenin / Coordinated routing
 
-Analyse observed Indian bus corridors and benchmark 5–60 minute forecasts on a separate fixed road network.
+**Can a navigation service reduce total time on the road by offering a small share of riders a different route, without creating a new bottleneck?**
 
-## Two websites
+Suppose two groups see the same shortcut. Each app predicts a fast trip, but the groups reach the same junction and queue together. Meanwhile riders on another corridor suddenly avoid route B. Is B blocked, or did preferences change? A useful routing system has to account for the traffic its own advice creates, respond to uncertain evidence and limit what it asks of an individual rider.
 
-- **[Documentation](docs/nito-zenin/README.md)** uses the existing Next.js site in `docs/nito-zenin`. The GitHub Pages workflow builds this directory.
-- **[Map and trip planner](docs/learning/trip-planner.md)** runs separately from `web/`. Select a city and stops, inspect bus traffic, compare routes or explicitly request OSRM street directions.
+Nito Zenin is a prototype for opt-in routing across ride-hailing and navigation services. Ola, Uber, Rapido and Google Maps illustrate the intended use. There are no live platform integrations or rider instructions. Success means lower network-wide travel time, including people outside the service, with explicit checks on bottlenecks and detours.
 
-After installing the [map dependencies](docs/learning/trip-planner.md) and building both sites, run `python -m scripts.preview_sites` from the repository root. Open the [trip planner](http://127.0.0.1:8787/) and [product guide](http://127.0.0.1:8788/). The guide includes an illustrated map. The planner reads saved bus observations and supports signal search, nearby corridors, three route objectives, next-hour comparisons and exports.
+## Try the Route lab
+
+From the repository root, use Python 3.12 and Node 22 with a virtual environment.
+
+```bash
+python -m pip install -r requirements-india.txt -r requirements-api.txt
+npm --prefix nito-zenin ci
+npm --prefix nito-zenin/web ci
+npm --prefix nito-zenin run build:all
+npm --prefix nito-zenin run preview
+```
+
+Open [Route lab](http://127.0.0.1:8787/lab.html). It runs without city files. Compare a simulated delay with avoidance of a clear road. Move the slider through minute 7, then raise demand and watch what happens at junction J.
+
+- **Learn recurring delays.** Estimate wait at arrival from past timestamps and observed waits without receiving a light schedule. A timing pattern alone cannot identify a signal's state or cause.
+- **Detect changes.** Monitor the share of independent riders taking route B. A sustained fall triggers temporary caution while delay reports catch up.
+- **Coordinate departures.** Reprice each candidate after each assignment, including delays imposed on others. Share capacity across trip groups, check detours and count any unavoidable overload.
+
+Across 40 paired synthetic delay scenarios, coordination used **9.1% fewer vehicle-minutes** than independent fastest choices. Capacity-aware splitting alone delivered most of the gain. Reacting to avoidance of a clear road slightly increased time versus ignoring the warning. These are simulated outcomes on one small network. Citywide benefits remain unverified.
+
+[Problem statement, method, evidence and local API](docs/learning/coordination.md) · [Run the map](docs/learning/trip-planner.md)
+
+## Supporting data and forecasting work
+
+The Indian map uses sampled bus corridors for a separate group-routing scenario with assumed capacity. The Los Angeles experiments benchmark speed forecasts. Neither dataset supplies the rapid route choices or signal observations used in the Route lab.
+
+## Planner and guide
+
+The [combined site](nito-zenin/README.md) contains the [trip planner](http://127.0.0.1:8787/), [Route lab](http://127.0.0.1:8787/lab.html) and [illustrated guide](http://127.0.0.1:8788/). Use the commands above to run them together. The planner reads saved bus observations, supports signal search, compares three route objectives and exports GeoJSON. The Pages workflow publishes the static guide only.
+
+The earlier standalone projects remain in `docs/nito-zenin/` and `web/`. Their original preview command still works. Use `python -m scripts.preview_sites --site-root nito-zenin` for the combined build.
 
 Read the [design record](research/2026-12-17/forecast-and-product-plan.md) and the [training budget experiment](research/2026-12-17/training-budget.md). The hourly challenger trains spatial Mamba for 18 epochs with a 12-fold outlier weight in the selector. Separate event estimates require an improvement over historical frequencies on later local observations. Until then the map shows probabilities as unavailable.
 
@@ -39,7 +68,7 @@ The first 207-sensor ST-Mamba run reached **2.816 mph validation MAE**, versus 3
 2. Run `stmamba_risk` and `stmamba` under the same budget, seeds 1, 2 and 3. Use `directed_risk`, `directed_mlp` and `local_mlp` to measure the CPU cost and accuracy of a simpler alternative. Keep `EVALUATE_TEST=False`. The extra head estimates the probability that speed will be below 35 mph at each horizon.
 3. Compare saved runs with `python -m experiments.compare path/to/run1 path/to/run2`. Inspect slow-traffic errors, Brier scores, alert precision and recall, interval scores and outage results alongside aggregate MAE. Full resume requires the same source bundle and a matching run. The watcher stops when patience or the epoch cap is reached.
 
-**Start here:** [Kaggle training steps](docs/learning/kaggle-training.md) · [Labeled system atlas](docs/learning/system-design.md) · [Video topics](docs/learning/video-topics.md). Open [the offline visual guide](docs/learning/index.html) in a browser for enlarged diagrams and a searchable video checklist. The current documentation site lives in `docs/nito-zenin`.
+**Start here:** [Kaggle training steps](docs/learning/kaggle-training.md) · [Labeled system atlas](docs/learning/system-design.md) · [Video topics](docs/learning/video-topics.md). Open [the offline visual guide](docs/learning/index.html) in a browser for enlarged diagrams and a searchable video checklist. The current documentation site lives in `nito-zenin`.
 
 Build the upload containing your current local code with `python3 scripts/package_kaggle.py`, then import `notebooks/kaggle_research.ipynb` into Kaggle. Use **Save Version → Save & Run All** for a background run you can leave after closing the tab; retain the completed output for resume. Follow the guide for inputs, GPU settings and time-budget limits.
 
@@ -48,7 +77,7 @@ Build the upload containing your current local code with `python3 scripts/packag
 - [Experiment protocol](research/2026-12-14/experiment-plan.md) and [Kaggle notebook](notebooks/kaggle_research.ipynb)
 - [API reference](docs/nito-zenin/reference/articles/api.md)
 
-**Public API status** — the bundled model is trained on synthetic data. METR-LA results here are validation only. The demo has no live traffic feed or real routing functionality. The public API is live at https://nito-zenin-api.onrender.com; its interactive reference is at https://nito-zenin-api.onrender.com/docs. The Free host may sleep between requests.
+**Public API status** — the bundled model is trained on synthetic data. METR-LA results here are validation only. This forecast endpoint has no live traffic feed or dispatch functionality. The local Route lab runs separately. The public API is live at https://nito-zenin-api.onrender.com; its interactive reference is at https://nito-zenin-api.onrender.com/docs. The Free host may sleep between requests.
 
 ## Run the API
 

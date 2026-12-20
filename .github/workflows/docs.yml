@@ -2,7 +2,7 @@ name: Publish documentation
 on:
   push:
     branches: [main]
-    paths: ['docs/nito-zenin/**', '.github/workflows/docs.yml']
+    paths: ['nito-zenin/**', '.github/workflows/docs.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,16 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: docs/nito-zenin
+        working-directory: nito-zenin
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: docs/nito-zenin/package-lock.json
+          cache-dependency-path: nito-zenin/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: npm --prefix web ci
+      - run: npm --prefix web test
+      - run: npm --prefix web run build
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /nito--zenin
@@ -35,7 +38,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs/nito-zenin/out
+          path: nito-zenin/out
   deploy:
     environment:
       name: github-pages

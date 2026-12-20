@@ -94,3 +94,10 @@ main.expanded{grid-template-columns:1fr}main.expanded aside{display:none}
  .landmark{font-size:11px}
  .geography:has(#inspect:not([hidden])) .legend{display:none}
 }
+.labLink{background:var(--tint);padding:8px 12px;text-decoration:none;font-weight:800;border-radius:8px;white-space:nowrap}
+#split{background:var(--tint);border-radius:12px;margin:0 0 16px;padding:12px 14px}
+#split p{color:var(--muted);margin:10px 0}
+@media(max-width:1250px){header{gap:18px}nav{gap:14px}#reload span{display:none}}
+@media(max-width:1020px){nav button svg{display:none}nav{gap:10px;font-size:13px}.labLink{padding:6px}}
+@media(max-width:800px){header{gap:0}nav{gap:4px}}
+@media(max-width:400px){nav{font-size:11px}}

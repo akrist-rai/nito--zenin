@@ -5,7 +5,7 @@
 <body>
 <header>
   <div class="wordmark"><img alt="" src="/mark.svg" width="36" height="36">Nito Zenin</div>
-  <nav><button class="active" id="planTab"><i data-lucide="route"></i>Trip planner</button>
+  <nav><a href="/lab.html" class="labLink">Route lab</a><button class="active" id="planTab"><i data-lucide="route"></i>Trip planner</button>
     <button id="trafficTab"><i data-lucide="activity"></i>Traffic explorer</button>
     <button id="signalTab"><i data-lucide="waypoints"></i>Signals</button></nav>
   <div class="tools"><button id="reload" aria-label="Refresh observations" title="Reload local observations"><i data-lucide="refresh-cw"></i><span id="asof">Loading</span></button>
@@ -34,6 +34,7 @@
     <div class="heading"><h2>Route options</h2><button id="showCar" class="outline">Driving route <i data-lucide="car"></i></button></div>
     <small class="note">Bus corridors · estimated travel time</small>
     <div id="choices"></div>
+    <details id="split"></details>
     <div id="details"></div>
     <div class="foot"><button id="download"><i data-lucide="download"></i>GeoJSON</button><button id="road"><i data-lucide="car"></i>Driving route<i data-lucide="arrow-up-right"></i></button></div>
   </div>

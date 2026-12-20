@@ -1,0 +1,35 @@
+{
+  "name": "nito-zenin-guide",
+  "version": "1.0.0",
+  "description": "Nito Zenin trip planner and city traffic guide",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "next build",
+    "start": "node scripts/serve.mjs",
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "theme": "astryx theme build src/themes/nito/nitoTheme.ts",
+    "build:all": "npm run build && npm --prefix web run build",
+    "test:all": "npm test && npm --prefix web test",
+    "preview": "cd .. && python -m scripts.preview_sites --site-root nito-zenin"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@astryxdesign/core": "^0.7.23",
+    "@astryxdesign/theme-neutral": "^0.7.23",
+    "@stylexjs/stylex": "^0.19.2",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "0.7.23",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@typescript/typescript6": "^6.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "packageManager": "npm@9.2.0"
+}

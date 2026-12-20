@@ -1,0 +1,23 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.5", fontname="DejaVu Sans", fontsize=18, labelloc=t, label="Proposed production ML platform"];
+node [shape=box, style="rounded,filled", color="#718096", fontcolor="#142c40", fontname="DejaVu Sans", fontsize=12, margin="0.20,0.14"];
+edge [color="#596b7a", fontcolor="#334b60", fontname="DejaVu Sans", fontsize=10, arrowsize=0.7];
+sensors [label="PROPOSED / INGEST\nSensor gateway → event stream\nEvent time · deduplication · validation", fillcolor="#fff2db", style="rounded,filled,dashed"];
+lake [label="PROPOSED / OFFLINE STORE\nVersioned raw and curated data\nObject storage + Parquet", fillcolor="#fff2db", style="rounded,filled,dashed"];
+features [label="PROPOSED / ONLINE FEATURES\nRecent history by network + sensor\nFreshness checks + TTL", fillcolor="#fff2db", style="rounded,filled,dashed"];
+train [label="PROPOSED / TRAINING PLATFORM\nOrchestrator + GPU jobs + tracking\nPoint-in-time datasets + holdouts", fillcolor="#fff2db", style="rounded,filled,dashed"];
+registry [label="PROPOSED / MODEL REGISTRY\nQuality + parity + cost gates\nVersioned artifact + approval", fillcolor="#fff2db", style="rounded,filled,dashed"];
+serve [label="PROPOSED / SERVING\nGateway → replicas → inference\nCanary rollout + fallback + rollback", fillcolor="#fff2db", style="rounded,filled,dashed"];
+clients [label="PROPOSED / CONSUMERS\nForecast clients and dashboards\nContracted latency / availability", fillcolor="#fff2db", style="rounded,filled,dashed"];
+monitor [label="PROPOSED / OBSERVABILITY\nLatency · missingness · drift\nJoin delayed labels → horizon errors", fillcolor="#fff2db", style="rounded,filled,dashed"];
+sensors -> lake [label="immutable events"];
+sensors -> features [label="validated recent data"];
+lake -> train [label="historical snapshots"];
+train -> registry [label="evaluated candidates"];
+registry -> serve [label="approved versions"];
+features -> serve [label="fresh histories"];
+serve -> clients [label="forecasts"];
+serve -> monitor [label="predictions + telemetry"];
+lake -> monitor [label="labels arrive later"];
+monitor -> train [label="investigate / retrain candidate"];
+}

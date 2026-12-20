@@ -1,0 +1,20 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.5", fontname="DejaVu Sans", fontsize=18, labelloc=t, label="Project system overview"];
+node [shape=box, style="rounded,filled", color="#718096", fontcolor="#142c40", fontname="DejaVu Sans", fontsize=12, margin="0.20,0.14"];
+edge [color="#596b7a", fontcolor="#334b60", fontname="DejaVu Sans", fontsize=10, arrowsize=0.7];
+data [label="DATA / OFFLINE\nMETR-LA or synthetic world\nSpeeds + ordered sensors + adjacency", fillcolor="#e6f2ff", style="rounded,filled"];
+train [label="TRAIN / OFFLINE\nWindowing → PyTorch training\nKaggle GPU · best.pt + last.pt", fillcolor="#edf5f2", style="rounded,filled"];
+eval [label="EVALUATE / OFFLINE\nValidation + reference baselines\nFrozen recipe → held-out test", fillcolor="#edf5f2", style="rounded,filled"];
+export [label="CANDIDATE ARTIFACT\nONNX + manifest + model card\nNumerical parity checks", fillcolor="#e6f2ff", style="rounded,filled"];
+api [label="SERVE / IMPLEMENTED\nFastAPI + CPU ONNX Runtime\nFixed registered sensor network", fillcolor="#edf5f2", style="rounded,filled"];
+browser [label="BROWSER / IMPLEMENTED\nDocs + saved forecast explorer\nAPI playground", fillcolor="#f2ecff", style="rounded,filled"];
+sim [label="SEPARATE / IMPLEMENTED\nBrowser city simulator\nLocal simulated speeds + incidents", fillcolor="#f2ecff", style="rounded,filled"];
+control [label="SEPARATE / RESEARCH\nPython closed-loop simulator\nPolicy comparisons on synthetic world", fillcolor="#edf5f2", style="rounded,filled"];
+data -> train [label="training windows"];
+train -> eval [label="best validation weights"];
+eval -> export [label="reviewed candidate"];
+export -> api [label="manual deployment"];
+api -> browser [label="HTTP JSON forecasts"];
+browser -> sim [label="local city controls"];
+train -> control [label="research checkpoint"];
+}

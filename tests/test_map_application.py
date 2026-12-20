@@ -1,4 +1,5 @@
 import json
+from importlib import import_module
 
 import pytest
 
@@ -8,10 +9,15 @@ pytest.importorskip("requests")
 from fastapi.testclient import TestClient
 
 from india.observe import metrics
-from web import server
 
 
-def test_plan_modes_time_and_coverage(tmp_path, monkeypatch):
+@pytest.fixture(params=["web.server", "nito-zenin.web.server"])
+def server(request):
+    """Both previews should honour the same planner and coordination contracts."""
+    return import_module(request.param)
+
+
+def test_plan_modes_time_and_coverage(tmp_path, monkeypatch, server):
     root = tmp_path / "bengaluru"
     root.mkdir()
     monkeypatch.setattr(server, "STORE", tmp_path)
@@ -39,14 +45,20 @@ def test_plan_modes_time_and_coverage(tmp_path, monkeypatch):
             dict(schema=1, city="bengaluru", source_updated=900, rows=rows, ist="2026-12-17T15:36:48+05:30")
         )
     )
+    # Broken optional control data must not hide a valid corridor snapshot.
+    (tmp_path / "bengaluru-osm.json").write_text("{")
     with TestClient(server.app) as c:
         assert c.get("/api/cities").json() == ["bengaluru"]
         assert set(c.get("/api/cities?include_empty=true").json()) == set(server.BOXES)
-        assert c.get("/api/bengaluru/network").json()["rows"] == rows
+        network = c.get("/api/bengaluru/network").json()
+        assert network["rows"] == rows and network["controls"] == []
         assert c.get("/api/bogus/network").status_code == 404
         endpoint = "/api/bengaluru/plan"
         payload = dict(origin="a", destination="c", stamp=900)
-        costs = c.post(endpoint, json=payload).json()["paths"]
+        plan = c.post(endpoint, json=payload).json()
+        costs = plan["paths"]
+        assert sum(plan["coordination"]["counts"].values()) == 36
+        assert plan["coordination"]["capacity"] == 24
         assert costs["time"]["seconds"] == 240 and costs["time"]["signal"] == 1
         assert costs["time"]["profile"][21] is None
         assert costs["time"]["observed_seconds"] == 240
@@ -62,7 +74,7 @@ def test_plan_modes_time_and_coverage(tmp_path, monkeypatch):
         assert c.post(endpoint, json=dict(payload, idle=2)).status_code == 422
 
 
-def test_refresh_requires_explicit_request_and_keeps_old_data(tmp_path, monkeypatch):
+def test_refresh_requires_explicit_request_and_keeps_old_data(tmp_path, monkeypatch, server):
     monkeypatch.setattr(server, "STORE", tmp_path)
     monkeypatch.setattr(server, "last_refresh", {})
 
@@ -76,3 +88,53 @@ def test_refresh_requires_explicit_request_and_keeps_old_data(tmp_path, monkeypa
         assert c.post(url, headers={"x-nito-refresh": "1"}).status_code == 503
         assert c.post(url, headers={"x-nito-refresh": "1"}).status_code == 429
         assert not list(tmp_path.glob("**/snapshot.json"))
+
+
+def test_local_coordination_without_city_files(tmp_path, monkeypatch, server):
+    monkeypatch.setattr(server, "STORE", tmp_path)
+    endpoint = "/api/coordination"
+    with TestClient(server.app) as c:
+        assert c.get(endpoint + "/replay?event=shift").json()["scope"] == "synthetic"
+        assert c.get(endpoint + "/replay?demand=121").status_code == 422
+        payload = dict(
+            links={"J": dict(seconds=15, capacity=5, background=2)},
+            batches=[dict(trips=8, routes={"A": ["J"]})],
+        )
+        result = c.post(endpoint + "/allocate", json=payload).json()
+        assert result["counts"] == {"A": 8} and result["overflow_trips"] == 5
+        for path in [["unknown"], ["J", "J"], []]:
+            payload["batches"][0]["routes"]["A"] = path
+            assert c.post(endpoint + "/allocate", json=payload).status_code == 422
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "site, planner, guide, backend",
+    [
+        (None, "web", "docs/nito-zenin", "web.server:app"),
+        ("nito-zenin", "nito-zenin/web", "nito-zenin", "nito-zenin.web.server:app"),
+    ],
+)
+def test_preview_pairs_matching_backend_and_guide(tmp_path, site, planner, guide, backend):
+    from scripts.preview_sites import preview_targets
+
+    dist = tmp_path / planner / "dist"
+    export = tmp_path / guide / "out"
+    dist.mkdir(parents=True)
+    export.mkdir(parents=True)
+    (dist / "index.html").write_text("planner")
+    with pytest.raises(SystemExit, match="Build the site first"):
+        preview_targets(tmp_path, site)
+    (export / "index.html").write_text("guide")
+    assert preview_targets(tmp_path, site) == (backend, export)
+
+
+def test_unreadable_city_file_is_reported_without_blocking_replay(tmp_path, monkeypatch, server):
+    monkeypatch.setattr(server, "STORE", tmp_path)
+    city = tmp_path / "delhi"
+    city.mkdir()
+    with TestClient(server.app) as client:
+        for invalid in ("{", "[]", '{"city":"delhi","schema":1}'):
+            (city / "snapshot.json").write_text(invalid)
+            assert client.get("/api/delhi/network").status_code == 503
+        assert client.get("/api/coordination/replay?demand=0").status_code == 200
