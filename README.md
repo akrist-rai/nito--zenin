@@ -24,7 +24,7 @@ Open [Route lab](http://127.0.0.1:8787/lab.html). It runs without city files. Co
 - **Detect changes.** Monitor the share of independent riders taking route B. A sustained fall triggers temporary caution while delay reports catch up.
 - **Coordinate departures.** Reprice each candidate after each assignment, including delays imposed on others. Share capacity across trip groups, check detours and count any unavoidable overload.
 
-Across 40 paired synthetic delay scenarios, coordination used **9.1% fewer vehicle-minutes** than independent fastest choices. Capacity-aware splitting alone delivered most of the gain. Reacting to avoidance of a clear road slightly increased time versus ignoring the warning. These are simulated outcomes on one small network. Citywide benefits remain unverified.
+Across 40 paired synthetic delay scenarios (seeds 100–139), coordination used **9.1% fewer vehicle-minutes** than a baseline that sends every rider in a group to the same fastest route (better in 40 of 40 seeds). Against a more realistic baseline of uncoordinated riders who choose by a softmax on ETA (30 s temperature), the saving is only **0.18%** (better in 35 of 40 seeds); in the no-delay and route-shift scenarios it is 0.84% and 1.38% against that baseline. Capacity-aware splitting alone delivered most of the gain. Reacting to avoidance of a clear road slightly increased time versus ignoring the warning. These are simulated outcomes on one small network. Citywide benefits remain unverified.
 
 [Problem statement, method, evidence and local API](docs/learning/coordination.md) · [Run the map](docs/learning/trip-planner.md)
 

@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from statistics import mean
 
+from controllers.baselines import logit_counts
 from controllers.coordination import Batch, Link, allocate, network_seconds
 from controllers.patterns import ShareMonitor, learn_wait
 
@@ -13,7 +14,7 @@ from controllers.patterns import ShareMonitor, learn_wait
 ROUTES = {"A": ("A", "J"), "B": ("B",), "C": ("C",), "D": ("D", "J"), "E": ("E",)}
 SECONDS = {"A": 65, "B": 80, "C": 110, "D": 75, "E": 115, "J": 25}
 CAPACITY = {"A": 36, "B": 34, "C": 37, "D": 32, "E": 30, "J": 48}
-POLICIES = ("fastest", "split", "periodic", "coordinated")
+POLICIES = ("fastest", "logit", "split", "periodic", "coordinated")
 STEP_S = 30
 START, END, STEPS = 12, 24, 36
 
@@ -112,6 +113,21 @@ def run_policy(policy, windows, demand, typical):
                 counts[best] = group.trips
                 for k in ROUTES[best]:
                     loads[k] += group.trips
+        elif policy == "logit":
+            # Independent riders choose by a softmax on the same ETA that
+            # fastest minimises. No coordination across riders.
+            counts = Counter()
+            loads = Counter()
+            for group in groups:
+                eta = {
+                    n: sum(estimate[k].time(0) for k in ROUTES[n])
+                    for n in group.routes
+                }
+                for n, c in logit_counts(group.trips, eta).items():
+                    counts[n] += c
+                    for k in ROUTES[n]:
+                        loads[k] += c
+            counts = dict(counts)
         else:
             plan = allocate(estimate, groups)
             counts, loads = plan["counts"], plan["loads"]
@@ -132,7 +148,7 @@ def run_policy(policy, windows, demand, typical):
         "other_minutes": other / 60,
         "peak": peak,
         "counts": dict(trips),
-        "overflow_trips": overflow if policy != "fastest" else None,
+        "overflow_trips": None if policy in ("fastest", "logit") else overflow,
         "history": history,
     }
 
@@ -166,6 +182,18 @@ def replay(seed=7, demand=36, event="delay"):
             typical_mae_s=mean(abs(w["wait_s"] - typical) for w in windows),
         ),
     }
+
+
+def paired_saving(runs, baseline, policy="coordinated"):
+    """Mean per-seed saving of `policy` versus `baseline`, in percent of the
+    baseline's vehicle-minutes. Seeds with a zero baseline are skipped."""
+    shares = [
+        100 * (r["policies"][baseline]["minutes"] - r["policies"][policy]["minutes"])
+        / r["policies"][baseline]["minutes"]
+        for r in runs
+        if r["policies"][baseline]["minutes"] > 0
+    ]
+    return mean(shares) if shares else 0.0
 
 
 if __name__ == "__main__":
@@ -202,6 +230,16 @@ if __name__ == "__main__":
             "Paired minutes saved (min, mean, max)",
             tuple(round(x, 2) for x in (min(paired), mean(paired), max(paired))),
         )
+        for baseline in ("fastest", "logit"):
+            wins = sum(
+                r["policies"]["coordinated"]["minutes"]
+                < r["policies"][baseline]["minutes"]
+                for r in runs
+            )
+            print(
+                f"Coordinated vs {baseline}: mean paired saving "
+                f"{paired_saving(runs, baseline):.2f}%, better in {wins}/{len(runs)} seeds"
+            )
         print(
             "Wait MAE (seconds)",
             {
