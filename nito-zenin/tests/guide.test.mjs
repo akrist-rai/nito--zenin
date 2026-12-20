@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {getHome, getPages, getPage, SLUGS} from '../src/lib/content.ts';
 import {render} from '../src/lib/markdown.ts';
 
@@ -26,21 +27,19 @@ test('The guide has a complete reading order and every article is reachable', ()
   assert.equal(getPage('../reference/articles/api'), undefined);
 });
 
-test('Generated links keep the deployment prefix and use a separate planner origin', async () => {
-  const previous = {...process.env};
-  try {
-    process.env.NEXT_PUBLIC_BASE_PATH = '/guide';
-    process.env.NEXT_PUBLIC_APP_URL = 'https://example.org/traffic/';
-    const loaded = await import('../src/lib/content.ts?subpath');
+test('Generated links keep the deployment prefix and use a separate planner origin', () => {
+  // content.ts reads these variables when it loads, so evaluate it fresh in a child process.
+  const target = new URL('../src/lib/content.ts', import.meta.url).href;
+  const script = `const loaded = await import(${JSON.stringify(target)});
     const site = typeof loaded.getHome === 'function' ? loaded : loaded.default;
-    assert.match(site.getHome().tldr, /href="\/guide\/docs\/trip-planner\/"/);
-    assert.match(site.getPage('route-lab').tldr, /href="https:\/\/example.org\/traffic\/lab.html"/);
-  } finally {
-    for (const k of ['NEXT_PUBLIC_BASE_PATH','NEXT_PUBLIC_APP_URL']) {
-      if (previous[k] === undefined) delete process.env[k];
-      else process.env[k] = previous[k];
-    }
-  }
+    console.log(JSON.stringify({home: site.getHome().tldr, lab: site.getPage('route-lab').tldr}));`;
+  const out = execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+    env: {...process.env, NEXT_PUBLIC_BASE_PATH: '/guide', NEXT_PUBLIC_APP_URL: 'https://example.org/traffic/'},
+    encoding: 'utf8',
+  });
+  const links = JSON.parse(out.trim().split('\n').pop());
+  assert.match(links.home, /href="\/guide\/docs\/trip-planner\/"/);
+  assert.match(links.lab, /href="https:\/\/example.org\/traffic\/lab.html"/);
 });
 
 test('Invalid blocks and unsafe links fail the build with a useful error', () => {
