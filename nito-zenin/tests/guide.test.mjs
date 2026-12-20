@@ -31,7 +31,8 @@ test('Generated links keep the deployment prefix and use a separate planner orig
   try {
     process.env.NEXT_PUBLIC_BASE_PATH = '/guide';
     process.env.NEXT_PUBLIC_APP_URL = 'https://example.org/traffic/';
-    const site = await import('../src/lib/content.ts?subpath');
+    const loaded = await import('../src/lib/content.ts?subpath');
+    const site = typeof loaded.getHome === 'function' ? loaded : loaded.default;
     assert.match(site.getHome().tldr, /href="\/guide\/docs\/trip-planner\/"/);
     assert.match(site.getPage('route-lab').tldr, /href="https:\/\/example.org\/traffic\/lab.html"/);
   } finally {
