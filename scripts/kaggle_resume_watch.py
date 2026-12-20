@@ -236,11 +236,17 @@ def progress(output, city):
                 mamba_epochs=audit.get('mamba_epochs'), realised=report.get('realised'))
 
 
+def sleep_until(deadline, now=time.time, sleep=time.sleep, slice_s=30.0):
+    # time.monotonic() and time.sleep() stop during system suspend, so wait on the wall clock in short slices.
+    while (remaining := deadline - now()) > 0:
+        sleep(min(slice_s, remaining))
+
+
 def run_cities(args, cities, work):
     import requests
 
     for cycle in range(args.cycles):
-        start = time.monotonic()
+        start = time.time()
         failures = []
         for city in cities:
             job = copy(args)
@@ -254,7 +260,7 @@ def run_cities(args, cities, work):
                 logging.exception('Failed to update %s in cycle %d', city, cycle + 1)
                 failures.append(city)
         if cycle + 1 < args.cycles:
-            time.sleep(max(0., start + args.interval - time.monotonic()))
+            sleep_until(start + args.interval)
     if failures:
         raise SystemExit('Final cycle failed for ' + ', '.join(failures))
 
