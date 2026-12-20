@@ -1,0 +1,60 @@
+import statistics
+
+import pytest
+
+from controllers.patterns import ShareCusum, ShareMonitor
+from experiments.detector_compare import detection_trials, stationary_onsets
+
+
+def test_stationary_share_rarely_alarms():
+    # 20 seeds x 2,000 windows: at most 20 onsets means ARL0 >= 2,000 windows
+    # (about 17 hours per route at 30 s windows).
+    assert stationary_onsets(ShareCusum, n=20, p=0.4) <= 20
+
+
+def test_detects_024_drop_within_six_windows():
+    delays, misses = detection_trials(ShareCusum, n=20, p_from=0.4, p_to=0.24)
+    assert misses == 0
+    assert statistics.median(delays) <= 6
+
+
+def test_works_below_the_old_minimum():
+    delays, misses = detection_trials(ShareCusum, n=15, p_from=0.4, p_to=0.24)
+    assert misses == 0
+    assert statistics.median(delays) <= 8
+    old, old_misses = detection_trials(ShareMonitor, n=15, p_from=0.4, p_to=0.24)
+    assert old == [] and old_misses == 200
+    monitor = ShareMonitor()
+    assert all(monitor.observe(6, 15) is None for _ in range(50))
+
+
+def test_cusum_beats_share_monitor_at_equal_false_alarms():
+    _, cusum_misses = detection_trials(ShareCusum, n=20, p_from=0.4, p_to=0.24)
+    _, monitor_misses = detection_trials(ShareMonitor, n=20, p_from=0.4, p_to=0.24)
+    assert cusum_misses < monitor_misses
+    # Held comparable: the monitor does not buy its misses with fewer alarms.
+    assert stationary_onsets(ShareCusum, n=20, p=0.4) <= stationary_onsets(
+        ShareMonitor, n=20, p=0.4
+    ) + 20
+
+
+def test_invalid_counts_and_degenerate_reference():
+    cusum = ShareCusum()
+    with pytest.raises(ValueError):
+        cusum.observe(5, 3)
+    with pytest.raises(ValueError):
+        cusum.observe(-1, 3)
+    assert cusum.observe(0, 0) is None
+    low = ShareCusum()
+    assert [low.observe(0, 100) for _ in range(30)] == [None] * 30
+    assert ShareCusum(reference=0.97).observe(0, 20) is None
+
+
+def test_alert_latches_then_clears_and_reference_is_explicit():
+    cusum = ShareCusum(reference=0.4, threshold=4.0)
+    assert cusum.observe(8, 20) is False
+    states = [cusum.observe(2, 20) for _ in range(4)]
+    assert states[-1] is True and cusum.score >= 4.0
+    assert cusum.observe(8, 20) is True  # latched until the score is back at 0
+    recovered = [cusum.observe(14, 20) for _ in range(10)]
+    assert recovered[-1] is False and cusum.score == 0.0
