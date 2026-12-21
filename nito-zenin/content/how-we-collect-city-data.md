@@ -1,89 +1,108 @@
 ---
-title: How we collect city data
+title: How we collect data
 date: Dec 21, 2026
-group: Essays
+group: Data
 order: 9
-kind: essay
-written: 2026-12-21
 status: {tag:measured} {tag:assumed}
-decisions: D08, D13, D27, D28, D30, D31, D32, D38, D50
+decisions: D08, D27, D28, D30, D31, D32, D38, D58
 ---
 
-::tldr The only Indian data the project has is a public bus-speed feed that keeps no history, so every hour we fail to collect is lost for good. After five calendar days, each of five cities has 16 to 20 of the 72 usable hourly pairs the forecasting models need, and nothing from midnight to 6 a.m. A cloud collector was built to fill the night; by 14:40 IST on 21 December it had run only when started by hand.
+::tldr The only Indian data the project has is a public bus-speed feed that keeps no history, so every hour we fail to collect is lost for good. A collector fetches each city, `observe()` validates the rows, `archive()` keeps a snapshot only if it is newer, and `temporal_pairs()` pairs snapshots 60 to 80 minutes apart. At 19:22 IST on 21 December each of five cities had 20 to 24 of the 72 usable pairs the adaptive models need, and none between midnight and 6 a.m. Counts are {tag:measured}; the cloud schedule's pair rate is {tag:assumed}.
 
 :::metrics
-16 to 20 | usable hourly pairs per city | measured | #record | - of 72 needed
-0 | pairs from 00:00 to 06:00 India time, any city | measured | #record | - the night is unseen
-36 minutes | between cloud collector visits, if the schedule fires | assumed | #cloud | = 40 runs a day
-3 | cloud runs so far, all started by hand | measured | #proven | - no scheduled run yet
+20 to 24 | usable hourly pairs per city | measured | #pairs | - of 72 needed
+46 to 48 | snapshots per city in the archive | measured | #pairs |
+0 | pairs between 00:00 and 06:00 IST, any city | measured | #day-parts | - night never seen
+36 | minutes between cloud collector runs | assumed | #collectors | = 40 runs a day
 :::
 
-## The problem in one picture {#problem}
+## From feed to training pair {#pipeline}
 
-India's real-time bus speeds are published by a public feed for five cities we collect: Bengaluru, Chennai, Delhi, Hyderabad and Mumbai. The feed shows **now**. It does not keep a record, and the new readings arrive about every 10 minutes. If we want to know how bus speeds in a city change from hour to hour, we have to be there to write them down.
+:::walkthrough data-pipeline | The data pipeline: the public feed, a collector, observe, archive, temporal pairs, the coverage gate and the 72-pair threshold for adaptive models. | Every box is a real function in `india/`. The counts in box 6 come from `content/data/data-status.json`.
+1. **The feed** returns, per city, the observed speed of up to 5,000 bus-covered links over the last hour, with a 7-day typical profile. It keeps no history.
+2. **A collector** calls `collect(city, layer)`: the laptop watcher in local mode, or the cloud job every 36 minutes.
+3. **`observe()`** builds one snapshot (schema 1). It refuses an update older than 1,800 s and drops rows with duplicate keys, links seen by fewer than 3 buses and speeds outside 0 to 130 km/h; it keeps the counts of what it rejected and a hash of the raw feed.
+4. **`archive()`** stores `history/<source_updated>.json` only if its source time is newer than the latest one, so two collectors can never duplicate or reorder readings.
+5. **`temporal_pairs()`** pairs each snapshot with the first one 60 to 80 minutes later, and never across a gap: a missing snapshot breaks the pairs on both sides.
+6. **`gate.tier()`** grades coverage from tier 0 to 3 by windows, day-parts, days and weekday plus weekend. It reports; it does not block anything yet.
+7. **72 pairs per city** unlock the adaptive models in `india/models.py` (ridge, trees, an MLP and a spatial Mamba), trained per city in a private CPU notebook. Until then the planner uses the feed's typical-hour profile.
+:::
 
-A **snapshot** is one saved reading of a city's speeds. To learn how good a forecast was, we need two snapshots about an hour apart, so that the earlier one can be used to predict the later one. We call this a **usable pair**: two snapshots 60 to 80 minutes apart, with no gap between. The adaptive forecasting models are not allowed to run until a city has **72** pairs.
+:::math The pair rule and the gate (`india/models.py`, `india/gate.py`)
+3600 \le u_{new} - u_{old} \le 4800, \quad u_{new} \ge \mathrm{collected}_{old} + 3600 ;; u is the feed's source time in seconds; the first match wins
+u_{old}^{(k+1)} \ge u_{new}^{(k)} ;; the next pair starts after the last target: pairs never overlap
+:::
 
-::figure collection-pipeline | Four boxes joined by arrows: the public bus-speed feed, which has new data about every 10 minutes; a collector that visits every 36 minutes; saved snapshots; and usable pairs, two snapshots 60 to 80 minutes apart. Below, a wide box: 72 pairs per city, day and night, are needed before the adaptive forecasting models switch on. | Drawn by hand. The 72 and the 60 to 80 minutes come from the code (`india/models.py`).
+:::matrix Coverage tiers, each including the one below
+| Tier | Windows (pairs) | Day-parts | Days | Weekday and weekend |
+|---|---|---|---|---|
+| 1 | 10 or more | 4 of 5 | any | both |
+| 2 | 24 or more | 4 of 5 | 3 or more | both |
+| 3 | 48 or more | all 5 | 3 or more | both |
+:::
 
-## What a record looks like {#record}
+## The two collectors {#collectors}
 
-The status page is built from a small committed file, one record per city. Here is Bengaluru's, exactly as saved on 21 December 2026 at 14:40 IST (it holds counts and times only, no locations or speeds):
+:::walkthrough collectors | Two collectors, the laptop watcher and the cloud job, feeding the same archive rule, with the failures each one hit. | The archive on this site holds the laptop's snapshots only; the cloud data stay private.
+1. **The laptop collector** runs `kaggle_resume_watch.py --mode local` under `systemd-inhibit`, scheduled by wall-clock time with retries, 168 cycles of 4,200 s.
+2. **What broke it:** closing the lid still suspends the laptop, it is off at night, and on 21 December a DNS outage stopped it from about 09:55 to 14:35 IST. {tag:measured}
+3. **The cloud collector** runs every 36 minutes on a free scheduler, all five cities per run in 35 to 50 s, with a `latest.txt` per city so it never downloads the growing archive.
+4. **What broke it:** the schedule had not fired by 14:40 IST; only three manual runs exist, all successful. Its data stay in a private branch because the feed grants no right to redistribute them ([D32](/docs/decision-log/#D32)). {tag:unproven}
+5. **One rule for both:** `archive()` keeps a snapshot only if its source time is newer, so running both collectors does no harm.
+:::
+
+:::matrix Why every 36 minutes ([D30](/docs/decision-log/#D30)): simulated pairs a day by average run delay
+| Spacing | 3 min late | 6 min late | 12 min late | Free-tier minutes a month |
+|---|---|---|---|---|
+| every 36 min | about 18 | about 16 | about 14 | about 1,216 of 2,000 |
+| one 70-minute chain | 12 | 12 | 9 | fewer |
+| hourly | under 6 | under 6 | under 6 | fewer |
+| every 10 min | not simulated | | | about 4,400: over the limit |
+:::
+
+The delay model behind that table is an assumption, not a measurement. {tag:assumed}
+
+## When each city was actually collected {#timeline}
+
+::chart collection-timeline | Spans are unbroken runs of snapshots; a new span starts where two snapshots are more than 80 minutes apart. The marks are gaps of 8 hours or more: every night.
+
+::generated data-status
+
+::chart data-pairs | Pairs per city against the 72-pair gate, generated from the same record as the tables.
+
+::chart data-dayparts | The same pairs by part of the Indian day. The hatched column is the night: no pairs anywhere.
 
 :::annotated Bengaluru, from content/data/data-status.json | json
 {
   "city": "bengaluru",
-  "snapshots": 38, ;; saved readings so far
-  "first_source": "2026-12-17T11:12+05:30", ;; the feed's own time stamp on the oldest reading
-  "last_source": "2026-12-21T14:35+05:30", ;; and on the newest
-  "usable_pairs": 16, ;; the models need 72
-  "pairs_by_day_part": [0, 4, 3, 3, 6], ;; pairs starting 00-06, 06-11, 11-16, 16-21, 21-24 India time
-  "days": 5, ;; distinct calendar days covered
+  "snapshots": 46, ;; saved feed updates
+  "first_source": "2026-12-17T11:12+05:30",
+  "last_source": "2026-12-21T19:17+05:30",
+  "usable_pairs": 20, ;; of 72 needed
+  "pairs_by_day_part": [0, 4, 5, 5, 6], ;; 00–06, 06–11, 11–16, 16–21, 21–24 IST; the night is empty
+  "days": 5,
   "has_weekday": true,
   "has_weekend": true,
-  "tier": 1 ;; a coverage score from 0 to 3, not a model result
+  "tier": 1 ;; enough day-parts, not yet 3 days of 24 windows
 }
 :::
 
-{tag:measured} These are counts of what is in the saved archive. The first number to notice is the zero: there is not one usable pair starting between midnight and 6 a.m.
-
-::figure day-parts | Bar chart of usable hourly pairs for Bengaluru by part of the Indian day: 0 pairs from midnight to 6 a.m., 4 from 6 to 11, 3 from 11 to 16, 3 from 16 to 21 and 6 from 21 to 24. The night bar is empty. | Bengaluru, snapshot of 21 December 2026, 14:40 IST.
-
-::chart data-dayparts | All five cities, same snapshot: the night column is empty everywhere.
-
-Across the five cities there are 16 to 20 usable pairs each (38 or 39 snapshots) against the 72 needed, over five distinct days, with weekdays and weekends both present. Five days is less than one week, so a weekly pattern cannot yet be learned.
-
-## Why the first days were so thin {#thin}
-
-:::steps What broke the hourly chain
-Laptop sleeps | Wall-clock scheduling and retries fixed the sleeping part. | measured
-No night | A laptop cannot cover 00:00 to 06:00 reliably. | measured
-DNS outage | 21 December, about 09:55 to 14:35 IST: the feed's name would not resolve, so no snapshot and no pair. | measured
-Cloud schedule silent | Only the three manual runs exist. | measured
-:::
-
-The collector ran on a laptop. When the laptop slept or was switched off, the hourly chain broke, and a break destroys more than one reading, because a pair needs both ends. A lot of data was lost that way: about a fifth of the pairs that continuous collection would have produced exist. Two fixes were reviewed and merged: scheduling by wall-clock time instead of by sleeping, and retrying a failed fetch. The local collector was restarted from that fixed code, with the laptop told not to sleep while it runs ([D27](/docs/decision-log/#D27)). Closing the lid still suspends it.
-
-### The cloud collector {#cloud}
-
-A laptop also cannot cover the night. So a second collector was built in the cloud ([D28](/docs/decision-log/#D28)):
-
-- **It runs on a free scheduler and stores snapshots in a private repository**, only the code the collector needs, with no secrets. The collected data stays private because the feed's pages grant no right to redistribute it ([D32](/docs/decision-log/#D32)).
-- **It visits every 36 minutes**, 40 times a day ([D30](/docs/decision-log/#D30)). That spacing was chosen by simulation: with late and dropped runs, 36-minute spacing gave about 18, 16 and 14 usable pairs a day at average delays of 3, 6 and 12 minutes, against 12, 12 and 9 for a single 70-minute chain. Each run takes 35 to 50 seconds, billed as one minute, so 40 runs a day is about 1,216 minutes a month against 2,000 free. {tag:assumed} The delay model is an assumption, not a measurement.
-- **It is idempotent**: a snapshot is stored only if its source time is newer than the latest already stored for that city, so repeated or overlapping runs cannot create duplicates or older readings ([D31](/docs/decision-log/#D31)). A second manual run showed four cities unchanged and one new snapshot.
-
 ## What is proven and what is not {#proven}
 
-Only manual runs of the cloud collector are proven. No scheduled run had started 54 minutes after the schedule was pushed, and the run list checked at 14:40 IST, about five hours later, still showed only the three manual runs. The scheduler's documentation says scheduled runs can be delayed or dropped, and a new schedule often waits before its first run, so this is not alarming, but "collecting every 36 minutes" should wait for evidence ([D38](/docs/decision-log/#D38)). The local collector keeps running meanwhile, so nothing is lost by waiting.
+:::matrix Collection, 21 December 2026, 19:22 IST
+| Part | Status | What we know |
+|---|---|---|
+| Local collector | measured | running from fixed code; lost about 09:55 to 14:35 IST to a DNS outage |
+| Cloud collector, manual runs | measured | three runs, all successful; repeat runs stored nothing twice |
+| Cloud collector, scheduled runs | unproven | none had appeared by 14:40 IST; not re-checked for this page |
+| Night coverage, 00:00 to 06:00 | not-built | depends on the cloud schedule firing |
+| A forecast better than the typical profile on Indian data | unproven | the adaptive models are locked until 72 pairs |
+| Pune | not-built | not collected: its feed was not fresh enough |
+:::
 
-If the cloud schedule works, the estimates in the data report are: the second coverage tier in about half a day, the third in about 1.7 to 2.3 days (the night filled from midnight), and 72 pairs in about 3.1 to 4.1 days. {tag:assumed} Those estimates assume 14 to 18 pairs a day from a simulated delay model. They are conditional on the schedule firing and are not results.
-
-Two further limits are worth stating. The scheduler's terms exclude activity unrelated to software projects, so a data collector is a grey area and the scheduler may restrict it. And a search for a public history of Indian bus or road speeds that could stand in for the lost days found none that is free of credentials and per-link.
+Refresh the counts with `python -m india.status_snapshot --out nito-zenin/content/data/data-status.json`, and the timeline with `python nito-zenin/tools/export_technical_data.py status`. The record format is on the [data schema](/docs/data-schema/) page.
 
 :::callout claim
-- We do not claim the forecasting models are trained or tested on India. With 16 to 20 of 72 pairs and no night coverage, they are not.
-- We do not claim the cloud collector is running on schedule. Only manual runs exist; check the status page for newer counts.
-- We do not claim the ETAs (3 to 4 days) are a forecast of fact; they assume a simulated delay model.
-- We do not publish the data. The feed gives no permission to redistribute it.
-- The counts above are as of 21 December 2026, 14:40 IST. Later numbers will be higher.
+- The counts are a snapshot at one time; they grow while the collector runs.
+- No Indian data has trained or tested a model on this site yet.
 :::

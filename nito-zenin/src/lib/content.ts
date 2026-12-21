@@ -14,6 +14,7 @@ const DIAGRAMS = path.join(process.cwd(), 'src', 'diagrams');
 const DECISIONS = path.join(DIR, 'generated', 'decision.md');
 const DATA_STATUS = path.join(DIR, 'data', 'data-status.json');
 const THEME_TABLE = path.join(DIR, 'data', 'decision-themes.json');
+const KINDS = path.join(DIR, 'data', 'decision-kinds.json');
 const CHARTS = path.join(DIR, 'data', 'charts');
 const NUMBERS = path.join(DIR, 'data', 'numbers.json');
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -72,7 +73,7 @@ export function loadChart(name: string): {spec: ChartSpec; bound: boolean} {
 const options: RenderOptions = {
   checkNumber,
   chart: (name, caption) => chartHtml(name, loadChart(name).spec, caption, options.href),
-  decisions: () => decisionListHtml(decisionSource(), options, themeTable()),
+  decisions: () => decisionListHtml(decisionSource(), options, themeTable(), JSON.parse(fs.readFileSync(KINDS, 'utf8')).kinds),
   href: (url) => {
     if (url === '{{planner}}') return PLANNER + '/';
     if (url === '{{lab}}') return PLANNER + '/lab.html';
@@ -167,12 +168,25 @@ function parse(file: string): Page {
 }
 
 export const SLUGS = [
-  'big-picture', 'scoreboard', 'findings', 'evidence',
-  'essays', 'why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data',
-  'route-lab', 'herding', 'detector', 'model-ladder', 'forecasting-evidence', 'data-status', 'architecture', 'roadmap', 'decision-log',
-  'trip-planner', 'routes', 'explorer', 'signals', 'forecasts',
-  'privacy', 'errors', 'glossary',
+  'big-picture', 'scoreboard',
+  'program-map', 'request-lifecycle', 'allocator', 'detector', 'model-ladder', 'herding',
+  'how-we-collect-city-data', 'data-schema',
+  'api-reference', 'route-lab', 'inference-cost',
+  'evidence', 'reproduce',
+  'why-we-built-it', 'roadmap', 'decision-log',
+  'math', 'glossary', 'privacy',
 ];
+
+// Pages that were merged into others when the guide was reorganised around the program's structure (D55).
+// Each old URL still builds: a short page that points to, and refreshes to, the page that now holds its content.
+export const MOVED: Record<string, string> = {
+  findings: 'scoreboard', 'why-the-first-number-was-too-good': 'scoreboard',
+  essays: 'why-we-built-it', 'why-not-one-model': 'allocator', 'catching-the-sudden-dodge': 'detector',
+  'forecasting-evidence': 'model-ladder', 'data-status': 'how-we-collect-city-data', architecture: 'program-map',
+  'trip-planner': 'route-lab', routes: 'route-lab', explorer: 'route-lab', signals: 'route-lab', forecasts: 'route-lab',
+  errors: 'route-lab',
+};
+
 
 export function getPages(): Page[] {
   return SLUGS.map((slug) => parse(slug + '.md')).sort((a, b) => a.order - b.order);
@@ -186,20 +200,31 @@ export function getHome(): Page {
   return parse('index.md');
 }
 
-export const GROUPS = ['Start here', 'Essays', 'The idea and the evidence', 'Using the planner', 'Help'];
+export const GROUPS = ['Start here', 'How it is built', 'Data', 'Serving', 'Evidence', 'Why', 'Reference'];
 
 // The text-light rule: words of consecutive prose (paragraphs and lists) between two visual blocks. Tests keep every
 // run at or under PROSE_LIMIT words, so the text explains the figures instead of replacing them.
 export const PROSE_LIMIT = 120;
-const VISUAL = /^<(figure|div class="(metrics-wrap|compare-wrap|steps-wrap|callout|aside|diagram)|table|svg|pre|details)/;
+const VISUAL = /^<(figure|div class="(metrics-wrap|compare-wrap|steps-wrap|callout|aside|diagram|declog)|table|svg|pre|details)/;
 export function proseRuns(html: string): number[] {
   const runs: number[] = [];
   let cur = 0;
-  // top-level blocks are joined by newlines in render(); a nested render stays on one line
-  for (const blockHtml of html.split('\n')) {
-    const b = blockHtml.trim();
+  // a code block keeps its newlines; fold it onto one line so its contents are not counted as prose
+  const lines = html.replace(/<pre[\s\S]*?<\/pre>/g, (m) => m.replace(/\n/g, ' ')).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const b = lines[i].trim();
     if (!b) continue;
-    if (VISUAL.test(b) || /^<h[23]\b/.test(b)) { if (cur) runs.push(cur); cur = 0; continue; }
+    const m = b.match(VISUAL);
+    if (m || /^<h[23]\b/.test(b)) {
+      if (cur) runs.push(cur);
+      cur = 0;
+      // a visual block whose rendered body spans several lines (a callout with paragraphs): skip to its end
+      const tag = m ? (b.match(/^<([a-z]+)/) as RegExpMatchArray)[1] : '';
+      const count = (s: string) => (s.match(new RegExp(`<${tag}\\b`, 'g')) || []).length - (s.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+      let depth = tag ? count(b) : 0;
+      while (depth > 0 && i + 1 < lines.length) depth += count(lines[++i]);
+      continue;
+    }
     const text = b.replace(/<math\b[\s\S]*?<\/math>/g, ' x ').replace(/<[^>]+>/g, ' ');
     cur += (text.match(/[A-Za-z0-9][\w'’.,%-]*/g) || []).length;
   }

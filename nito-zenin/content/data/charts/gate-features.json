@@ -5,7 +5,7 @@
  "status": "measured",
  "source": {
   "label": "report 14 section 4.1",
-  "href": "/docs/model-internals/#selection"
+  "href": "/docs/model-ladder/#chooser"
  },
  "xlabel": "AUROC",
  "ylabel": "average precision",

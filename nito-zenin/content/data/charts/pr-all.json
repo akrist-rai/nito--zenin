@@ -5,7 +5,7 @@
  "status": "measured",
  "source": {
   "label": "report 14, eval harness",
-  "href": "/docs/model-internals/#curves"
+  "href": "/docs/model-ladder/#curves"
  },
  "xlabel": "recall",
  "ylabel": "precision",

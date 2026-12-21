@@ -1,8 +1,8 @@
 ---
 title: Herding and the bottleneck problem
 date: Dec 21, 2026
-group: The idea and the evidence
-order: 11
+group: How it is built
+order: 8
 status: {tag:simulated} {tag:assumed} {tag:not-built}
 decisions: D09, D26, D43, D49
 ---
@@ -13,7 +13,7 @@ decisions: D09, D26, D43, D49
 100 of 100 | trips on the fast road with 8 blind apps (central: 33) | simulated | #toy | - the whole herd
 201.78% | extra network seconds, 8 blind apps against central | simulated | #toy | - toy-specific: do not quote as a size
 0.19% | extra with an ideal shared ledger, 8 apps | simulated | #toy | + interval 0.03 to 0.35
-0.986 to 0.004 | a route classifier's ROC area offline, then after 80% of riders follow it | simulated | /docs/why-not-one-model/ | - advice changes the outcome it predicts
+0.986 to 0.004 | a route classifier's ROC area offline, then after 80% of riders follow it | simulated | /docs/allocator/#classifier | - advice changes the outcome it predicts
 :::
 
 ## The trap {#trap}
@@ -60,7 +60,7 @@ Same optimiser | the repository's own allocator and travel-time curve for every 
 
 ## Why a classifier cannot split {#classifier}
 
-A model that answers "is route A faster?" gives identical answers to identical requests, so everyone who asks gets the same route: a herd. In report 13's toy, a classifier that scored 0.986 on ROC area offline fell to 0.11 at 50% adoption and 0.004 at 80%, because its advice moved the outcome it predicted. The [essay](/docs/why-not-one-model/) walks through it with the real splitting code.
+A model that answers "is route A faster?" gives identical answers to identical requests, so everyone who asks gets the same route: a herd. In report 13's toy, a classifier that scored 0.986 on ROC area offline fell to 0.11 at 50% adoption and 0.004 at 80%, because its advice moved the outcome it predicted. The [essay](/docs/allocator/#classifier) walks through it with the real splitting code.
 
 :::callout claim
 - We do not claim any size for the multi-app penalty. The direction held on two toys; the sizes (+1.44% to +201.78%) depend on the detour rule, the travel-time curve and the demand.

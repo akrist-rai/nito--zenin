@@ -1,26 +1,73 @@
 ---
-title: Route lab
+title: Planner and Route lab
 date: Dec 21, 2026
-group: The idea and the evidence
-order: 10
-status: {tag:simulated}
-decisions: D09, D19, D36
+group: Serving
+order: 12
+status: {tag:measured} {tag:simulated}
+decisions: D09, D19, D36, D37
 ---
 
-::tldr Does coordinating routes beat letting riders choose for themselves? [Open the Route lab]({{lab}}) and compare five ways of choosing routes against two baselines. Against a herd on the fastest route coordination saves 9.09%; against riders who choose with a little randomness it is essentially tied. It is a {tag:simulated} network we invented, with no city data.
+::tldr Two local tools run from the repository. The **planner** finds the fastest, shortest and lowest-fuel route between two covered bus stops in five Indian cities, from real observed bus speeds {tag:measured}. The **Route lab** asks whether coordinating routes beats letting riders choose, on an invented network: 9.09% against a herd on the fastest route, essentially tied with riders who choose with a little randomness {tag:simulated}. [Open the planner]({{planner}}) or [the Route lab]({{lab}}) after starting them.
 
 :::metrics
-9.09% | saved against the fastest-route herd, 40 seeds | simulated | #one-run-is-one-draw | + 40 of 40 runs
-0.18% | saved against softmax riders at an assumed 30 s | simulated | #one-run-is-one-draw | = 35 of 40 runs
-36 | opted-in trips per half-minute window, the default | assumed | #follow-36-trips |
-8.55% | saved against softmax riders at 120 trips: overloaded | simulated | #one-run-is-one-draw | + a stress test
+5 | Indian cities with real observed bus speeds in the planner | measured | #planner |
+900 m | the farthest a map tap snaps to a covered stop | measured | #planner |
+9.09% | Route lab saving against the fastest-route herd, 40 seeds | simulated | #one-run-is-one-draw | + 40 of 40 runs
+0.18% | against softmax riders at an assumed 30 s | simulated | #one-run-is-one-draw | = 35 of 40 runs
 :::
 
-## What the lab is, and is not
+## Starting both {#starting-both-sites}
 
-The Route lab replays one hour of invented traffic on a small network and asks one question: if the people in a group were assigned routes by a coordinator that knows how many others are going where, would everyone's total travel time fall?
+```bash
+python -m pip install -r requirements-india.txt -r requirements-api.txt
+npm --prefix nito-zenin ci
+npm --prefix nito-zenin/web ci
+npm --prefix nito-zenin run build:all
+npm --prefix nito-zenin run preview
+```
 
-Everything in it is {tag:simulated}. The network has five routes and one shared junction. The capacities, the demand and the traffic generator are ours. No real rider, no real signal and no ride-hailing app is involved. The lab needs the local planner server to run, so if you are reading this on the published site, [follow the start-up steps](/docs/trip-planner/#starting-both-sites) first, or just read on: this page reproduces the main results.
+The planner opens on port 8787 and this guide on 8788. To include signals and bumps, prepare the optional map layer before collecting: `python -m scripts.india_overpass bengaluru`, then `python -m india.pipeline --city bengaluru`. The server is for localhost only; do not expose it to the internet.
+
+## The planner {#planner}
+
+:::steps One trip, start to finish
+Pick a city | Or select **Collect latest hour** if the archive is empty. | measured
+Pick two stops | Type a name or tap the map; a tap snaps to the nearest covered stop within 900 m. | measured
+Read three routes | Fastest, shortest and lowest fuel, searched on the same links. | measured
+Change the period | Observed hour, next hour or typical hour; try every hour of the day. | measured
+Export | Save the route as a file; see [export and privacy](/docs/privacy/). | measured
+:::
+
+::figure stop-snap | A tap on the map snaps to the nearest covered stop within 900 metres; a stop with no readings cannot be planned through. | How a map tap becomes a stop.
+
+::figure three-goals | The same pair of stops with three routes: fastest by time, shortest by distance, cheapest by fuel. They often differ. | Three goals, one graph. How the answer is computed is on the [request lifecycle](/docs/request-lifecycle/).
+
+:::matrix What the map and panels mean
+| You see | It means | Status |
+|---|---|---|
+| Link colour | speed lost against that link's own reference, not one city-wide number | measured |
+| Unusually slow | down by at least 25% **and** at least 3 km/h against typical | measured |
+| Next hour | the typical-hour profile or the last observation; learned models are locked until 72 pairs | measured |
+| Signal and bump dots | OpenStreetMap points near a link: hints, not a count of stops | unproven |
+| Group stress test | 36 extra trips with a budget of 24 per link, split by the allocator | simulated |
+:::
+
+::figure no-road | Two stops with no measured link between them: the planner refuses instead of drawing a straight line. | A disconnected pair is refused, never invented.
+
+:::matrix Troubleshooting, most likely cause first
+| Symptom | Likely cause | Try |
+|---|---|---|
+| The planner link on this site does not open | it runs on your computer, not on this site | start both, above |
+| A stop is missing | the city has no collected observations | collect a snapshot, then refresh |
+| No route found (422) | the pair is disconnected in that period | try the other direction or a nearby stop |
+| "New observations available" (409) | a newer snapshot arrived while planning | reload the map |
+| Reading looks old | the provider has not published a new hour | wait, or collect again |
+| Pune shows nothing | its feed was not fresh enough | not collected |
+:::
+
+## The Route lab {#lab}
+
+The Route lab replays one hour of invented traffic on a small network: five routes and one shared junction, capacities and demand chosen by us. No real rider, signal or app is involved. {tag:simulated}
 
 ## The two baselines
 
@@ -95,7 +142,12 @@ A single seed can mislead in either direction. Over 40 runs (seeds 100 to 139, d
 | 120 | 0.06% (24 of 40) | 1.04% | 2.34% |
 | 300 (riders barely react to travel time) | 0.16% (32 of 40) | 1.13% | 2.49% |
 
-How to read it: **the saving is large only if riders are very sensitive to travel-time differences** (5 s and 10 s, where nearly everyone takes the fastest route and herds). From 30 s to 300 s in the delay scenario coordination and softmax riders are **essentially tied**: the saving sits between -0.05% and +0.18%, and at 60 s it is slightly negative. In the other two scenarios the saving is positive at every temperature tried. The table has six points; it does not support a trend between them, and the 0.18% sits in the flat region, not at a typical value. A specific saving over softmax riders in the delay scenario should not be claimed until the temperature is measured on real riders.
+:::steps How to read it
+The saving is large only if riders are very sensitive | At 5 s and 10 s nearly everyone takes the fastest route and herds; coordination wins clearly. | simulated
+Then essentially tied | From 30 s to 300 s in the delay scenario the saving sits between -0.05% and +0.18%, slightly negative at 60 s. | simulated
+Other scenarios stay positive | Usual traffic and the clear-road scare are positive at every temperature tried. | simulated
+Six points only | The table does not support a trend between them; 0.18% sits in the flat region, not at a typical value. | assumed
+:::
 
 ::chart demand-load | Demand changes the picture more than the policy does.
 
@@ -107,7 +159,9 @@ You can reproduce these with `python -m controllers.replay --start-seed 100 --se
 
 Choose **Riders avoid a clear road**, keep the seed and demand fixed and select **Run replay**. Between minutes 6 and 12, riders stop choosing B for no reason: B has no extra 90 second delay. The monitor watches the share of independent choices in each window. If that share drops sharply it raises a warning, and the coordinator temporarily adds 20 seconds to B's estimated cost while real delay reports, assumed to arrive four windows late, catch up.
 
+:::callout note | The lab still runs the old detector
 People can change their minds even on a clear road, so a warning sometimes costs a little rather than helping. The monitor in the lab is the older threshold rule. A sequential (CUSUM) detector beat it in a separate simulation (fewer misses, a shorter delay, no more false alarms at 20 choices per window), but it is not in this lab and has not been tested on real riders. Numbers and caveats are on the [detector page](/docs/detector/).
+:::
 
 ## Test the limits
 

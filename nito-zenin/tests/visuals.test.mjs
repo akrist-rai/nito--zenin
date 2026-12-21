@@ -126,19 +126,22 @@ test('The pinned-numbers registry: every needle is in its source, every value is
   if (skipped) t.diagnostic(`${skipped} untracked registry entries skipped (set NUMBERS_SOURCE_ROOT to the main checkout to check them)`);
 });
 
-test('New pages exist, lead with a tl;dr and a metric row, and are linked from home and the header', () => {
+test('Every page leads with a tl;dr and metric cards or a figure in its first screen, and is reachable from home', () => {
   const home = getHome();
   const shell = read('src/components/Shell.tsx');
-  for (const slug of ['big-picture', 'scoreboard', 'model-ladder', 'herding', 'roadmap']) {
-    const page = getPage(slug);
-    assert.ok(page.tldr.length > 120, slug);
-    assert.ok(page.html.indexOf('class="metrics"') >= 0 && page.html.indexOf('class="metrics"') < 400, slug + ' starts with metric cards');
-    assert.ok(home.html.includes(`/docs/${slug}/`), 'home links ' + slug);
-    assert.match(page.html, /Decisions behind this page/, slug);
-    assert.match(page.html, /callout-claim/, slug + ' says what it does not claim');
+  for (const page of getPages()) {
+    assert.ok(page.tldr.length > 60, page.slug);
+    if (page.slug === 'decision-log' || page.slug === 'glossary') continue;
+    const first = page.html.search(/class="(metrics|walk|diagram|chart|matrix)/);
+    assert.ok(first >= 0 && first < 1500, page.slug + ' has no visual in its first screen');
+    assert.ok(home.html.includes(`/docs/${page.slug}/`), 'home links ' + page.slug);
   }
-  for (const slug of ['big-picture', 'scoreboard']) assert.match(shell, new RegExp(`/docs/${slug}`));
-  assert.doesNotMatch(shell, /akrist|github\.com/i, 'the footer names no account');
+  for (const slug of ['big-picture', 'scoreboard', 'program-map', 'how-we-collect-city-data', 'api-reference', 'why-we-built-it', 'route-lab', 'evidence']) assert.match(shell, new RegExp(`/docs/${slug}`));
+  for (const slug of ['big-picture', 'scoreboard', 'program-map', 'request-lifecycle', 'allocator', 'detector', 'model-ladder', 'herding', 'how-we-collect-city-data', 'data-schema', 'api-reference', 'inference-cost', 'reproduce', 'why-we-built-it', 'math']) {
+    assert.match(getPage(slug).html, /class="metrics"/, slug + ' has metric cards');
+    assert.match(getPage(slug).html, /callout-claim/, slug + ' says what it does not claim');
+  }
+  assert.doesNotMatch(shell, /akrist|github\.com/i, 'the header names no account');
 });
 
 test('Every guide page leads with a tl;dr; every page but the generated log also has a visual block', () => {
@@ -174,8 +177,8 @@ test('Big picture, herding and the model ladder state the honesty limits the bri
   assert.match(read('src/diagrams/big-picture.svg'), /none connected/);
 });
 
-test('Data status shows the committed snapshot as charts and states the collector gap and the silent schedule', () => {
-  const page = getPage('data-status');
+test('The collection page shows the committed snapshot as charts and states the collector gap and the silent schedule', () => {
+  const page = getPage('how-we-collect-city-data');
   const data = JSON.parse(read('content/data/data-status.json'));
   for (const c of data.cities) {
     assert.match(page.html, new RegExp(`${c.city.charAt(0).toUpperCase() + c.city.slice(1)}: ${c.usable_pairs}<`), c.city + ' bar');
@@ -183,12 +186,13 @@ test('Data status shows the committed snapshot as charts and states the collecto
   }
   assert.match(page.html, /72 needed/);
   assert.match(page.body, /DNS outage/);
-  assert.match(page.body, /shows none, about five hours after/);
-  assert.deepEqual(data.cities.map((c) => c.usable_pairs), [16, 19, 19, 19, 20]); // bengaluru, chennai, delhi, hyderabad, mumbai
+  assert.match(page.body, /schedule had not fired by 14:40 IST/);
+  assert.match(page.body, /::chart collection-timeline \|/);
+  assert.deepEqual(data.cities.map((c) => c.usable_pairs), [20, 23, 23, 23, 24]); // bengaluru, chennai, delhi, hyderabad, mumbai
 });
 
 test('VISUALS.md documents every directive and chart type', () => {
   const doc = read('VISUALS.md');
-  for (const d of [':::metrics', '::chart', ':::compare', ':::steps', ':::matrix', 'numbers.json', ...CHART_TYPES]) assert.ok(doc.includes(d), 'VISUALS.md lacks ' + d);
+  for (const d of [':::metrics', '::chart', ':::compare', ':::steps', ':::matrix', ':::math', ':::walkthrough', 'decision-kinds.json', 'numbers.json', ...CHART_TYPES]) assert.ok(doc.includes(d), 'VISUALS.md lacks ' + d);
   assert.match(read('AGENTS.md'), /VISUALS\.md/);
 });

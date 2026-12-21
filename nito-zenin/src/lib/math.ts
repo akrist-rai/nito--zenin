@@ -5,12 +5,12 @@
 //   x_{..}  x^{..}  x_a^b       sub/superscripts on the previous atom
 //   \frac{a}{b}  \sqrt{x}  \text{words}  \mathrm{name}  \hat{x}  \bar{x}  \tilde{x}
 //   \sum \prod (limits under/over in display mode)  \max \min \ln \log \exp \arg \Pr (upright operator names)
-//   greek letters (\alpha .. \omega, \Delta, \Sigma, ...), \cdot \times \le \ge \ne \approx \in \to \leftarrow \infty
+//   greek letters (\alpha .. \omega, \Delta, \Sigma, ...) and \ell, \cdot \times \le \ge \ne \approx \in \to \leftarrow \infty
 //   \mid \lbrace \rbrace \{ \} \, \; \quad \left( \right) (treated as plain fences)
 
 const GREEK: Record<string, string> = {
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', theta: 'θ', lambda: 'λ', mu: 'μ', nu: 'ν',
-  pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', kappa: 'κ', xi: 'ξ', zeta: 'ζ',
+  pi: 'π', ell: 'ℓ', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', kappa: 'κ', xi: 'ξ', zeta: 'ζ',
   Delta: 'Δ', Sigma: 'Σ', Theta: 'Θ', Lambda: 'Λ', Phi: 'Φ', Omega: 'Ω', Gamma: 'Γ', Pi: 'Π',
 };
 const OPS: Record<string, string> = {

@@ -108,15 +108,17 @@ const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 
 // The decision table: one row per entry, a stable anchor (#D36), a one-line summary, the reasoning folded
 // away, a "Cost if wrong" column, and CSS-only radio filters by theme (no script, works from the keyboard).
-export function decisionListHtml(source: string, o: RenderOptions, table: Record<string, string[]> = {}): string {
+export type DecisionKind = 'design' | 'process';
+export function decisionListHtml(source: string, o: RenderOptions, table: Record<string, string[]> = {}, kinds?: Record<string, DecisionKind>): string {
   const {entries} = parseDecisions(source, table);
+  if (kinds) for (const e of entries) if (kinds[e.id] !== 'design' && kinds[e.id] !== 'process') throw new Error(`${e.id} has no kind (design or process) in content/data/decision-kinds.json`);
   const ids = new Set(entries.map((e) => e.id));
   const counts = new Map<Theme, number>();
   for (const e of entries) for (const t of e.themes) counts.set(t, (counts.get(t) ?? 0) + 1);
   const shown = THEMES.filter((t) => counts.get(t));
   const radio = (id: string, label: string, checked = false) =>
     `<span class="dec-opt"><input type="radio" name="dec-theme" id="dec-${id}"${checked ? ' checked' : ''}><label for="dec-${id}">${label}</label></span>`;
-  const rows = entries.map((e) => {
+  const row = (e: Decision) => {
     const f = entryFields(e.body);
     const text = (label: string) => f.find((x) => x.label === label)?.text;
     const md = (t: string) => inline(linkRefs(redact(t), ids), o);
@@ -129,10 +131,17 @@ export function decisionListHtml(source: string, o: RenderOptions, table: Record
       + `<td data-label="Decision"><strong class="dec-title">${md(e.title)}</strong><br><span class="dec-sum">${md(summaryLine(e.body))}</span><div class="dec-chips">${chips}</div>`
       + `<details><summary>Full entry: decision, why, what else was considered</summary>${full}${fold}</details></td>`
       + `<td data-label="Cost if wrong">${text('Cost if wrong') ? md(text('Cost if wrong') as string) : 'Not stated.'}</td></tr>`;
-  });
+  };
+  const head = '<thead><tr><th scope="col">ID and date (IST)</th><th scope="col">Decision</th><th scope="col">Cost if wrong</th></tr></thead>';
+  const design = kinds ? entries.filter((e) => kinds[e.id] === 'design') : entries;
+  const process = kinds ? entries.filter((e) => kinds[e.id] === 'process') : [];
+  // Process entries (how the work was run) stay in the journal but are folded away by default.
+  const folded = process.length
+    ? `<details class="dec-process"><summary>${process.length} process entries (how the work was run), folded</summary><table class="dec-table">${head}<tbody>${process.map(row).join('')}</tbody></table></details>`
+    : '';
   return `<div class="declog"><fieldset class="dec-filter"><legend>Filter by theme</legend>${radio('all', `All (${entries.length})`, true)}`
     + shown.map((t) => radio(t, `${THEME_LABELS[t]} (${counts.get(t)})`)).join('')
-    + `</fieldset><table class="dec-table"><thead><tr><th scope="col">ID and date (IST)</th><th scope="col">Decision</th><th scope="col">Cost if wrong</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    + `</fieldset><table class="dec-table">${head}<tbody>${design.map(row).join('')}</tbody></table>${folded}</div>`;
 }
 
 export function decisionLogMarkdown(source: string): string {
@@ -140,7 +149,7 @@ export function decisionLogMarkdown(source: string): string {
   if (!entries.length) throw new Error('decision.md has no entries in the form "## Dnn · date · title"');
   const last = entries[entries.length - 1];
   return [
-    intro, '',
+    ':::callout note | About this journal', intro, ':::', '',
     `${entries.length} entries so far, latest **${last.id}** (${last.when}). New entries are added at the bottom. Each row has a stable link (for example \`#${last.id}\`), a one-line summary, the cost if the decision was wrong, and a folded full entry. Use the theme filter to read one thread at a time.`, '',
     '## All decisions {#index}', '',
     '::decisionlog', '',

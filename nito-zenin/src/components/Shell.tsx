@@ -10,12 +10,12 @@ export function Shell({children}: {children: React.ReactNode}) {
         <nav aria-label="Primary">
           <Link href="/docs/big-picture">big picture</Link>{' '}
           <Link href="/docs/scoreboard">scoreboard</Link>{' '}
-          <Link href="/docs/findings">findings</Link>{' '}
+          <Link href="/docs/program-map">program</Link>{' '}
+          <Link href="/docs/how-we-collect-city-data">data</Link>{' '}
+          <Link href="/docs/api-reference">api</Link>{' '}
           <Link href="/docs/evidence">evidence</Link>{' '}
-          <Link href="/docs/essays">essays</Link>{' '}
-          <Link href="/docs/route-lab">route lab</Link>{' '}
-          <Link href="/docs/decision-log">decisions</Link>{' '}
-          <Link href="/docs/trip-planner">planner</Link>
+          <Link href="/docs/why-we-built-it">why</Link>{' '}
+          <Link href="/docs/route-lab">route lab</Link>
         </nav>
       </header>
       <main id="main">{children}</main>

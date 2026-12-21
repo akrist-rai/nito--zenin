@@ -306,7 +306,7 @@ def sim():
     dump(CHARTS / "cusum-trace.json", {
         "type": "xy", "title": "One simulated drop: the CUSUM score climbs to the threshold",
         "desc": f"Simulated route share of 20 riders per window, 40 windows at 0.40 then 0.24 (seed 1000; windows 1 to 50 shown, the score keeps climbing after the alarm). The binomial CUSUM score stays near zero until the change at window 40, then climbs and crosses the 8-nat threshold at window {first}, a delay of {first - 40} windows.",
-        "status": "simulated", "source": {"label": "experiments/detector_compare.py trial seed 1000", "href": "/docs/algorithms/#cusum"},
+        "status": "simulated", "source": {"label": "experiments/detector_compare.py trial seed 1000", "href": "/docs/detector/#trace"},
         "xlabel": "window (30 s each)", "ylabel": "CUSUM score S_t (nats)", "xmin": 0, "xmax": 50, "ymin": 0, "ymax": 20,
         "series": [{"name": "score S_t", "tone": "accent", "points": [[x["t"], x["score"]] for x in rows if x["t"] <= 50]}],
         "hlines": [{"y": 8, "label": "threshold h = 8"}],
@@ -350,7 +350,7 @@ def sim():
     dump(CHARTS / "allocator-trace.json", {
         "type": "xy", "title": "The greedy allocator on the two-route toy, trip by trip",
         "desc": f"Marginal network cost in seconds of adding one more trip to each route, for each of the 100 trips in the toy batch (fast: 600 s, capacity 30; slow: 780 s, capacity 70). Each trip goes to the cheaper route, so the two curves meet and braid. Final split {real['counts']['fast']} fast, {real['counts']['slow']} slow.",
-        "status": "simulated", "source": {"label": "controllers/coordination.py allocate", "href": "/docs/algorithms/#allocator"},
+        "status": "simulated", "source": {"label": "controllers/coordination.py allocate", "href": "/docs/allocator/#trace"},
         "xlabel": "trip number in the batch", "ylabel": "marginal cost (s)", "xmin": 0, "xmax": 100,
         "series": [
             {"name": "fast route", "tone": "accent", "points": [[s["step"], s["fast_marginal"]] for s in steps]},
@@ -463,7 +463,7 @@ def eval_curves(eval_dir, cache):
         dump(CHARTS / f"roc-{subset}.json", {
             "type": "xy", "title": f"ROC at +30 min, {sub}",
             "desc": f"True-positive rate against false-positive rate for the event speed below 35 mph in 30 minutes, METR-LA validation block, {len(lab):,} sensor-targets, event rate {rate:.1%}. The false-positive axis is logarithmic so the low-alarm region, where an operator would work, is visible. ST-Mamba carries a 95% day-block bootstrap band.",
-            "status": "measured", "source": {"label": "report 14, eval harness", "href": "/docs/model-internals/#curves"},
+            "status": "measured", "source": {"label": "report 14, eval harness", "href": "/docs/model-ladder/#curves"},
             "xlabel": "false-positive rate (log)", "ylabel": "true-positive rate", "xlog": True, "xmin": 0.002, "xmax": 1, "ymin": 0, "ymax": 1,
             "diagonal": True, "series": roc_series, "digits": 3,
             "provenance": prov("eval", inputs, f"AUC values re-derived and checked against metrla_eval.json: {check}"),
@@ -471,7 +471,7 @@ def eval_curves(eval_dir, cache):
         dump(CHARTS / f"pr-{subset}.json", {
             "type": "xy", "title": f"Precision-recall at +30 min, {sub}",
             "desc": f"Precision against recall for the event speed below 35 mph in 30 minutes, METR-LA validation block. The dashed line is the event rate {rate:.1%}, the precision of guessing. Series names carry average precision.",
-            "status": "measured", "source": {"label": "report 14, eval harness", "href": "/docs/model-internals/#curves"},
+            "status": "measured", "source": {"label": "report 14, eval harness", "href": "/docs/model-ladder/#curves"},
             "xlabel": "recall", "ylabel": "precision", "xmin": 0, "xmax": 1, "ymin": 0, "ymax": 1,
             "hlines": [{"y": r(rate, 3), "label": f"event rate {rate:.1%}"}], "series": pr_series, "digits": 3,
             "provenance": prov("eval", inputs),
@@ -489,7 +489,7 @@ def eval_curves(eval_dir, cache):
     dump(CHARTS / "reliability.json", {
         "type": "xy", "title": "Reliability at +60 min: predicted against observed frequency",
         "desc": "Mean predicted probability of speed below 35 mph against the observed frequency, 15 equal-mass bins, METR-LA validation block, both axes logarithmic (a bin with no observed event cannot be drawn on a log axis and is left out; the table keeps the rest). Points on the diagonal are calibrated. In its lowest bins ST-Mamba's Laplace tail predicts about one in a million while the event happens about one time in a thousand, far above the diagonal; the binary risk head stays on it.",
-        "status": "measured", "source": {"label": "report 14 section 3.3", "href": "/docs/model-internals/#curves"},
+        "status": "measured", "source": {"label": "report 14 section 3.3", "href": "/docs/model-ladder/#curves"},
         "xlabel": "mean predicted probability (log)", "ylabel": "observed frequency (log)", "xlog": True, "ylog": True,
         "xmin": 0.000001, "xmax": 1, "ymin": 0.0001, "ymax": 1, "diagonal": True, "dots": True, "series": rel, "digits": 6,
         "provenance": prov("eval", inputs),
@@ -507,7 +507,7 @@ def eval_curves(eval_dir, cache):
     dump(CHARTS / "mae-horizon-band.json", {
         "type": "xy", "title": "Forecast error against horizon, 5 to 60 minutes",
         "desc": "Mean absolute error in mph on observed METR-LA validation targets at each of the 12 horizons, for persistence, ridge, the directed MLP and ST-Mamba. Shaded bands are 95% day-block bootstrap intervals for persistence and ST-Mamba; they overlap because day-to-day variation is shared, so paired differences are the tighter test.",
-        "status": "measured", "source": {"label": "report 14 section 3.1", "href": "/docs/model-internals/#curves"},
+        "status": "measured", "source": {"label": "report 14 section 3.1", "href": "/docs/model-ladder/#curves"},
         "xlabel": "horizon (minutes)", "ylabel": "MAE (mph)", "xmin": 5, "xmax": 60, "series": ser, "digits": 2,
         "provenance": prov("eval", ["research/2026-12-20/eval/results/metrla_eval.json"]),
     })
@@ -521,7 +521,7 @@ def eval_curves(eval_dir, cache):
     dump(CHARTS / "auc-dumbbell.json", {
         "type": "dumbbell", "title": "AUROC at +30 min: all targets against onset only",
         "desc": "For each model, AUROC on all observed targets (open circle) and on onset targets only (filled dot), where the sensor is at 50 mph or more now. Every model loses ground on onset; persistence loses the most, the risk head the least.",
-        "status": "measured", "source": {"label": "report 14 section 3.2", "href": "/docs/model-internals/#curves"},
+        "status": "measured", "source": {"label": "report 14 section 3.2", "href": "/docs/model-ladder/#curves"},
         "aLabel": "all targets", "bLabel": "onset only", "min": 0.65, "max": 1, "rows": rows, "digits": 3,
         "provenance": prov("eval", ["research/2026-12-20/eval/results/metrla_eval.json"]),
     })
@@ -532,7 +532,7 @@ def eval_curves(eval_dir, cache):
     dump(CHARTS / "gate-features.json", {
         "type": "scatter", "title": "Which window features predict that ST-Mamba will help?",
         "desc": "Each point is one candidate gate signal for the label ST-Mamba beats the MLP by more than 0.10 mph on a window: AUROC against average precision, 3,257 METR-LA validation windows, cross-fitted by day blocks. The XGBoost model on time of day alone matches the model on all 13 features: the gate is essentially a clock.",
-        "status": "measured", "source": {"label": "report 14 section 4.1", "href": "/docs/model-internals/#selection"},
+        "status": "measured", "source": {"label": "report 14 section 4.1", "href": "/docs/model-ladder/#chooser"},
         "xlabel": "AUROC", "ylabel": "average precision", "xmin": 0.55, "xmax": 0.9, "ymin": 0.4, "ymax": 0.8,
         "points": [{"x": r(v["auc"][0]), "y": r(v["ap"][0], 2), "label": lab[k],
                     "tone": "accent" if k == "xgb_time_of_day" else ("second" if k.startswith("xgb") else None)} for k, v in g.items()],

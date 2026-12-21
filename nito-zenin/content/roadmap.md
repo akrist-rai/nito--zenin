@@ -1,7 +1,7 @@
 ---
 title: Roadmap: built, next, not claimed
 date: Dec 21, 2026
-group: The idea and the evidence
+group: Why
 order: 17
 status: {tag:not-built}
 decisions: D26, D28, D38, D45, D49, D50
@@ -10,8 +10,8 @@ decisions: D26, D28, D38, D45, D49, D50
 ::tldr What exists today is a simulated allocator, a simulated detector, forecasting models measured on Los Angeles data, a collector of real Indian bus speeds and a trip planner. What comes next is fixing the evaluation, filling the night hours of data, and testing the claims that are still unproven. Nothing is connected to a ride or map app, and that is not on the near-term list. Status of each item is in words beside it.
 
 :::metrics
-2 | of the design's moving parts exist in code: the allocator and the detector | simulated | /docs/architecture/ | = neither in a real deployment
-3 | cloud collector runs so far, all started by hand | measured | /docs/data-status/#collector | - no scheduled run yet
+2 | of the design's moving parts exist in code: the allocator and the detector | simulated | /docs/program-map/ | = neither in a real deployment
+3 | cloud collector runs so far, all started by hand | measured | /docs/how-we-collect-city-data/#collectors | - no scheduled run yet
 0 | real riders, pilots or app integrations | not-built | #not-claimed |
 :::
 

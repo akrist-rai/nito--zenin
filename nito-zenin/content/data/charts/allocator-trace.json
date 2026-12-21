@@ -5,7 +5,7 @@
  "status": "simulated",
  "source": {
   "label": "controllers/coordination.py allocate",
-  "href": "/docs/algorithms/#allocator"
+  "href": "/docs/allocator/#trace"
  },
  "xlabel": "trip number in the batch",
  "ylabel": "marginal cost (s)",

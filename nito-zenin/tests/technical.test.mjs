@@ -8,7 +8,8 @@ import {fileURLToPath} from 'node:url';
 import {render} from '../src/lib/markdown.ts';
 import {chartHtml, validateChart} from '../src/lib/charts.ts';
 import {texToMathML, balancedXml} from '../src/lib/math.ts';
-import {generatedEntries, loadChart, proseRuns, PROSE_LIMIT} from '../src/lib/content.ts';
+import {generatedEntries, loadChart, proseRuns, PROSE_LIMIT, getHome, getPage, getPages, SLUGS, MOVED} from '../src/lib/content.ts';
+import {parseDecisions, decisionListHtml} from '../src/lib/generated.ts';
 
 const here = resolve(fileURLToPath(import.meta.url), '../..');
 const repo = resolve(here, '..');
@@ -123,4 +124,68 @@ test('proseRuns counts consecutive prose between visuals', () => {
   const html = ['<p>one two three</p>', '<ul><li>four five</li></ul>', '<figure class="chart"></figure>', '<p>six</p>'].join('\n');
   assert.deepEqual(proseRuns(html), [5, 1]);
   assert.ok(PROSE_LIMIT <= 120);
+});
+
+test('Every page keeps prose between visuals at or under the limit', () => {
+  for (const page of [getHome(), ...getPages()]) {
+    const runs = proseRuns(page.html);
+    assert.ok(Math.max(0, ...runs) <= PROSE_LIMIT, `${page.slug}: ${Math.max(...runs)} words of prose between two visuals`);
+  }
+});
+
+test('Pages with formulas render well-formed MathML with the TeX kept as alt text, and no page loads anything external', () => {
+  for (const slug of ['allocator', 'detector', 'model-ladder', 'how-we-collect-city-data', 'math']) {
+    const html = getPage(slug).html;
+    const maths = html.match(/<math\b[\s\S]*?<\/math>/g) || [];
+    assert.ok(maths.length >= 1, slug + ' has formulas');
+    for (const m of maths) {
+      assert.ok(balancedXml(m), slug + ': unbalanced MathML');
+      assert.match(m, /alttext="[^"]+"/, slug);
+    }
+  }
+  assert.ok((getPage('math').html.match(/<math\b/g) || []).length >= 12, 'the math page carries every formula');
+  for (const page of [getHome(), ...getPages()]) {
+    assert.doesNotMatch(page.html, /<script|<link |@import|src="https?:|url\(http/i, page.slug);
+  }
+});
+
+test('Every JSON example on the API reference is part of the response recorded from the server', () => {
+  const ex = JSON.parse(readFileSync(resolve(here, 'content/data/technical/api-examples.json'), 'utf8'));
+  const subset = (a, b) => {
+    if (Array.isArray(a)) return Array.isArray(b) && a.every((x, i) => subset(x, b[i]));
+    if (a && typeof a === 'object') return b && typeof b === 'object' && Object.entries(a).every(([k, v]) => subset(v, b[k]));
+    return a === b;
+  };
+  const blocks = [...getPage('api-reference').body.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
+  assert.ok(blocks.length >= 7);
+  const recorded = Object.values(ex).filter((e) => e && e.method).flatMap((e) => [e.response, e.request, {status: e.status, detail: e.response?.detail}]);
+  for (const b of blocks) assert.ok(recorded.some((r) => subset(b, r)), 'not recorded: ' + JSON.stringify(b).slice(0, 80));
+  const endpoints = getPage('api-reference').body.match(/^\| `(GET|POST) [^`]+` \|/gm) || [];
+  assert.equal(endpoints.length, 7);
+  const server = readFileSync(resolve(here, 'web/server.py'), 'utf8') + readFileSync(resolve(here, 'web/coordination.py'), 'utf8');
+  assert.equal((server.match(/@(city_api|router)\.(get|post)\(/g) || []).length, 7, 'the table lists every endpoint');
+});
+
+test('Every decision has a kind, process entries are folded in the journal, and the rationale page links real entries', () => {
+  const source = readFileSync(resolve(here, 'content/generated/decision.md'), 'utf8');
+  const kinds = JSON.parse(readFileSync(resolve(here, 'content/data/decision-kinds.json'), 'utf8')).kinds;
+  const {entries} = parseDecisions(source);
+  for (const e of entries) assert.ok(['design', 'process'].includes(kinds[e.id]), e.id + ' has no kind');
+  const html = decisionListHtml(source, {href: (u) => u}, {}, kinds);
+  const folded = html.slice(html.indexOf('<details class="dec-process">'));
+  for (const e of entries.filter((x) => kinds[x.id] === 'process')) assert.ok(folded.includes(`id="${e.id}"`), e.id + ' is folded');
+  assert.throws(() => decisionListHtml(source, {href: (u) => u}, {}, {}), /has no kind/);
+  const why = getPage('why-we-built-it');
+  const cards = why.body.match(/^## \d+\. /gm) || [];
+  assert.ok(cards.length >= 12 && cards.length <= 18, 'curate 12 to 18 decisions');
+  for (const [, id] of why.body.matchAll(/decision-log\/#(D\d+)/g)) assert.equal(kinds[id], 'design', id + ' on the rationale page is a design decision');
+  assert.doesNotMatch(why.body, /owner (asked|told|wanted)|approv|permission/i, 'rationale is engineering, not process');
+});
+
+test('Old addresses are built as moved pages and every page has a unique order in its group', () => {
+  assert.ok(Object.keys(MOVED).length >= 14);
+  const pages = getPages();
+  assert.deepEqual(pages.map((p) => p.slug), SLUGS);
+  const groups = [...new Set(pages.map((p) => p.group))];
+  assert.deepEqual(groups, ['Start here', 'How it is built', 'Data', 'Serving', 'Evidence', 'Why', 'Reference']);
 });
