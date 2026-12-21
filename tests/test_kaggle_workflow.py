@@ -18,12 +18,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_archive_provenance_detects_changes(tmp_path):
-    (tmp_path / 'train.py').write_text('version = 1\n')
+    legacy = tmp_path / 'experiments/legacy'
+    legacy.mkdir(parents=True)
+    (legacy / 'train.py').write_text('version = 1\n')
     original = source_metadata(tmp_path)
     assert original['source_revision'] is None
     (tmp_path / 'source-manifest.json').write_text(json.dumps(original))
     assert source_metadata(tmp_path)['source_sha256'] == original['source_sha256']
-    (tmp_path / 'train.py').write_text('version = 2\n')
+    (legacy / 'train.py').write_text('version = 2\n')
     with pytest.raises(ValueError, match='differs'):
         source_metadata(tmp_path)
 
@@ -40,7 +42,7 @@ def test_uploaded_archive_budget_and_resume(tmp_path):
     rng = np.random.default_rng(1)
     np.savez(data, data=rng.uniform(20, 60, (300, 4, 1)).astype('float32'),
              adj=np.eye(4, dtype='float32'), steps_per_day=288, start_dow=0, data_kind='synthetic')
-    base = [sys.executable, 'train.py', '--data', str(data), '--runs-dir', str(tmp_path / 'runs'),
+    base = [sys.executable, '-m', 'experiments.legacy.train', '--data', str(data), '--runs-dir', str(tmp_path / 'runs'),
             '--name', 'pilot', '--model', 'linear', '--batch', '4', '--threads', '1',
             '--max-train-batches', '2', '--device', 'cpu']
     result = subprocess.run(base + ['--epochs', '3', '--max-seconds', '0.0001'],

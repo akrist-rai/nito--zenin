@@ -1,4 +1,4 @@
-"""Create the synthetic METR-LA-like world:  python generate_data.py --nodes 100 --days 60"""
+"""Create the synthetic METR-LA-like world:  python -m experiments.legacy.generate_data --nodes 100 --days 60"""
 import argparse
 import os
 

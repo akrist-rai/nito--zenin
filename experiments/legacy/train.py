@@ -1,9 +1,9 @@
 """
 Train a forecaster.
 
-    python generate_data.py                       # or: python -m dataset.metr_la ...
-    python train.py --model stmamba --epochs 15
-    python train.py --model gru     --name gru
+    python -m experiments.legacy.generate_data                       # or: python -m dataset.metr_la ...
+    python -m experiments.legacy.train --model stmamba --epochs 15
+    python -m experiments.legacy.train --model gru     --name gru
 
 Models: stmamba_risk | directed_risk | directed_mlp | local_mlp | identity_mlp | linear | stmamba | stmamba_emb (v2 adaptive embeddings) | stmamba_static (no adaptive graph) | stmamba_nograph (no GAT) | gru
 Outputs -> runs/<name>/{best.pt, last.pt, config.json, log.csv}

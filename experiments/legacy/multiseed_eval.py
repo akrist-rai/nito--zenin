@@ -1,6 +1,6 @@
 """Aggregate the seed runs: test MAE at 15/30/60 min, mean +- std over seeds, plus a paired difference.
 
-    python multiseed_eval.py            # after: bash run_seeds.sh
+    python -m experiments.legacy.multiseed_eval   # after: bash experiments/legacy/run_seeds.sh
 """
 import argparse
 import glob
@@ -12,7 +12,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from dataset.traffic_dataset import load_world, make_splits
-from train import build_model
+from experiments.legacy.train import build_model
 
 HZ = {"15 min": 2, "30 min": 5, "60 min": 11}
 

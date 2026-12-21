@@ -90,7 +90,7 @@
 </tr>
 </tbody>
 </table>
-<p>Keep <code>SOURCE_DIR=''</code> for automatic discovery of one attached bundle. If several bundles are attached, set it to the exact folder containing <code>train.py</code> and <code>source-manifest.json</code>. Set <code>SOURCE_ZIP</code> only if necessary. Keep <code>TIMEZONE</code> consistent with the dataset metadata; naive timestamps are treated as source wall time.</p>
+<p>Keep <code>SOURCE_DIR=''</code> for automatic discovery of one attached bundle. If several bundles are attached, set it to the exact folder containing <code>experiments/legacy/train.py</code> and <code>source-manifest.json</code>. Set <code>SOURCE_ZIP</code> only if necessary. Keep <code>TIMEZONE</code> consistent with the dataset metadata; naive timestamps are treated as source wall time.</p>
 <p>For a quick synthetic check, set <code>SYNTHETIC=True</code>; real-data files are then unnecessary. CPU checks additionally need <code>REQUIRE_GPU=False</code>.</p>
 <h2 id="6-start-the-version-you-can-leave-running">6. Start the version you can leave running</h2>
 <ol>
@@ -213,7 +213,7 @@
 </tr>
 <tr>
 <td>Model training</td>
-<td><code>train.py</code>, <code>model/</code></td>
+<td><code>experiments/legacy/train.py</code>, <code>model/</code></td>
 <td>Best weights, resumable state, config, epoch logs</td>
 </tr>
 <tr>

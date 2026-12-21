@@ -17,7 +17,7 @@ Read the labels and follow the arrows. Each diagram has a code map and a short l
 | --- | --- | --- |
 | Data preparation | `dataset/metr_la.py`, `dataset/synthetic.py` | Timestamped speeds, sensor order, directed adjacency, metadata |
 | Windowing | `dataset/traffic_dataset.py` | Five features; train-fitted scaler; chronological partitions |
-| Model training | `train.py`, `model/` | Best weights, resumable state, config, epoch logs |
+| Model training | `experiments/legacy/train.py`, `model/` | Best weights, resumable state, config, epoch logs |
 | Evaluation | `experiments/evaluate_run.py`, `experiments/evaluate_references.py` | Per-horizon errors, reference comparisons, nominal intervals |
 | Export | `service/export.py` | ONNX, manifest, checksums, parity report, model card |
 | CPU serving | `service/app.py`, `service/runtime.py`, `service/schemas.py` | One fixed registered network; stateless HTTP forecasts |

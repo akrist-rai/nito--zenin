@@ -7,7 +7,7 @@ import torch
 
 from utils.conformal import conformal_q
 from model.mamba_block import MambaBlock
-from train import build_model
+from experiments.legacy.train import build_model
 
 
 def test_finite_sample_quantile():
@@ -45,7 +45,7 @@ def test_exact_resume(tmp_path):
     rng = np.random.default_rng(1)
     data = tmp_path / 'tiny.npz'
     np.savez(data, data=rng.uniform(20, 60, (300, 4, 1)).astype('float32'), adj=np.eye(4, dtype='float32'), steps_per_day=288, start_dow=0, data_kind='synthetic')
-    base = [sys.executable, 'train.py', '--data', str(data), '--runs-dir', str(tmp_path), '--model', 'identity_mlp', '--d-model', '8', '--layers', '1', '--batch', '4', '--threads', '1', '--max-train-batches', '2', '--device', 'cpu']
+    base = [sys.executable, '-m', 'experiments.legacy.train', '--data', str(data), '--runs-dir', str(tmp_path), '--model', 'identity_mlp', '--d-model', '8', '--layers', '1', '--batch', '4', '--threads', '1', '--max-train-batches', '2', '--device', 'cpu']
     for args in [['--name', 'full', '--epochs', '2'], ['--name', 'resumed', '--epochs', '1'], ['--name', 'resumed', '--epochs', '2', '--resume', str(tmp_path / 'resumed/last.pt')]]:
         subprocess.run(base + args, check=True, capture_output=True, text=True, timeout=90)
     a = torch.load(tmp_path / 'full/last.pt', weights_only=True)

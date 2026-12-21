@@ -94,7 +94,7 @@ Deploy with [Render's Free blueprint](https://render.com/deploy?repo=https://git
 
 ## Research workflow
 
-Read the design and protocol before running models. Start with persistence, train-only historical average, temporal linear, an STID-inspired MLP and GRU; treat Mamba as a challenger. Use the new Kaggle notebook rather than the earlier exploratory notebook for new runs. Save full run directories between Kaggle sessions. `train.py --resume <run>/last.pt` restores optimizer, scheduler, early-stop and random state; `--epochs` is the total cap. CUDA/CPU use the same weights; optional automatic `mamba-ssm` substitution has been removed.
+Read the design and protocol before running models. Start with persistence, train-only historical average, temporal linear, an STID-inspired MLP and GRU; treat Mamba as a challenger. Use the new Kaggle notebook rather than the earlier exploratory notebook for new runs. Save full run directories between Kaggle sessions. `python -m experiments.legacy.train --resume <run>/last.pt` restores optimizer, scheduler, early-stop and random state; `--epochs` is the total cap. CUDA/CPU use the same weights; optional automatic `mamba-ssm` substitution has been removed.
 
 The scoping review verifies 82 paper records, with selected full-text sections for pivotal sources. It is not an exhaustive systematic review or replication of all papers. Procedural attribution is recorded in the synthesis.
 
@@ -195,19 +195,19 @@ tests/          unit tests (causality of Mamba, no window leakage, metric maskin
 results/        forecast_metrics.{csv,md} · closed_loop.csv · plots
 runs/           trained checkpoints (best.pt) + training logs
 docs/notes/     original design notes
-generate_data.py · train.py · evaluate.py
+experiments/legacy/   the first-generation scripts: generate_data · train · evaluate · multiseed_eval · conformal_eval · run_seeds.sh
 ```
 
 ## Reproduce
 
 ```bash
 pip install -r requirements.txt
-python generate_data.py --nodes 60 --days 42                      # synthetic world (seconds)
-python train.py --model stmamba --runs-dir runs/reproduction --epochs 10                        # ~30 min on 2 CPU cores, minutes on a GPU
-python train.py --model stmamba_static --runs-dir runs/reproduction   # ablation: no adaptive graph
-python train.py --model stmamba_nograph --runs-dir runs/reproduction  # ablation: no GAT
-python train.py --model gru --runs-dir runs/reproduction              # baseline
-python evaluate.py --runs runs/reproduction                        # -> results/forecast_metrics.*
+python -m experiments.legacy.generate_data --nodes 60 --days 42                      # synthetic world (seconds)
+python -m experiments.legacy.train --model stmamba --runs-dir runs/reproduction --epochs 10                        # ~30 min on 2 CPU cores, minutes on a GPU
+python -m experiments.legacy.train --model stmamba_static --runs-dir runs/reproduction   # ablation: no adaptive graph
+python -m experiments.legacy.train --model stmamba_nograph --runs-dir runs/reproduction  # ablation: no GAT
+python -m experiments.legacy.train --model gru --runs-dir runs/reproduction              # baseline
+python -m experiments.legacy.evaluate --runs runs/reproduction                        # -> results/forecast_metrics.*
 python -m controllers.closed_loop_eval --run runs/reproduction/stmamba --days 3                    # -> results/closed_loop*.{csv,png}
 python -m pytest tests
 ```
@@ -229,13 +229,13 @@ Download `metr-la.h5`, `adj_mx.pkl`, `distances_la_2012.csv` (DCRNN release / La
 ```bash
 pip install tables
 python -m dataset.metr_la --h5 metr-la.h5 --adj adj_mx.pkl --dist distances_la_2012.csv   # -> data/metr_la.npz
-python train.py --data data/metr_la.npz --model stmamba_risk --name metr-risk-s1 --seed 1 --epochs 60 --patience 8 --batch 16
+python -m experiments.legacy.train --data data/metr_la.npz --model stmamba_risk --name metr-risk-s1 --seed 1 --epochs 60 --patience 8 --batch 16
 python -m experiments.evaluate_run --run runs/metr-risk-s1 --data data/metr_la.npz --split val
 python -m experiments.evaluate_run --run runs/metr-risk-s1 --data data/metr_la.npz --split val --outage-fraction 0.1
 python -m experiments.evaluate_references --data data/metr_la.npz --output runs/metr-risk-s1/val-references.json
 ```
 
-Keep prepared data and checkpoints private. `evaluate.py` and `multiseed_eval.py` reproduce historical synthetic reports. Use the experiment modules above for new work. The routing benchmark is separate and synthetic. Recent corrections to arrival times, OD sampling and the simulation tail change historical routing numbers.
+Keep prepared data and checkpoints private. `experiments/legacy/evaluate.py` and `experiments/legacy/multiseed_eval.py` reproduce historical synthetic reports. Use the experiment modules above for new work. The routing benchmark is separate and synthetic. Recent corrections to arrival times, OD sampling and the simulation tail change historical routing numbers.
 
 ## What changed from the original version
 
@@ -255,8 +255,8 @@ Replaced: MC-dropout uncertainty → a Laplace head (calibrated, single forward 
 ## v2, phase 1 (embeddings, conformal, multi-seed)
 
 Added `stmamba_emb` (time-of-day, day-of-week and a free time×node embedding, STAEformer-style),
-`utils/conformal.py` + `conformal_eval.py` (split conformal and online ACI on the Laplace head),
-`run_seeds.sh` + `multiseed_eval.py` (3 seeds, equal budget). Synthetic data only, CPU budget of
+`utils/conformal.py` + `experiments/legacy/conformal_eval.py` (split conformal and online ACI on the Laplace head),
+`experiments/legacy/run_seeds.sh` + `experiments/legacy/multiseed_eval.py` (3 seeds, equal budget). Synthetic data only, CPU budget of
 6 epochs × 100 batches, so absolute MAE is higher than the long runs above.
 
 Test MAE in mph (mean ± std over 3 seeds, `results/multiseed.md`):

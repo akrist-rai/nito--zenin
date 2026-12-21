@@ -1,7 +1,7 @@
 """
 Evaluate all trained runs + non-learned baselines on the held-out TEST split.
 
-    python evaluate.py                # -> results/forecast_metrics.{csv,md}, plots
+    python -m experiments.legacy.evaluate                # -> results/forecast_metrics.{csv,md}, plots
 Reports MAE / RMSE / MAPE at 15, 30 and 60 min (steps 3, 6, 12), plus the
 average over all 12 steps, and (for probabilistic models) 80% interval coverage.
 """
@@ -19,7 +19,7 @@ from torch.utils.data import DataLoader
 
 from dataset.traffic_dataset import load_world, make_splits
 from model.baselines import HistoricalAverage
-from train import build_model
+from experiments.legacy.train import build_model
 from utils.metrics import interval_coverage, masked_mae, masked_mape, masked_rmse
 
 HORIZONS = {"15 min": 2, "30 min": 5, "60 min": 11}   # zero-based step index

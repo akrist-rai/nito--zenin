@@ -59,7 +59,7 @@ Choose an available **GPU accelerator** and enable **Internet** for dependency i
 | `EVALUATE_TEST` | `False` |
 | `EXPORT_CANDIDATE` | `False` initially |
 
-Keep `SOURCE_DIR=''` for automatic discovery of one attached bundle. If several bundles are attached, set it to the exact folder containing `train.py` and `source-manifest.json`. Set `SOURCE_ZIP` only if necessary. Keep `TIMEZONE` consistent with the dataset metadata; naive timestamps are treated as source wall time.
+Keep `SOURCE_DIR=''` for automatic discovery of one attached bundle. If several bundles are attached, set it to the exact folder containing `experiments/legacy/train.py` and `source-manifest.json`. Set `SOURCE_ZIP` only if necessary. Keep `TIMEZONE` consistent with the dataset metadata; naive timestamps are treated as source wall time.
 
 For a quick synthetic check, set `SYNTHETIC=True`; real-data files are then unnecessary. CPU checks additionally need `REQUIRE_GPU=False`.
 

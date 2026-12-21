@@ -13,7 +13,7 @@ from experiments.diagnostics import Diagnostics
 from experiments.evaluate_run import evaluate
 from model.directed_mlp import last_observed, neighbor_history
 from scripts.kaggle_resume_watch import training_status
-from train import batch_loss, build_model, file_digest, mask_histories
+from experiments.legacy.train import batch_loss, build_model, file_digest, mask_histories
 from utils.conformal import aci_run
 
 

@@ -23,7 +23,7 @@ from controllers.policies import MarginalSplit, Predictive, Reactive, ReactiveSp
 from controllers.traffic_router import RoadNetwork
 from controllers.traffic_simulator import TrafficSimulator
 from dataset.traffic_dataset import load_world, make_splits, time_features
-from train import build_model
+from experiments.legacy.train import build_model
 
 
 class Forecaster:

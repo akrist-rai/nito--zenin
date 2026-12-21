@@ -4,7 +4,7 @@ Material kept for history. Nothing here is imported, tested or deployed.
 
 | Path | What it is |
 | --- | --- |
-| `notebooks/nito_zenin_real_metr_la.ipynb` | The first real METR-LA notebook (Dec 2026). It runs the root training scripts. The current route is `notebooks/kaggle_research.ipynb`. |
+| `notebooks/nito_zenin_real_metr_la.ipynb` | The first real METR-LA notebook (Dec 2026). It runs `experiments.legacy.*` (the moved root training scripts); not re-run after the move. The current route is `notebooks/kaggle_research.ipynb`. |
 | `notebooks/traffic_forecasting_consolidated.ipynb` | An all-in-one prototype from before the package layout (Jan 2026). No outputs. |
 
 ## Retired first-generation sites

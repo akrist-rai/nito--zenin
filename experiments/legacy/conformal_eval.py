@@ -1,6 +1,6 @@
 """Calibrate the Laplace head with conformal prediction and compare coverage on the test split.
 
-    python conformal_eval.py --run stmamba-cal --alpha 0.2 [--shift 0.85]
+    python -m experiments.legacy.conformal_eval --run stmamba-cal --alpha 0.2 [--shift 0.85]
 
 Rows: raw Laplace interval | split conformal (dedicated calibration split) | online ACI.
 --shift multiplies test labels only in the 2nd half of the window sequence (a synthetic regime

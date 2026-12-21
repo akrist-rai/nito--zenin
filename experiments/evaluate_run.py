@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader
 
 from dataset.traffic_dataset import Scaler, load_world, make_splits
 from experiments.diagnostics import Diagnostics, ratio
-from train import build_model, file_digest
+from experiments.legacy.train import build_model, file_digest
 from utils.metrics import SLOW_MPH
 from utils.provenance import source_metadata
 
