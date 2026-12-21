@@ -187,3 +187,10 @@ def test_nan_rows_are_dropped_before_scoring():
     c = np.array([5.0, np.nan, 6.0])
     best = np.array([4.0, 9.0, 6.0])  # the NaN row would be a "negative regret" if it were kept
     assert regret_minutes(c, best) == pytest.approx(0.5)
+
+
+def test_n_boot_below_one_raises_value_error():
+    values, blocks = _blocky()
+    for bad in (0, -5):
+        with pytest.raises(ValueError, match="n_boot"):
+            block_bootstrap_ci(values, blocks, n_boot=bad)

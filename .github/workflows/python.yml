@@ -22,4 +22,4 @@ jobs:
       - name: Lint
         run: ruff check --select F401,F841,F811 --extend-exclude '*.ipynb' .
       - name: Test
-        run: pytest -q
+        run: python -m pytest -q

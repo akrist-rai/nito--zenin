@@ -20,12 +20,17 @@ Conventions
   overlap), unlike the 24-window purge in the research harness.
 * Weights come from a coarse grid over the simplex with spacing ``grid_step`` (default 0.05, so
   1/20 of the weight moves at a time). 2 to 4 experts only: 4 experts gives 1771 grid points.
-  Absolute error is minimised directly (no squared-error proxy). Ties go to the first grid point.
+  Absolute error is minimised directly (no squared-error proxy). Exact ties go to the first
+  grid point, but float rounding can break a tie that is exact on paper (two identical experts
+  gave 0.45/0.55, not 0.5/0.5), so do not read weights as stable under ties.
 * Paired intervals are day-block bootstrap intervals from ``experiments.metrics.paired_diff_ci``.
-  Each window's row is its summed absolute error times ``n_windows / n_valid_elements``, so the mean
+  Each window's row is its summed absolute error times ``n_used / n_valid`` (``n_used`` is the
+  number of windows with at least one valid element, ``n_valid`` the number of valid elements), so the mean
   of the rows equals the pooled MAE and the point estimate of a paired difference is exactly the
   MAE difference; the bootstrap resamples whole days. Differences are ``rung - reference``, so a
-  negative number means the rung has the smaller error.
+  negative number means the rung has the smaller error. ``best_single`` and the reference of
+  ``diff_vs_best`` are chosen in-sample as the lowest MAE over all days; this is a reporting
+  reference only and does not feed into any rung's weights, so it is not a leak into a rung.
 * All randomness is the explicit ``seed`` of the bootstrap; fitting is deterministic.
 """
 from __future__ import annotations

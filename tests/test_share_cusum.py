@@ -1,3 +1,4 @@
+import math
 import statistics
 
 import pytest
@@ -68,3 +69,12 @@ def test_alert_latches_then_clears_and_reference_is_explicit():
     assert cusum.observe(8, 20) is True  # latched until the score is back at 0
     recovered = [cusum.observe(14, 20) for _ in range(10)]
     assert recovered[-1] is False and cusum.score == 0.0
+
+
+def test_total_of_one_is_accepted_and_keeps_a_finite_score():
+    # Plan-10 review focus: a window with a single choice carries little evidence but is valid.
+    cusum = ShareCusum(reference=0.4)
+    assert cusum.observe(0, 1) is False
+    assert 0.0 < cusum.score < 1.0
+    assert cusum.observe(1, 1) is False
+    assert math.isfinite(cusum.score) and cusum.score >= 0.0

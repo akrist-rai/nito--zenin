@@ -58,6 +58,8 @@ def block_bootstrap_ci(values, blocks, stat=np.mean, n_boot: int = 2000, seed: i
     Returns ``(estimate, low, high)``; ``estimate`` is ``stat`` on the NaN-cleaned data.
     """
     _check_level(level)
+    if n_boot < 1:
+        raise ValueError(f"n_boot must be at least 1, got {n_boot}")
     v, b = _aligned(values, blocks, names=["values", "blocks"])
     rows = _block_rows(b)
     estimate = float(stat(v))

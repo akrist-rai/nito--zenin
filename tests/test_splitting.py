@@ -70,3 +70,25 @@ def test_herding_index_separates_argmax_from_sampling():
     assert 0.7 < herding_index(series, 100) < 1.4
     assert herding_index([0.0] * 10, 100) == 0.0
     assert herding_index([1.0] * 10, 100) == 0.0
+
+
+def test_rounding_fallback_never_picks_a_zero_share_route(monkeypatch):
+    # Total is 1 - 5e-10 (inside the 1e-9 tolerance) and the sorted-last route has
+    # share 0. A draw above the cumulative sum must not land on that route.
+    from types import SimpleNamespace
+
+    from controllers import splitting
+
+    class AboveTotal:
+        def __init__(self, _seed):
+            pass
+
+        def random(self):
+            return 1 - 1e-10
+
+    monkeypatch.setattr(splitting, "random", SimpleNamespace(Random=AboveTotal))
+    shares = {"a": 0.5, "b": 0.5 - 5e-10, "c": 0.0}
+    out = assign_riders(shares, ["r1", "r2"], seed=3)
+    for route, propensity in out.values():
+        assert shares[route] > 0
+        assert propensity > 0

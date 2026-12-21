@@ -26,7 +26,8 @@ SHIFTS = ((0.40, 0.24), (0.40, 0.18))
 # Stationary seed blocks of SEEDS seeds each: the pinned block 0, three blocks
 # used while calibrating, and ten fresh ones. False-alarm rates are pooled over
 # all of them; one 40,000-window block alone is too noisy to call two detectors
-# matched (block counts for the same detector range 5-40).
+# matched (block counts for the same detector range 2-23 for ShareCusum and 5-20 for
+# ShareMonitor at n=20, threshold 8; research/2026-12-20/11-detector-comparison.md).
 POOL_BASES = (0, 100, 200, 300) + tuple(range(1000, 1200, SEEDS))
 
 

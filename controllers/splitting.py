@@ -52,7 +52,9 @@ def assign_riders(
     for rider in riders:
         u = random.Random(f"{seed}:{rider}").random()
         cum = 0.0
-        chosen = names[-1]  # guards against float rounding at the top end
+        # Float rounding can leave u above the cumulative sum; fall back to the last
+        # route that has positive share so the logged propensity is never zero.
+        chosen = [name for name in names if shares[name] > 0][-1]
         for name in names:
             cum += shares[name]
             if u < cum:
