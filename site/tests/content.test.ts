@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {renderMarkdown, type RenderOptions} from '../src/lib/markdown';
 import {loadPages, SLUGS, type Page} from '../src/lib/content';
 import {parseDecisions} from '../server/decisions';
+import {redact} from '../src/lib/generated';
 import {fixture, repo, run, site} from './helpers';
 
 const o: RenderOptions = {href: (u) => u};
@@ -187,6 +188,51 @@ describe('the scripts', () => {
     expect(bad.status).toBe(1);
     expect(bad.stderr).toMatch(/no_such_file\.py is missing and the entry is not marked untracked/);
   });
+  test('decisions.json and pages.json carry no account name, collector repository name or machine path', () => {
+    const f = fixture();
+    // the real log has such an entry; make sure the fixture does too, so the test cannot pass vacuously
+    expect(readFileSync(f.decision, 'utf8')).toMatch(/akrist-rai\/nito-zenin-collector/);
+    expect(run('build-content.ts', f.args).status).toBe(0);
+    const decisions = readFileSync(resolve(f.out, 'decisions.json'), 'utf8');
+    const pages = readFileSync(resolve(f.out, 'pages.json'), 'utf8');
+    for (const [name, text] of [['decisions.json', decisions], ['pages.json', pages]]) {
+      expect(text, name).not.toMatch(/akrist/i);
+      expect(text, name).not.toMatch(/nito-zenin-collector/);
+      expect(text, name).not.toMatch(/\/run\/media/);
+    }
+    expect(decisions).toMatch(/the private collector repository/);
+    // redaction touches the text, not the structure: same entries, numbers and dates
+    const raw = parseDecisions(readFileSync(f.decision, 'utf8'));
+    const out = JSON.parse(decisions) as typeof raw;
+    expect(out.map((d) => [d.n, d.date])).toEqual(raw.map((d) => [d.n, d.date]));
+  });
+  test('NUMBERS_SOURCE_ROOT that cannot reach a source is fatal, untracked or not', () => {
+    const r = run('check-content.ts', [], {NUMBERS_SOURCE_ROOT: '/nonexistent'});
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/NUMBERS_SOURCE_ROOT is set, so every source must be/);
+    expect(r.stderr).toMatch(/mae-horizon/); // an entry marked untracked
+  });
+  test('strict mode (--strict, or CI=1) fails when any registry entry would be skipped', () => {
+    for (const r of [run('check-content.ts', ['--strict']), run('check-content.ts', [], {CI: '1'})]) {
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(/strict mode does not allow skipping it/);
+    }
+    // with every source reachable (when the test run itself was given NUMBERS_SOURCE_ROOT), strict passes
+    const root = process.env.NUMBERS_SOURCE_ROOT;
+    if (root) expect(run('check-content.ts', ['--strict'], {NUMBERS_SOURCE_ROOT: root}).status).toBe(0);
+  });
+  test('an unknown chart name and an unpinned chart number exit 1 through check-content', () => {
+    const a = fixture();
+    a.edit('glossary', (t) => t + '\n\n::chart no-such-chart | x\n');
+    const ra = run('check-content.ts', a.args);
+    expect(ra.status).toBe(1);
+    expect(ra.stderr).toMatch(/Unknown chart "no-such-chart"/);
+    const b = fixture();
+    b.editFile('data/charts/baselines-by-scenario.json', (t) => t.replace(/"value": [\d.]+/, '"value": 123.456'));
+    const rb = run('check-content.ts', b.args);
+    expect(rb.status).toBe(1);
+    expect(rb.stderr).toMatch(/123\.456 is not in content\/data\/numbers\.json/);
+  });
   test('build-content writes pages.json and decisions.json that match the loaders', () => {
     const f = fixture();
     const r = run('build-content.ts', f.args);
@@ -199,7 +245,8 @@ describe('the scripts', () => {
     expect(pages).toEqual(JSON.parse(JSON.stringify(expected)));
     expect(pages.every((p) => !('body' in p))).toBe(true);
     const decisions = JSON.parse(readFileSync(resolve(f.out, 'decisions.json'), 'utf8'));
-    expect(decisions).toEqual(parseDecisions(readFileSync(f.decision, 'utf8')));
+    // the same entries, with the rendering's redaction applied to the text fields
+    expect(decisions).toEqual(parseDecisions(readFileSync(f.decision, 'utf8')).map((d) => ({...d, title: redact(d.title), decision: redact(d.decision), why: redact(d.why), considered: redact(d.considered), cost: redact(d.cost)})));
     expect(decisions.length).toBeGreaterThanOrEqual(52);
     expect(decisions[decisions.length - 1].n).toBe(decisions.length);
   });

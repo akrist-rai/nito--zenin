@@ -57,7 +57,8 @@ export function fixture(): Fixture {
   };
 }
 
+// NUMBERS_SOURCE_ROOT and CI are blanked unless the test sets them, so the ambient environment cannot change a result.
 export function run(script: string, args: string[], env: Record<string, string> = {}) {
-  const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts', script), ...args], {cwd: site, env: {...process.env, ...env}});
+  const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts', script), ...args], {cwd: site, env: {...process.env, NUMBERS_SOURCE_ROOT: '', CI: '', ...env}});
   return {status: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString()};
 }

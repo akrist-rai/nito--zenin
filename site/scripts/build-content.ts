@@ -6,6 +6,7 @@
 // writes nothing. Usage: bun scripts/build-content.ts [--content <dir>] [--decision <file>] [--out <dir>]
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {redact} from '../src/lib/generated';
 import {parseArgs, runChecks} from './_shared';
 import {sync} from './sync-decision-log';
 
@@ -22,7 +23,10 @@ try {
   mkdirSync(a.out, {recursive: true});
   const pages = r.pages.map(({body: _body, ...page}) => page);
   writeFileSync(resolve(a.out, 'pages.json'), JSON.stringify(pages) + '\n');
-  writeFileSync(resolve(a.out, 'decisions.json'), JSON.stringify(r.decisions) + '\n');
+  // The log is written for the team: the same redaction the rendered log page uses (account names, machine paths)
+  // is applied to every text field, because the Svelte routes import this file directly.
+  const decisions = r.decisions.map((d) => ({...d, title: redact(d.title), decision: redact(d.decision), why: redact(d.why), considered: redact(d.considered), cost: redact(d.cost)}));
+  writeFileSync(resolve(a.out, 'decisions.json'), JSON.stringify(decisions) + '\n');
   console.log(`build-content: wrote ${pages.length} pages and ${r.decisions.length} decisions to ${a.out}`);
 } catch (e) {
   console.error('build-content: ' + (e as Error).message);

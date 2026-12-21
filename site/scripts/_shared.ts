@@ -6,19 +6,23 @@ import {checkLinks, checkRegistry, CONTENT_DIR, loadPages, SITE_ROOT, type Page}
 
 export const REPO_ROOT = resolve(SITE_ROOT, '..');
 
-export type Args = {content: string; decision: string; out: string; check: boolean};
+export type Args = {content: string; decision: string; out: string; check: boolean; strict: boolean};
 
-/** --content <dir> --decision <file> --out <dir> --check. DECISION_LOG overrides the default decision file. */
+const on = (v: string | undefined) => !!v && !/^(0|false|no)$/i.test(v);
+
+/** --content <dir> --decision <file> --out <dir> --check --strict (strict also when CI is set: no registry entry may be skipped). DECISION_LOG overrides the default decision file. */
 export function parseArgs(argv: string[]): Args {
   const args: Args = {
     content: CONTENT_DIR,
     decision: resolve(process.env.DECISION_LOG || resolve(REPO_ROOT, 'decision.md')),
     out: resolve(SITE_ROOT, 'src/lib/generated'),
     check: false,
+    strict: on(process.env.CI),
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--check') args.check = true;
+    else if (a === '--strict') args.strict = true;
     else if (a === '--content' || a === '--decision' || a === '--out') {
       const v = argv[++i];
       if (!v) throw new Error(`${a} needs a value`);
@@ -61,8 +65,9 @@ export function runChecks(a: Args, opts: {requireFreshCopy: boolean}): Checked {
   const decisionFile = haveSource ? a.decision : copy;
   const pages = loadPages(a.content, {decisionFile});
   problems.push(...checkLinks(pages, a.content, {decisionFile}));
-  const roots = [REPO_ROOT, process.env.NUMBERS_SOURCE_ROOT].filter((r): r is string => !!r);
-  const reg = checkRegistry(a.content, roots);
+  const explicit = process.env.NUMBERS_SOURCE_ROOT || undefined;
+  const roots = [REPO_ROOT, explicit].filter((r): r is string => !!r);
+  const reg = checkRegistry(a.content, roots, {explicitRoot: !!explicit, strict: a.strict});
   problems.push(...reg.problems);
   notes.push(`pinned numbers: ${reg.checked} registry entries checked against their source`
     + (reg.skipped.length ? `; ${reg.skipped.length} untracked entries skipped because their source is not reachable (set NUMBERS_SOURCE_ROOT to the main checkout to check them): ${reg.skipped.join(', ')}` : ''));

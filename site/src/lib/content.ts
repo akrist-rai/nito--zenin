@@ -243,17 +243,22 @@ export function checkLinks(pages: Page[], contentDir: string = CONTENT_DIR, opti
 
 /**
  * Checks every registry entry against its source file. Sources are looked up under `roots` (the repository, then
- * NUMBERS_SOURCE_ROOT). An entry whose source cannot be found is skipped only when it is marked "untracked";
- * otherwise it is a problem. Skipped entries are returned so the caller can say so.
+ * NUMBERS_SOURCE_ROOT). An entry whose source cannot be found is skipped only when it is marked "untracked", the
+ * caller did not name an explicit source root, and strict mode is off; every other unreachable source is a
+ * problem. Skipped entries are returned so the caller can say so.
+ *   explicitRoot: NUMBERS_SOURCE_ROOT was given, so the caller expects every source to be reachable.
+ *   strict: any skipped entry is a problem (for CI).
  */
-export function checkRegistry(contentDir: string, roots: string[]): {checked: number; skipped: string[]; problems: string[]} {
+export function checkRegistry(contentDir: string, roots: string[], opts: {explicitRoot?: boolean; strict?: boolean} = {}): {checked: number; skipped: string[]; problems: string[]} {
   const ctx = makeCtx(contentDir);
   const skipped: string[] = [], problems: string[] = [];
   let checked = 0;
   for (const e of pinnedEntriesIn(ctx)) {
     const root = roots.find((r) => fs.existsSync(path.resolve(r, e.source)));
     if (!root) {
-      if (e.untracked) skipped.push(`${e.id} (${e.source})`);
+      if (opts.explicitRoot) problems.push(`numbers.json ${e.id}: ${e.source} is not reachable under ${roots.join(' or ')} (NUMBERS_SOURCE_ROOT is set, so every source must be)`);
+      else if (opts.strict) problems.push(`numbers.json ${e.id}: ${e.source} is not reachable and strict mode does not allow skipping it (set NUMBERS_SOURCE_ROOT to the main checkout)`);
+      else if (e.untracked) skipped.push(`${e.id} (${e.source})`);
       else problems.push(`numbers.json ${e.id}: ${e.source} is missing and the entry is not marked untracked`);
       continue;
     }
