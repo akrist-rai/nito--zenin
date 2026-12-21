@@ -27,3 +27,7 @@ summary.md
 
 /.site-backup/
 !/nito-zenin/scripts/
+
+# Bun site workspace
+site/node_modules/
+site/build/

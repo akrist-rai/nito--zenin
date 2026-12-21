@@ -1,0 +1,25 @@
+{
+  "name": "nito-zenin-site",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "serve": "bun run server/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@koa/router": "16.0.0",
+    "koa": "3.3.1",
+    "koa-compress": "5.3.0",
+    "koa-send": "5.0.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/koa": "3.0.6",
+    "@types/koa__router": "15.0.0",
+    "@types/koa-compress": "4.0.7",
+    "@types/koa-send": "4.1.6",
+    "typescript": "5.9.3"
+  }
+}
