@@ -1,0 +1,20 @@
+// Savings of one policy against a baseline, as a percentage of the baseline's vehicle-minutes.
+// Positive means the policy used less travel time. Returns null when the baseline has no travel time.
+export function saving(policies, baseline, policy = 'coordinated') {
+  const base = policies?.[baseline]?.minutes
+  const other = policies?.[policy]?.minutes
+  if (!Number.isFinite(base) || !Number.isFinite(other) || base <= 0) return null
+  return 100 * (base - other) / base
+}
+
+// Plain words for a saving. Anything under 0.05 percentage points reads as no difference.
+export function describe(percent) {
+  if (percent === null) return 'No travel time to compare'
+  if (Math.abs(percent) < 0.05) return 'Similar total time'
+  return `${Math.abs(percent).toFixed(1)}% ${percent > 0 ? 'less' : 'more'} travel time`
+}
+
+export const BASELINES = {
+  fastest: {label: 'Everyone takes the fastest route', note: 'Herd baseline: each group goes down one route together, by construction.'},
+  logit: {label: 'Riders choose by softmax on travel time', note: 'Independent riders; temperature 30 s is assumed, not calibrated.'},
+}
