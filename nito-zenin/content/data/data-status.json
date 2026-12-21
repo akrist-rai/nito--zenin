@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-21T19:22+05:30",
+  "generated_at": "2026-12-22T00:23+05:30",
   "required_pairs": 72,
   "day_parts": [
     "00:00–06:00",
@@ -12,15 +12,15 @@
   "cities": [
     {
       "city": "bengaluru",
-      "snapshots": 46,
+      "snapshots": 49,
       "first_source": "2026-12-17T11:12+05:30",
-      "last_source": "2026-12-21T19:17+05:30",
-      "usable_pairs": 20,
+      "last_source": "2026-12-22T00:18+05:30",
+      "usable_pairs": 21,
       "pairs_by_day_part": [
         0,
         4,
         5,
-        5,
+        6,
         6
       ],
       "days": 5,
@@ -30,69 +30,69 @@
     },
     {
       "city": "chennai",
-      "snapshots": 47,
+      "snapshots": 51,
       "first_source": "2026-12-17T11:22+05:30",
-      "last_source": "2026-12-21T19:16+05:30",
-      "usable_pairs": 23,
+      "last_source": "2026-12-22T00:18+05:30",
+      "usable_pairs": 24,
       "pairs_by_day_part": [
         0,
         3,
         5,
-        8,
+        9,
         7
       ],
       "days": 5,
       "has_weekday": true,
       "has_weekend": true,
-      "tier": 1
+      "tier": 2
     },
     {
       "city": "delhi",
-      "snapshots": 46,
+      "snapshots": 50,
       "first_source": "2026-12-17T11:22+05:30",
-      "last_source": "2026-12-21T19:16+05:30",
-      "usable_pairs": 23,
+      "last_source": "2026-12-22T00:18+05:30",
+      "usable_pairs": 24,
       "pairs_by_day_part": [
         0,
         4,
         5,
-        8,
+        9,
         6
       ],
       "days": 5,
       "has_weekday": true,
       "has_weekend": true,
-      "tier": 1
+      "tier": 2
     },
     {
       "city": "hyderabad",
-      "snapshots": 48,
+      "snapshots": 52,
       "first_source": "2026-12-17T11:25+05:30",
-      "last_source": "2026-12-21T19:19+05:30",
-      "usable_pairs": 23,
+      "last_source": "2026-12-22T00:21+05:30",
+      "usable_pairs": 25,
       "pairs_by_day_part": [
         0,
         4,
         7,
-        8,
+        10,
         4
       ],
       "days": 5,
       "has_weekday": true,
       "has_weekend": true,
-      "tier": 1
+      "tier": 2
     },
     {
       "city": "mumbai",
-      "snapshots": 47,
+      "snapshots": 51,
       "first_source": "2026-12-17T11:22+05:30",
-      "last_source": "2026-12-21T19:16+05:30",
-      "usable_pairs": 24,
+      "last_source": "2026-12-22T00:18+05:30",
+      "usable_pairs": 25,
       "pairs_by_day_part": [
         0,
         4,
         6,
-        8,
+        9,
         6
       ],
       "days": 5,

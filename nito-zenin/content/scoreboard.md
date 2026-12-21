@@ -1,6 +1,6 @@
 ---
 title: Scoreboard
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Start here
 order: 2
 status: {tag:measured} {tag:simulated} {tag:assumed}
@@ -93,10 +93,10 @@ Heavy load changes the size too: at 90 and 120 trips per window, far over capaci
 
 ## Indian data {#data}
 
-:::metrics | Saved archive, five cities, 21 December 2026 at 19:22 IST
-20 to 24 | usable hourly pairs per city | measured | /docs/how-we-collect-city-data/#pairs | - of 72 needed
+:::metrics | Saved archive, five cities, 22 December 2026 at 00:23 IST
+21 to 25 | usable hourly pairs per city | measured | /docs/how-we-collect-city-data/#pairs | - of 72 needed
 72 | pairs per city before adaptive models may run | measured | /docs/how-we-collect-city-data/#pipeline | = a gate in the code
-0 | pairs between 00:00 and 06:00 India time, any city | measured | /docs/how-we-collect-city-data/#day-parts | - night never seen
+0 | pairs between 00:00 and 06:00 India time, any city | measured | /docs/how-we-collect-city-data/#day-parts | = first night frames at 00:18
 :::
 
 ::chart data-pairs | Every city is about a third of the way to the gate.

@@ -1,6 +1,6 @@
 ---
 title: Roadmap: built, next, not claimed
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Why
 order: 17
 status: {tag:not-built}
@@ -11,7 +11,7 @@ decisions: D26, D28, D38, D45, D49, D50
 
 :::metrics
 2 | of the design's moving parts exist in code: the allocator and the detector | simulated | /docs/program-map/ | = neither in a real deployment
-3 | cloud collector runs so far, all started by hand | measured | /docs/how-we-collect-city-data/#collectors | - no scheduled run yet
+3 | scheduled cloud collector runs, 21 December | measured | /docs/how-we-collect-city-data/#collectors | - far below 40 a day
 0 | real riders, pilots or app integrations | not-built | #not-claimed |
 :::
 
@@ -24,7 +24,7 @@ decisions: D26, D28, D38, D45, D49, D50
 | CUSUM sudden-dodge detector | simulated | in the code and compared in simulation; the Route lab still uses the old rule |
 | Splitting helpers (seeded per-rider draw, damping, share floor, herding index) | simulated | written and tested; not called by the allocator endpoint |
 | Forecasters (ST-Mamba, MLP with risk head) | measured | research checkpoints on Los Angeles data; the public forecast service uses a synthetic-data model |
-| Indian bus-speed collector | measured | local collector running; cloud collector proven by manual runs only |
+| Indian bus-speed collector | measured | local collector running again since 00:18 IST on 22 December; the cloud schedule fired 3 times on 21 December |
 | Trip planner | measured | real observed bus speeds for covered stop pairs |
 | This guide | measured | static pages, every number pinned to its source |
 :::

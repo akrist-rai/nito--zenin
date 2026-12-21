@@ -177,7 +177,7 @@ test('Big picture, herding and the model ladder state the honesty limits the bri
   assert.match(read('src/diagrams/big-picture.svg'), /none connected/);
 });
 
-test('The collection page shows the committed snapshot as charts and states the collector gap and the silent schedule', () => {
+test('The collection page shows the committed snapshot as charts and states the collector gap and the scheduled cloud runs', () => {
   const page = getPage('how-we-collect-city-data');
   const data = JSON.parse(read('content/data/data-status.json'));
   for (const c of data.cities) {
@@ -186,9 +186,11 @@ test('The collection page shows the committed snapshot as charts and states the 
   }
   assert.match(page.html, /72 needed/);
   assert.match(page.body, /DNS outage/);
-  assert.match(page.body, /schedule had not fired by 14:40 IST/);
+  const log = JSON.parse(read('content/data/collection-log.json'));
+  for (const e of log.events.filter((x) => /scheduled cloud run/.test(x.what))) assert.ok(page.body.includes(e.at.slice(11, 16)), 'cloud run ' + e.at);
+  assert.match(page.body, new RegExp(`${log.merged_frames} frames were merged`));
   assert.match(page.body, /::chart collection-timeline \|/);
-  assert.deepEqual(data.cities.map((c) => c.usable_pairs), [20, 23, 23, 23, 24]); // bengaluru, chennai, delhi, hyderabad, mumbai
+  assert.deepEqual(data.cities.map((c) => c.usable_pairs), [21, 24, 24, 25, 25]); // bengaluru, chennai, delhi, hyderabad, mumbai
 });
 
 test('VISUALS.md documents every directive and chart type', () => {

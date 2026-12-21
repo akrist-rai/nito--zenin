@@ -1,6 +1,6 @@
 ---
 title: Program map
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: How it is built
 order: 3
 status: {tag:measured} {tag:simulated} {tag:not-built}
@@ -10,7 +10,7 @@ decisions: D26, D35, D45, D55
 ::tldr The repository is six Python packages and two web front ends. `india/` collects and archives real bus speeds; `model/` and `train.py` train ST-Mamba and an MLP on Los Angeles sensors; `service/` serves forecasts; `controllers/` holds the allocator, the splitting helpers and the detector; `nito-zenin/web/server.py` serves the planner; `experiments/` produce every number on this site. Each box below is a real folder; the dashed ones are {tag:not-built}.
 
 :::metrics
-72 | usable hourly pairs per city before the Indian models may train | measured | /docs/how-we-collect-city-data/#pipeline | - 20 to 24 so far
+72 | usable hourly pairs per city before the Indian models may train | measured | /docs/how-we-collect-city-data/#pipeline | - 21 to 25 so far
 24793 | parameters in ST-Mamba at the training defaults | measured | /docs/model-ladder/#internals | + 0.10 MB of weights
 5 | Indian cities in the archive | measured | /docs/how-we-collect-city-data/ |
 0 | live links to a ride or map app | not-built | #proposed |

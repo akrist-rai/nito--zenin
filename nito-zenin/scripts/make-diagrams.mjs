@@ -646,16 +646,16 @@ svg('ladder-design', 640, 760, 'The model-selection ladder and its protocol. Run
 }, 308);
 
 // T9. Two collectors, one archive rule, and the failures each one actually hit.
-svg('collectors', 640, 560, 'Two collectors feed the same archive rule. Left, the laptop: scripts/kaggle_resume_watch.py in local mode under systemd-inhibit, 168 cycles of 4,200 seconds; it stops when the lid closes or the laptop suspends, and a DNS outage stopped it from about 09:55 to 14:35 IST. Right, the cloud job: scheduled every 36 minutes, all five cities per run, idempotent through a latest.txt per city; three manual runs worked but the schedule had not fired, and its data are kept in a private branch, not in the archive. Both store a snapshot only when its source time is newer.', (p) => {
+svg('collectors', 640, 560, 'Two collectors feed the same archive rule. Left, the laptop: scripts/kaggle_resume_watch.py in local mode under systemd-inhibit, 168 cycles of 4,200 seconds; it stops when the lid closes or the laptop suspends, and a DNS outage stopped it from about 09:55 to 14:35 IST; it was restarted at 00:18 IST on 22 December. Right, the cloud job: scheduled every 36 minutes, all five cities per run, idempotent through a latest.txt per city; the schedule fired only 3 times on 21 December (16:41, 17:20, 18:56 IST), and its 22 frames were merged into the local archive at 19:20 IST; the raw cloud data stay private. Both store a snapshot only when its source time is newer.', (p) => {
   box(p, 20, 20, 290, 290); hand(p, 34, 52, 'laptop collector', {size: 26});
   code(p, 34, 84, 'kaggle_resume_watch.py', {size: 15, bold: true}); code(p, 34, 106, '--mode local', {size: 15}); code(p, 34, 128, 'systemd-inhibit sleep:idle', {size: 15}); code(p, 34, 150, '168 cycles x 4,200 s', {size: 15}); mark(p, 300, 30, 1);
-  hand(p, 34, 196, 'failures we hit:', {size: 22}); hand(p, 34, 226, '- lid closed: suspends', {size: 20}); hand(p, 34, 254, '- nights: laptop off', {size: 20}); hand(p, 34, 282, '- DNS outage 09:55-14:35', {size: 20}); mark(p, 300, 200, 2);
+  hand(p, 34, 196, 'failures we hit:', {size: 22}); hand(p, 34, 222, '- lid closed: suspends', {size: 20}); hand(p, 34, 246, '- nights: laptop off', {size: 20}); hand(p, 34, 270, '- DNS outage 09:55-14:35', {size: 20}); hand(p, 34, 294, '- restarted 22 Dec 00:18', {size: 20}); mark(p, 300, 200, 2);
   box(p, 330, 20, 290, 290, {dash: '9 7'}); hand(p, 344, 52, 'cloud collector', {size: 26});
   code(p, 344, 84, 'scheduled job, every 36 min', {size: 15, bold: true}); code(p, 344, 106, '5 cities per run, ~35-50 s', {size: 15}); code(p, 344, 128, 'latest.txt per city', {size: 15}); code(p, 344, 150, 'retry x3 per city', {size: 15}); mark(p, 610, 30, 3);
-  hand(p, 344, 196, 'failures we hit:', {size: 22}); hand(p, 344, 226, '- schedule did not fire', {size: 20}); hand(p, 344, 254, '  (3 manual runs only)', {size: 20}); hand(p, 344, 282, '- data kept in a private branch', {size: 18}); mark(p, 610, 200, 4);
+  hand(p, 344, 196, 'failures we hit:', {size: 22}); hand(p, 344, 226, '- schedule fired 3 times,', {size: 20}); hand(p, 344, 254, '  not 40 a day (21 Dec)', {size: 20}); hand(p, 344, 282, '- raw data kept private', {size: 18}); mark(p, 610, 200, 4);
   arr(p, 165, 314, 260, 372); arr(p, 475, 314, 380, 372, {dash: '8 6'});
   box(p, 120, 376, 400, 96, {w: 4}); code(p, 320, 406, 'archive(data, base)', {anchor: 'middle', bold: true}); code(p, 320, 432, 'store only if source_updated is newer', {anchor: 'middle', size: 15}); code(p, 320, 456, 'so two collectors never duplicate', {anchor: 'middle', size: 15}); mark(p, 530, 386, 5);
-  hand(p, 320, 520, 'the archive on these pages holds the laptop snapshots only', {size: 21, anchor: 'middle'});
+  hand(p, 320, 520, 'both collectors in one archive since the 19:20 merge', {size: 21, anchor: 'middle'});
 }, 309);
 
 // T10. The snapshot record: the fields observe() writes and the compact frame the history keeps.

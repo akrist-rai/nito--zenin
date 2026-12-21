@@ -353,3 +353,9 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The technical pages explain how data becomes a model and how the planner answers; leaving out the training step and the API would leave the diagrams unexplained.
 **Considered.** Keeping the old rule and describing the training step without naming it (rejected: vaguer and no safer).
 **Cost if wrong.** Documented endpoints become a promise; the reference says they are a local, unauthenticated development API.
+
+## D60 · 2026-12-22 00:30 · [data] Refresh the data pages to 00:23 IST and pin collector events to an operations record
+**Decision.** `data-status.json` and the collection timeline were regenerated from the archive with `india.status_snapshot` and the export tool, which only read the archive: 49 to 52 snapshots and 21 to 25 pairs per city, tiers 1 and 2, still no night pair. The events that no file in the archive records were entered in `nito-zenin/content/data/collection-log.json` and pinned from there: the three scheduled cloud runs (16:41, 17:20, 18:56 IST), the merge of 22 cloud frames at 19:20 IST, and the local restart at 00:18 IST. The cloud schedule is now reported as fired, and as far below the planned 40 runs a day.
+**Why.** The pages said the schedule had not fired, which is no longer true. Frames record their times but not their collector, so the run times are cross-checked against frames collected at 16:41, 17:20 and 18:57 IST rather than proven by them.
+**Considered.** Hand-typing the new counts (rejected: the status tool exists and the test compares the page with its output); leaving the schedule as unproven (rejected: three runs are on record).
+**Cost if wrong.** If a merged frame came from the laptop rather than the cloud, the cloud run count is overstated by the operations record; the page states only what the record says.

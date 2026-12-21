@@ -1,6 +1,6 @@
 ---
 title: Evidence: every claim, its status and its scope
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Evidence
 order: 14
 status: {tag:measured} {tag:simulated} {tag:unproven} {tag:not-built}
@@ -70,7 +70,7 @@ In prose, the same five labels: {tag:measured}, {tag:simulated}, {tag:assumed}, 
 | Learned soft combination of forecasters beats a fixed blend | measured | No. Soft weights −0.013 mph against always-ST-Mamba, a fixed 80/20 blend −0.012, both with intervals near zero. About 0.4% overall. | Report 14 |
 | A learned residual correction improves the forecast | measured | Mixed. About 1.4% better overall at 15 to 30 minutes, not significant at 60, and recovery 0.75 mph worse at +30 minutes. Trained on validation weeks, so an upper bound. | Report 14 |
 | Slow-speed alerts are reliable | measured | ROC area 0.97 to 0.99 for the risk head, the best of the models tested and the best calibrated, same METR-LA validation block. Jam onset: 0.93 to 0.95 but precision is low because onsets are rare (average precision 0.2 to 0.5). | [Forecasting evidence](/docs/model-ladder/); report 14 |
-| Indian bus-speed forecasts are better than the provider's typical day | unproven | Adaptive models are locked. Five cities have 20 to 24 usable hourly pairs each against 72 needed (snapshot of 21 December, 19:22 IST). A small shrinkage model beat the typical profile in 11 to 15 of 12 to 16 windows, but the windows span about half the day and none from 01:00 to 10:00. | Report 07; [data status](/docs/how-we-collect-city-data/) |
+| Indian bus-speed forecasts are better than the provider's typical day | unproven | Adaptive models are locked. Five cities have 21 to 25 usable hourly pairs each against 72 needed (snapshot of 22 December, 00:23 IST). A small shrinkage model beat the typical profile in 11 to 15 of 12 to 16 windows, but the windows span about half the day and none from 01:00 to 10:00. | Report 07; [data status](/docs/how-we-collect-city-data/) |
 | The public forecast service uses real-trained weights | not-built | It serves a model trained on synthetic data. | `README.md`; report 02 |
 | The Indian archive covers the whole day | measured | No. Night hours (00:00 to 06:00 IST) have zero usable pairs in all five cities. | [Data status](/docs/how-we-collect-city-data/) |
 | Planner routes reflect real bus speeds | measured | Real observed bus speeds, rolling median over the preceding hour, for covered stop pairs only. Not general traffic or car routes. | The planner; [comparing routes](/docs/route-lab/) |

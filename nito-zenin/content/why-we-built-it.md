@@ -1,6 +1,6 @@
 ---
 title: Why we built it this way
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Why
 order: 16
 status: {tag:measured} {tag:simulated} {tag:assumed}
@@ -143,7 +143,7 @@ About 4,400 minutes a month: over the free allowance.
 Loses pairs whenever a run is late: 12, 12 and 9.
 :::
 
-**Cost if wrong:** the delay model is assumed; and the schedule had not fired by 14:40 IST. [D28](/docs/decision-log/#D28), [D30](/docs/decision-log/#D30)
+**Cost if wrong:** the delay model is assumed, and the schedule fired only 3 times on its first day (16:41, 17:20, 18:56 IST), far below 40. [D28](/docs/decision-log/#D28), [D30](/docs/decision-log/#D30)
 
 ## 10. Store only if newer {#idempotent}
 

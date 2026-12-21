@@ -1,19 +1,19 @@
 ---
 title: How we collect data
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Data
 order: 9
 status: {tag:measured} {tag:assumed}
-decisions: D08, D27, D28, D30, D31, D32, D38, D58
+decisions: D08, D27, D28, D30, D31, D32, D38, D58, D60
 ---
 
-::tldr The only Indian data the project has is a public bus-speed feed that keeps no history, so every hour we fail to collect is lost for good. A collector fetches each city, `observe()` validates the rows, `archive()` keeps a snapshot only if it is newer, and `temporal_pairs()` pairs snapshots 60 to 80 minutes apart. At 19:22 IST on 21 December each of five cities had 20 to 24 of the 72 usable pairs the adaptive models need, and none between midnight and 6 a.m. Counts are {tag:measured}; the cloud schedule's pair rate is {tag:assumed}.
+::tldr The only Indian data the project has is a public bus-speed feed that keeps no history, so every hour we fail to collect is lost for good. A collector fetches each city, `observe()` validates the rows, `archive()` keeps a snapshot only if it is newer, and `temporal_pairs()` pairs snapshots 60 to 80 minutes apart. At 00:23 IST on 22 December each of five cities had 21 to 25 of the 72 usable pairs the adaptive models need. The first night frames arrived at 00:18 IST, but no night pair exists yet: a pair needs a second frame 60 to 80 minutes later. Counts are {tag:measured}; the cloud schedule's pair rate is {tag:assumed}.
 
 :::metrics
-20 to 24 | usable hourly pairs per city | measured | #pairs | - of 72 needed
-46 to 48 | snapshots per city in the archive | measured | #pairs |
-0 | pairs between 00:00 and 06:00 IST, any city | measured | #day-parts | - night never seen
-36 | minutes between cloud collector runs | assumed | #collectors | = 40 runs a day
+21 to 25 | usable hourly pairs per city | measured | #pairs | - of 72 needed
+49 to 52 | snapshots per city in the archive | measured | #pairs | = tiers 1 to 2
+0 | pairs between 00:00 and 06:00 IST, any city | measured | #day-parts | = first night frames at 00:18
+3 | scheduled cloud runs that fired, 21 December | measured | #collectors | = 16:41, 17:20, 18:56 IST
 :::
 
 ## From feed to training pair {#pipeline}
@@ -43,11 +43,11 @@ u_{old}^{(k+1)} \ge u_{new}^{(k)} ;; the next pair starts after the last target:
 
 ## The two collectors {#collectors}
 
-:::walkthrough collectors | Two collectors, the laptop watcher and the cloud job, feeding the same archive rule, with the failures each one hit. | The archive on this site holds the laptop's snapshots only; the cloud data stay private.
+:::walkthrough collectors | Two collectors, the laptop watcher and the cloud job, feeding the same archive rule, with the failures each one hit. | The archive holds both collectors' snapshots since the 19:20 IST merge; the raw cloud data stay private.
 1. **The laptop collector** runs `kaggle_resume_watch.py --mode local` under `systemd-inhibit`, scheduled by wall-clock time with retries, 168 cycles of 4,200 s.
-2. **What broke it:** closing the lid still suspends the laptop, it is off at night, and on 21 December a DNS outage stopped it from about 09:55 to 14:35 IST. {tag:measured}
+2. **What broke it:** closing the lid still suspends the laptop, it is off at night, and on 21 December a DNS outage stopped it from about 09:55 to 14:35 IST. It was restarted at 00:18 IST on 22 December and collected the first night-window frames. {tag:measured}
 3. **The cloud collector** runs every 36 minutes on a free scheduler, all five cities per run in 35 to 50 s, with a `latest.txt` per city so it never downloads the growing archive.
-4. **What broke it:** the schedule had not fired by 14:40 IST; only three manual runs exist, all successful. Its data stay in a private branch because the feed grants no right to redistribute them ([D32](/docs/decision-log/#D32)). {tag:unproven}
+4. **What happened:** the schedule first fired at 16:41 IST on 21 December, then at 17:20 and 18:56: three scheduled runs, not the 40 a day the 36-minute spacing asks for. Its 22 frames were merged into the local archive at 19:20 IST; the raw cloud data stay private because the feed grants no right to redistribute them ([D32](/docs/decision-log/#D32)). {tag:measured}
 5. **One rule for both:** `archive()` keeps a snapshot only if its source time is newer, so running both collectors does no harm.
 :::
 
@@ -70,16 +70,16 @@ The delay model behind that table is an assumption, not a measurement. {tag:assu
 
 ::chart data-pairs | Pairs per city against the 72-pair gate, generated from the same record as the tables.
 
-::chart data-dayparts | The same pairs by part of the Indian day. The hatched column is the night: no pairs anywhere.
+::chart data-dayparts | The same pairs by part of the Indian day. The hatched column is the night: frames since 00:18 IST, no pairs yet.
 
 :::annotated Bengaluru, from content/data/data-status.json | json
 {
   "city": "bengaluru",
-  "snapshots": 46, ;; saved feed updates
+  "snapshots": 49, ;; saved feed updates
   "first_source": "2026-12-17T11:12+05:30",
-  "last_source": "2026-12-21T19:17+05:30",
-  "usable_pairs": 20, ;; of 72 needed
-  "pairs_by_day_part": [0, 4, 5, 5, 6], ;; 00–06, 06–11, 11–16, 16–21, 21–24 IST; the night is empty
+  "last_source": "2026-12-22T00:18+05:30", ;; the first night frame
+  "usable_pairs": 21, ;; of 72 needed
+  "pairs_by_day_part": [0, 4, 5, 6, 6], ;; 00–06, 06–11, 11–16, 16–21, 21–24 IST; no night pair yet
   "days": 5,
   "has_weekday": true,
   "has_weekend": true,
@@ -89,13 +89,14 @@ The delay model behind that table is an assumption, not a measurement. {tag:assu
 
 ## What is proven and what is not {#proven}
 
-:::matrix Collection, 21 December 2026, 19:22 IST
+:::matrix Collection, 22 December 2026, 00:23 IST
 | Part | Status | What we know |
 |---|---|---|
-| Local collector | measured | running from fixed code; lost about 09:55 to 14:35 IST to a DNS outage |
+| Local collector | measured | lost about 09:55 to 14:35 IST to a DNS outage on 21 December; restarted at 00:18 IST on 22 December |
 | Cloud collector, manual runs | measured | three runs, all successful; repeat runs stored nothing twice |
-| Cloud collector, scheduled runs | unproven | none had appeared by 14:40 IST; not re-checked for this page |
-| Night coverage, 00:00 to 06:00 | not-built | depends on the cloud schedule firing |
+| Merge | measured | 22 cloud frames merged into the local archive at 19:20 IST, 21 December |
+| Cloud collector, scheduled runs | measured | fired 3 times (16:41, 17:20, 18:56 IST, 21 December); far fewer than the 40 a day planned |
+| Night coverage, 00:00 to 06:00 | unproven | first frames at 00:18 IST, 22 December; no night pair yet |
 | A forecast better than the typical profile on Indian data | unproven | the adaptive models are locked until 72 pairs |
 | Pune | not-built | not collected: its feed was not fresh enough |
 :::

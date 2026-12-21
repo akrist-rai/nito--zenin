@@ -1,6 +1,6 @@
 ---
 title: Nito Zenin: what has been shown, and what has not
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Start here
 order: 0
 ---
@@ -12,7 +12,7 @@ order: 0
 0.18% | less than riders who choose with a little randomness, at an assumed 30 s | simulated | /docs/scoreboard/#sensitivity | = essentially tied from 30 s to 300 s
 0% | of sudden route drops missed by the new detector (old rule: 34.5%) | simulated | /docs/detector/ | + 20 choices per window
 2.53 mph | forecast error of ST-Mamba at +15 min on real Los Angeles sensors | measured | /docs/model-ladder/ | + best single model
-20 to 24 | usable hourly pairs per Indian city, of 72 needed | measured | /docs/how-we-collect-city-data/#pairs | - no night pairs yet
+21 to 25 | usable hourly pairs per Indian city, of 72 needed | measured | /docs/how-we-collect-city-data/#pairs | - no night pairs yet
 0 | apps connected; no rider has received advice | not-built | /docs/roadmap/ |
 :::
 

@@ -131,7 +131,7 @@ test('The Bengaluru record on the collection page is the committed data-status r
   const block = body.match(/:::annotated Bengaluru[^\n]*\n([\s\S]*?)\n:::/)[1];
   const json = JSON.parse(block.split('\n').map((l) => l.replace(/ ;; .*$/, '')).join('\n').replace(/,(\s*[}\]])/g, '$1'));
   assert.deepEqual(json, city);
-  assert.equal(data.generated_at, '2026-12-21T19:22+05:30');
+  assert.ok(body.includes(data.generated_at.slice(11, 16) + ' IST'), 'the page names the time of the committed record'); // refreshed by india.status_snapshot
   const pairs = data.cities.map((c) => c.usable_pairs);
   assert.ok(body.includes(`${Math.min(...pairs)} to ${Math.max(...pairs)}`) && body.includes('72'));
   assert.ok(getPage('how-we-collect-city-data').dateLabel === 'Data as of');

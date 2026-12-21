@@ -592,16 +592,16 @@
   {
    "id": "data-now",
    "values": [
-    "20",
-    "23",
+    "21",
     "24",
+    "25",
     "5"
    ],
    "source": "nito-zenin/content/data/data-status.json",
    "needles": [
-    "\"usable_pairs\": 20",
-    "\"usable_pairs\": 23",
+    "\"usable_pairs\": 21",
     "\"usable_pairs\": 24",
+    "\"usable_pairs\": 25",
     "\"days\": 5"
    ]
   },
@@ -992,27 +992,59 @@
    ]
   },
   {
-   "id": "data-1922",
+   "id": "data-0023",
    "values": [
-    "46",
-    "47",
-    "48",
-    "20",
-    "23",
+    "49",
+    "50",
+    "51",
+    "52",
+    "21",
     "24",
+    "25",
     "2",
-    "19:22"
+    "00:23",
+    "00:18"
    ],
    "source": "nito-zenin/content/data/data-status.json",
    "needles": [
-    "\"snapshots\": 46",
-    "\"snapshots\": 47",
-    "\"snapshots\": 48",
-    "\"usable_pairs\": 20",
-    "\"usable_pairs\": 23",
+    "\"snapshots\": 49",
+    "\"snapshots\": 50",
+    "\"snapshots\": 51",
+    "\"snapshots\": 52",
+    "\"usable_pairs\": 21",
     "\"usable_pairs\": 24",
+    "\"usable_pairs\": 25",
     "\"tier\": 2",
-    "19:22"
+    "00:23",
+    "00:18"
+   ]
+  },
+  {
+   "id": "collection-log",
+   "values": [
+    "3",
+    "16:41",
+    "17:20",
+    "18:56",
+    "19:20",
+    "22",
+    "00:18",
+    "09:55",
+    "14:35",
+    "40"
+   ],
+   "source": "nito-zenin/content/data/collection-log.json",
+   "needles": [
+    "\"scheduled_cloud_runs\": 3",
+    "16:41",
+    "17:20",
+    "18:56",
+    "19:20",
+    "\"merged_frames\": 22",
+    "00:18",
+    "09:55",
+    "14:35",
+    "\"planned_runs_per_day\": 40"
    ]
   },
   {

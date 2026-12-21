@@ -154,6 +154,12 @@ Patrick Hand (`hand(...)`); numbered markers are `mark(p, x, y, n)`. Data-bearin
 `content/data/technical/*.json` and `content/data/data-status.json`, so `node scripts/make-diagrams.mjs` after a
 re-export keeps them current. Every box is labelled with the real module or function name.
 
+Collector events that no file in the archive records (scheduled cloud runs, merges, restarts) go in
+`content/data/collection-log.json` with the time, what happened and the archive cross-check, and are pinned from there
+(registry id `collection-log`). Counts are never typed: refresh them with `python -m india.status_snapshot --archive
+<archive> --out nito-zenin/content/data/data-status.json` and `python nito-zenin/tools/export_technical_data.py status
+--archive <archive>`, both read-only on the archive.
+
 ### Page layout and moved pages
 
 `SLUGS` and `GROUPS` in `src/lib/content.ts` define the reading order (Start here, How it is built, Data, Serving,

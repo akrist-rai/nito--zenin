@@ -1,18 +1,18 @@
 {
  "type": "timeline",
  "title": "When each city was actually collected",
- "desc": "One lane per city from 17 December 2026 00:00 IST. A blue span is a run of snapshots no more than 80 minutes apart; a mark labels each gap of eight hours or more (the nights, when the laptop collector was off). 234 snapshots in all, read from the archive's file names (source timestamps) at export time.",
+ "desc": "One lane per city from 17 December 2026 00:00 IST. A blue span is a run of snapshots no more than 80 minutes apart; a mark labels each gap of eight hours or more (the nights, when the laptop collector was off). 253 snapshots in all, read from the archive's file names (source timestamps) at export time.",
  "status": "measured",
  "source": {
   "label": "archive history file names",
   "href": "/docs/how-we-collect-city-data/#timeline"
  },
  "start": 0,
- "end": 5.0,
+ "end": 5.04,
  "unit": "days from 17 Dec",
  "lanes": [
   {
-   "label": "Bengaluru (46 snapshots)",
+   "label": "Bengaluru (49 snapshots)",
    "spans": [
     {
      "from": 0.467,
@@ -112,8 +112,20 @@
     },
     {
      "from": 4.608,
-     "to": 4.803,
-     "label": "8 snapshots",
+     "to": 4.852,
+     "label": "9 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.95,
+     "to": 4.971,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 5.013,
+     "to": 5.034,
+     "label": "1 snapshot",
      "tone": "main"
     }
    ],
@@ -137,7 +149,7 @@
    ]
   },
   {
-   "label": "Chennai (47 snapshots)",
+   "label": "Chennai (51 snapshots)",
    "spans": [
     {
      "from": 0.474,
@@ -237,8 +249,20 @@
     },
     {
      "from": 4.608,
-     "to": 4.803,
-     "label": "8 snapshots",
+     "to": 4.852,
+     "label": "9 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.908,
+     "to": 4.95,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 5.013,
+     "to": 5.034,
+     "label": "1 snapshot",
      "tone": "main"
     }
    ],
@@ -262,7 +286,7 @@
    ]
   },
   {
-   "label": "Delhi (46 snapshots)",
+   "label": "Delhi (50 snapshots)",
    "spans": [
     {
      "from": 0.474,
@@ -362,8 +386,20 @@
     },
     {
      "from": 4.608,
-     "to": 4.803,
-     "label": "8 snapshots",
+     "to": 4.852,
+     "label": "9 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.908,
+     "to": 4.95,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 5.013,
+     "to": 5.034,
+     "label": "1 snapshot",
      "tone": "main"
     }
    ],
@@ -387,7 +423,7 @@
    ]
   },
   {
-   "label": "Hyderabad (48 snapshots)",
+   "label": "Hyderabad (52 snapshots)",
    "spans": [
     {
      "from": 0.476,
@@ -481,8 +517,14 @@
     },
     {
      "from": 4.61,
-     "to": 4.805,
-     "label": "8 snapshots",
+     "to": 4.951,
+     "label": "11 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 5.015,
+     "to": 5.035,
+     "label": "1 snapshot",
      "tone": "main"
     }
    ],
@@ -506,7 +548,7 @@
    ]
   },
   {
-   "label": "Mumbai (47 snapshots)",
+   "label": "Mumbai (51 snapshots)",
    "spans": [
     {
      "from": 0.474,
@@ -606,8 +648,20 @@
     },
     {
      "from": 4.608,
-     "to": 4.803,
-     "label": "8 snapshots",
+     "to": 4.852,
+     "label": "9 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.908,
+     "to": 4.95,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 5.013,
+     "to": 5.034,
+     "label": "1 snapshot",
      "tone": "main"
     }
    ],
@@ -637,6 +691,6 @@
    "india/pipeline.py archive layout",
    "archive <city>/history/*.json file names"
   ],
-  "generated": "2026-12-21"
+  "generated": "2026-12-22"
  }
 }
