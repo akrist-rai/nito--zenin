@@ -5,7 +5,7 @@ import Koa, {type Context, type Middleware} from 'koa';
 import compress from 'koa-compress';
 import send from 'koa-send';
 import Router from '@koa/router';
-import {allowsInlineStyles, BASE_CSP, cspFor, hashesOfFile} from './csp';
+import {allowsInlineStyles, auditBuild, BASE_CSP, cspFor, hashesOfFile, isFramedDocument} from './csp';
 import {parseDecisions} from './decisions';
 import {createProxy} from './proxy';
 import {cachedFile, statusReader} from './status';
@@ -17,6 +17,8 @@ export type AppOptions = {
   statusFile: string;
   /** Upstream timeout for the Python proxy; default 30 s. Injectable for tests. */
   proxyTimeoutMs?: number;
+  /** Receives the CSP audit warnings printed when the app is created (inline scripts that will not be hashed); default console.warn. */
+  warn?: (message: string) => void;
 };
 
 export {BASE_CSP as CSP} from './csp';
@@ -105,7 +107,7 @@ function staticMiddleware(buildDir: string): Middleware {
       const page = await fileOf('404.html');
       if (page) {
         await send(ctx, page, {root, hidden: false, index: false});
-        ctx.set('Content-Security-Policy', cspFor(await hashesOfFile(join(root, page)), {inlineStyles: allowsInlineStyles(page)}));
+        ctx.set('Content-Security-Policy', cspFor(await hashesOfFile(join(root, page), page), {inlineStyles: allowsInlineStyles(page), framed: isFramedDocument(page)}));
         ctx.status = 404;
         ctx.set('Cache-Control', CACHE_HTML);
       } else {
@@ -134,14 +136,14 @@ function staticMiddleware(buildDir: string): Middleware {
       const found = await fileOf(candidate);
       if (!found) continue;
       const html = /\.html?$/.test(found);
-      const hashes = html ? await hashesOfFile(join(root, found)) : [];
+      const hashes = html ? await hashesOfFile(join(root, found), found) : [];
       await send(ctx, found, {
         root,
         hidden: false,
         index: false,
         setHeaders: (res) => {
           res.setHeader('Cache-Control', html ? CACHE_HTML : isHashed(found) ? CACHE_HASHED : CACHE_OTHER);
-          if (html) res.setHeader('Content-Security-Policy', cspFor(hashes, {inlineStyles: allowsInlineStyles(found)}));
+          if (html) res.setHeader('Content-Security-Policy', cspFor(hashes, {inlineStyles: allowsInlineStyles(found), framed: isFramedDocument(found)}));
         },
       });
       return;
@@ -166,6 +168,10 @@ export function createApp(opts: AppOptions): Koa {
     ctx.set('Allow', 'GET, HEAD');
     json(ctx, 405, {error: 'method not allowed'});
   });
+
+  // Fail closed and say so: inline scripts the CSP will not hash are named once, at start.
+  const warn = opts.warn ?? ((m: string) => console.warn(m));
+  try { for (const problem of auditBuild(opts.buildDir)) warn('csp: ' + problem); } catch { /* a missing build dir is reported by the static middleware */ }
 
   app.use(guard);
   app.use(compress({threshold: 1024}));

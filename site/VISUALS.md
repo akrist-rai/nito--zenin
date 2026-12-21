@@ -116,3 +116,23 @@ In the Bun workspace (`site/`) the same registry is checked by `bun run check` (
 - With `NUMBERS_SOURCE_ROOT=<main checkout>` set, every source must be reachable; an unreachable one is an error, tracked or not.
 - `bun scripts/check-content.ts --strict` makes any skipped entry an error. Strict mode is only ever turned on by that flag.
   `CI=1` does not enable it: GitHub Actions sets `CI`, and the untracked research sources can never be reachable there.
+
+## Colour and contrast notes
+
+`bun test` (tests/contrast.test.ts) measures 51 text pairs per theme (4.5:1 or better) and the chart marks (3:1). One exemption
+is deliberate: the light-theme `--viz-muted` (#9a9a9a, 2.81:1) is not held to the 3:1 chart-mark rule, because `src/styles/visuals.css`
+is a verbatim copy of the old design's colours and the mark it colours is the dashed, always-labelled baseline. Light
+`--viz-second` (3.02:1) passes. In the dark theme every mark passes. A contrast pair that names a selector no stylesheet rule
+has makes the test throw, so a renamed class cannot pass quietly.
+
+## Build requirements
+
+- Bun (install, scripts, tests, the Koa server) and **Node.js 22.17 or newer on `PATH`** (tested with 22.22.1; `package.json`
+  `engines` says `>=22.17.0`, SvelteKit 3's own minimum). `bun run build` runs Vite under `node` on purpose: under Bun's runtime
+  Vite's prerender step exited 0 and wrote nothing.
+- `bun run build` first runs `bun run build:content` (the `prebuild` hook), then `scripts/build-site.ts`. `BASE_PATH=/nito--zenin bun run build`
+  builds for GitHub Pages; the same value must be set for both steps, which the hook does because the environment is inherited.
+- `bun run typecheck` and `bun run check:types` run `svelte-kit sync` first (the generated `$types` files are needed by `tsc`).
+- The Koa server (`bun run serve` / `bun run server/index.ts`) sends a script hash only for the files in `INLINE_SCRIPT_ALLOWLIST`
+  (server/csp.ts: the decision-log page and the standalone architecture document, each with a pinned inline-script count) and warns
+  at start about any other inline script, which the browser then blocks. A new page that needs client code must be added there on purpose.

@@ -1,7 +1,9 @@
 // WCAG contrast of the text colours in both themes, computed from the real stylesheets (app.css, visuals.css, dark.css):
 // a small CSS reader applies the cascade for "light" (no media rule) and "dark" (prefers-color-scheme: dark) and
-// resolves var(). Text must reach 4.5:1. Chart marks are measured against 3:1 and reported, not failed: the
-// verbatim visuals.css draws a muted baseline in grey, which is a mark, always labelled and also told by its dash.
+// resolves var(). Text must reach 4.5:1. A pair that names a selector no rule has throws (no silent body-on-body).
+// Chart marks are measured against 3:1. Exemption: the light --viz-muted (#9a9a9a, 2.81:1) is not enforced, because
+// visuals.css is a verbatim copy of the old design's colours and that mark is the dashed, always-labelled baseline;
+// light --viz-second (3.02:1) passes. Dark values all pass.
 import {expect, test} from 'bun:test';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -121,37 +123,56 @@ const PAIRS: Pair[] = [
   pair('matrix measured link', '.mx-measured a', '.mx-measured'),
 ];
 
-function colours(theme: 'light' | 'dark', p: Pair): {fg: string; bg: string} {
-  const v = vars(theme);
-  const get = ([sel, props]: [string, string[]], fallbackSel: string, fallbackProps: string[]) => {
-    if (sel === ':root') return resolveColour(theme, `var(${props[0]})`);
-    // a rule may set `background: var(--x)`; the body's colours come from var(--ink) / var(--paper)
-    const raw = lookup(theme, sel, props) ?? lookup(theme, fallbackSel, fallbackProps) ?? (fallbackProps === BG ? v['--paper'] : v['--ink']);
-    const value = props[0].startsWith('--') ? `var(${props[0]})` : raw;
-    return resolveColour(theme, value === 'inherit' ? (lookup(theme, fallbackSel, fallbackProps) ?? v['--ink']) : value);
-  };
-  const bgRaw = p.bg[1][0].startsWith('--') ? `var(${p.bg[1][0]})` : undefined;
-  const bg = bgRaw ? resolveColour(theme, bgRaw) : get(p.bg, 'body', BG);
-  // the body's own background is on html/body: fall back to --paper
-  return {fg: get(p.fg, 'body', FG), bg};
+const selectorExists = (sel: string) => all.some((r) => r.selectors.includes(sel));
+
+/** Throws when a pair names a selector that no stylesheet rule has (a typo or a renamed class must not pass quietly). */
+function mustExist(name: string, role: string, sel: string) {
+  if (sel !== ':root' && !selectorExists(sel)) throw new Error(`contrast pair "${name}": ${role} selector ${sel} matches no rule in app.css, visuals.css or dark.css`);
 }
+
+function colours(theme: 'light' | 'dark', p: Pair): {fg: string; bg: string} {
+  mustExist(p.name, 'foreground', p.fg[0]);
+  mustExist(p.name, 'background', p.bg[0]);
+  const v = vars(theme);
+  // A rule that exists but sets no colour inherits the page colours (ink on paper); only that case falls back.
+  const get = ([sel, props]: [string, string[]], inheritedProps: string[]) => {
+    if (sel === ':root' || props[0].startsWith('--')) return resolveColour(theme, `var(${props[0]})`);
+    const raw = lookup(theme, sel, props) ?? lookup(theme, 'body', inheritedProps) ?? (inheritedProps === BG ? v['--paper'] : v['--ink']);
+    return resolveColour(theme, raw === 'inherit' ? (lookup(theme, 'body', inheritedProps) ?? v['--ink']) : raw);
+  };
+  return {fg: get(p.fg, FG), bg: get(p.bg, BG)};
+}
+
+function failuresFor(theme: 'light' | 'dark', pairs: Pair[]): {failures: string[]; lowest: number} {
+  const failures: string[] = [];
+  let lowest = Infinity;
+  for (const p of pairs) {
+    const {fg, bg} = colours(theme, p);
+    const ratio = contrast(fg, bg);
+    const min = p.name.includes('non-text') ? 3 : 4.5;
+    lowest = Math.min(lowest, ratio);
+    if (ratio < min) failures.push(`${p.name}: ${fg} on ${bg} = ${ratio.toFixed(2)} (needs ${min})`);
+  }
+  return {failures, lowest};
+}
+
+test('a pair that names a selector no rule has makes the check fail instead of comparing body with body', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    expect(() => failuresFor(theme, [...PAIRS, pair('typo in foreground', '.tag-mesured', '.tag-measured')])).toThrow(/foreground selector \.tag-mesured matches no rule/);
+    expect(() => failuresFor(theme, [...PAIRS, pair('typo in background', '.tag-measured', '.no-such-surface')])).toThrow(/background selector \.no-such-surface matches no rule/);
+  }
+  // the lookup still resolves what exists: a known-bad combination is reported, not thrown
+  expect(failuresFor('light', [pair('grey on white', '.post .post-date', 'body')]).failures).toEqual([]);
+});
 
 for (const theme of ['light', 'dark'] as const) {
   test(`text contrast is at least 4.5:1 in the ${theme} theme`, () => {
-    const failures: string[] = [];
-    const report: string[] = [];
-    for (const p of PAIRS) {
-      const {fg, bg} = colours(theme, p);
-      const ratio = contrast(fg, bg);
-      const min = p.name.includes('non-text') ? 3 : 4.5;
-      report.push(`${p.name}: ${ratio.toFixed(2)}`);
-      if (ratio < min) failures.push(`${p.name}: ${fg} on ${bg} = ${ratio.toFixed(2)} (needs ${min})`);
-    }
-    console.log(`contrast (${theme}): lowest ${Math.min(...report.map((r) => Number(r.split(': ')[1]))).toFixed(2)} over ${report.length} pairs`);
+    const {failures, lowest} = failuresFor(theme, PAIRS);
+    console.log(`contrast (${theme}): lowest ${lowest.toFixed(2)} over ${PAIRS.length} pairs`);
     expect(failures).toEqual([]);
   });
 
-  test(`chart marks reach 3:1 on the page surface in the ${theme} theme (reported; the muted baseline is allowed to fall short)`, () => {
+  test(`chart marks reach 3:1 on the page surface in the ${theme} theme (reported; the muted baseline is exempt, see the header)`, () => {
     const v = vars(theme);
     const surface = resolveColour(theme, v['--viz-surface']);
     const marks = ['--viz-main', '--viz-accent', '--viz-second', '--viz-muted', '--viz-axis'];

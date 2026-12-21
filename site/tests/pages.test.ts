@@ -8,7 +8,7 @@ import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync} fr
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {createApp} from '../server/app';
-import {cspFor, inlineScriptHashes} from '../server/csp';
+import {auditBuild, cspFor, INLINE_SCRIPT_ALLOWLIST, inlineScriptHashes, inlineScripts} from '../server/csp';
 import {repo, site} from './helpers';
 
 type Built = {root: string; dir: string; pages: {slug: string; title: string; decisionIds: string[]}[]};
@@ -61,12 +61,33 @@ describe('every page is prerendered', () => {
     }
   });
 
-  test('the home page ships no script and no __data.json, and every page links its stylesheet', () => {
+  test('no guide page except the decision log contains a <script> tag, and no __data.json is written', () => {
     for (const p of plain.pages.filter((x) => x.slug !== 'decision-log')) expect(htmlOf(plain, p.slug), p.slug).not.toMatch(/<script/i);
     const files: string[] = [];
     const walk = (d: string) => readdirSync(d, {withFileTypes: true}).forEach((e) => (e.isDirectory() ? walk(join(d, e.name)) : files.push(e.name)));
     walk(plain.dir);
     expect(files).not.toContain('__data.json');
+  });
+});
+
+describe('inline scripts, per file (BASE_PATH build)', () => {
+  const htmlFiles = (dir: string, prefix = ''): string[] =>
+    readdirSync(dir, {withFileTypes: true}).flatMap((e) => (e.isDirectory() ? htmlFiles(join(dir, e.name), prefix + e.name + '/') : /\.html?$/.test(e.name) ? [prefix + e.name] : []));
+
+  test('the decision log has exactly one inline script, the architecture document its pinned count, every other file none', () => {
+    const counts = Object.fromEntries(htmlFiles(based.dir).map((f) => [f, inlineScripts(readFileSync(join(based.dir, f), 'utf8')).length]));
+    const expected: Record<string, number> = {};
+    for (const f of Object.keys(counts)) expected[f] = INLINE_SCRIPT_ALLOWLIST[f]?.scripts ?? 0;
+    expect(counts['docs/decision-log/index.html']).toBe(1);
+    expect(counts['architecture/target-architecture.html']).toBe(INLINE_SCRIPT_ALLOWLIST['architecture/target-architecture.html'].scripts);
+    expect(Object.keys(counts).length).toBeGreaterThanOrEqual(29);
+    expect(counts).toEqual(expected);
+    expect(Object.entries(counts).filter(([, n]) => n > 0).map(([f]) => f).sort()).toEqual(['architecture/target-architecture.html', 'docs/decision-log/index.html']);
+  });
+
+  test('the server audit of both real builds finds nothing to warn about', () => {
+    expect(auditBuild(based.dir)).toEqual([]);
+    expect(auditBuild(plain.dir)).toEqual([]);
   });
 });
 
@@ -193,6 +214,20 @@ describe('served by the Koa app under the strict CSP', () => {
 
     const doc = await fetch(`${url}/docs/scoreboard/`);
     expect(doc.headers.get('content-security-policy')).toBe(cspFor([]));
+    expect(doc.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+  });
+
+  test("the standalone architecture document may be framed by this site; no guide page may", async () => {
+    const arch = await fetch(`${url}/architecture/target-architecture.html`);
+    const csp = arch.headers.get('content-security-policy')!;
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toMatch(/script-src 'self' 'sha256-[^']+' 'sha256-[^']+';/);
+    for (const p of plain.pages) {
+      const res = await fetch(`${url}${p.slug === 'index' ? '/' : `/docs/${p.slug}/`}`);
+      expect(res.headers.get('content-security-policy'), p.slug).toContain("frame-ancestors 'none'");
+    }
   });
 
   test('no built page uses an inline style, an inline event handler or a javascript: url', () => {
