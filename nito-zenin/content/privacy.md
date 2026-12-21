@@ -1,9 +1,9 @@
 ---
 title: Export and privacy
-date: Dec 20, 2026
-description: Where do our coordinates go when we plan a trip, and what is in the file we export? In this guide, we’ll follow the data, save a route as GeoJSON, and keep it private.
+date: Dec 21, 2026
+description: Where do our coordinates go when we plan a trip, what is in the file we export, and what is the design intent for rider data in the coordination experiment? The last part is a design, not a running system, and not legal advice.
 group: Help
-order: 7
+order: 14
 ---
 
 ## Who sees what
@@ -53,3 +53,18 @@ Keep it private, and inspect the source terms before sharing it.
 ## Keeping it reproducible
 
 A route is only as repeatable as the observations behind it, so store the originating snapshot and the petrol assumptions alongside the file. A new collection can change which links are supported. And remember that the exported line doesn’t describe turn permissions or approved driving directions; it’s a record of what buses did, not a set of instructions.
+
+## Rider data in the coordination experiment
+
+The sections above are about the planner. This one is about the coordination idea, where the question is what an app would have to share.
+
+**What the code does today.** The Route lab and its allocation endpoint take counts of trips per route and the routes themselves. As written they take no rider identifiers, store no trips and dispatch nobody. The replay uses invented trips. There is no pilot, no connection to any ride-hailing or navigation company, and no audit of any of this by anyone outside the project.
+
+**The design intent.** These are goals for a future system, and none is built: {tag:not-built}
+
+- Riders opt in. Taking part is voluntary and can be withdrawn.
+- Only aggregate counts per route and time window leave an app. No individual's trip is shared with other apps or with a coordinator.
+- A share of riders is left uncoordinated as a control group, drawn at random, so effects can be measured. This also needs consent that says so.
+- No rider repeatedly gets the longer route. A cap on the extra time any rider can be given, and rotation credits, are part of the design.
+
+**Data-protection law.** India's Digital Personal Data Protection Act, 2023, covers personal data, which includes location. Consent, a stated purpose and limits on how long data is kept all apply to anything that handles real riders. The review could not open the official text and the sources it did read disagree on some dates, so **we do not state the Act's details here and nothing on this site is legal advice**. Anyone planning a pilot with real riders should take legal advice first.

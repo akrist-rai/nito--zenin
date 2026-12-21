@@ -1,9 +1,9 @@
 ---
 title: Reading the traffic map
-date: Dec 20, 2026
+date: Dec 21, 2026
 description: What do the colours on the map actually mean? In this guide, we’ll read the traffic overlay, open a single link, and learn what counts as an unusual slowdown.
-group: Traffic map
-order: 4
+group: Using the planner
+order: 11
 ---
 
 ## Colours
@@ -12,13 +12,13 @@ The traffic overlay colours each observed link by how much speed it has *lost*, 
 
 ## Opening a link
 
-Select a link and the panel tells us four things: the observed speed, the **support** behind it (how many readings it rests on), the typical speed for that hour, and which model produced the next-hour value. Unknown speeds stay blank. Each link can use a different model, so two neighbouring streets can have forecasts that come from different places.
+Select a link and the panel tells us four things: the observed speed, the **support** behind it (how many readings it rests on, see the [glossary](/docs/glossary/)), the typical speed for that hour, and which model produced the next-hour value. Unknown speeds stay blank. Each link can use a different model, so two neighbouring streets can have forecasts that come from different places.
 
 ## Where the next hour comes from
 
 Three sources appear in the panel, and they mean quite different things.
 
-**Hourly profile** is the expected speed at the next clock hour, taken from the typical day. **Last observation** carries the latest speed forward, which is a good bet while a disruption is sustained. **Learned corrections** need a local history and a validation check before we’ll use them; the [forecasts page](/docs/forecasts/) explains how that choice is made.
+**Hourly profile** is the expected speed at the next clock hour, taken from the typical day. **Last observation** carries the latest speed forward, which is a good bet while a disruption is sustained. **Learned corrections** need a local history and a validation check before we’ll use them. No Indian city has enough history yet, so today the next hour comes from the profile or the last observation. The [forecasts page](/docs/forecasts/) explains why.
 
 ## Unusual slowdowns
 

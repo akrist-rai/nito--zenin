@@ -1,7 +1,8 @@
 import {Doc} from '@/components/Doc';
-import {getHome} from '@/lib/content';
+import {getHome, getPages} from '@/lib/content';
 
 export default function Home() {
   const page = getHome();
-  return <Doc title={page.title} date={page.date} tldr={page.tldr} html={page.html} />;
+  const first = getPages()[0];
+  return <Doc title={page.title} date={page.date} dateLabel={page.dateLabel} tldr={page.tldr} html={page.html} next={{slug: first.slug, title: first.title}} />;
 }

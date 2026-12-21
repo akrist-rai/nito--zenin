@@ -18,6 +18,7 @@ test('The guide has a complete reading order and every article is reachable', ()
     assert.doesNotMatch(markup, /{{|::diagram|:::aside|undefined|\[\^/);
     for (const [,href] of markup.matchAll(/href="([^"]+)"/g)) {
       if (/^https?:/.test(href)) continue;
+      if (href.startsWith(base + '/architecture/')) continue; // static asset copied from public/
       const [path, id] = href.split('#');
       const target = path ? byPath.get(path) : page;
       assert.ok(target, href);
@@ -38,7 +39,7 @@ test('Generated links keep the deployment prefix and use a separate planner orig
     encoding: 'utf8',
   });
   const links = JSON.parse(out.trim().split('\n').pop());
-  assert.match(links.home, /href="\/guide\/docs\/trip-planner\/"/);
+  assert.match(links.home, /href="\/guide\/docs\/findings\/"/);
   assert.match(links.lab, /href="https:\/\/example.org\/traffic\/lab.html"/);
 });
 

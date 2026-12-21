@@ -13,9 +13,10 @@
     <a href="https://github.com/akrist-rai/nito--zenin" target="_blank" rel="noopener noreferrer" aria-label="Nito Zenin on GitHub">github</a></nav>
 </header>
 <main>
-  <h1>What if everyone took the fastest route?</h1>
-  <small>Route lab · synthetic network</small>
-  <p>Two groups share a junction. See how each recommendation changes the wait for everyone behind it.</p>
+  <h1>Does coordinating routes beat riders choosing for themselves?</h1>
+  <small>Route lab · synthetic network · not real traffic</small>
+  <p>Two groups share a junction. We replay the same departures under five ways of choosing routes and compare the total travel time against <strong>two</strong> baselines, because the answer depends on which one you pick.</p>
+  <p class="scope" role="note"><strong>Simulated.</strong> One five-route network with invented capacities and a hand-written traffic generator. No real rider, signal or app is involved, and no ride-hailing company is connected. The softmax riders choose with an assumed 30 second temperature that has not been checked against real riders. <a id="guideLink" href="http://127.0.0.1:8788/docs/evidence/">What is and is not shown</a></p>
   <form>
     <label>Route B scenario
       <select id="event">
@@ -35,41 +36,49 @@
   <p id="status" role="status"></p>
   <div id="results" hidden>
     <section class="totals">
-      <div><small>18 minutes of departures</small><h2 id="outcome"></h2><p>Across all trips compared with independent fastest routes.</p></div>
+      <div class="headline">
+        <small>Coordinated routing, 18 minutes of departures, this run only</small>
+        <h2 id="vsFastest"></h2><p><b>against</b> everyone taking the fastest route (herd baseline)</p>
+        <h2 id="vsLogit"></h2><p><b>against</b> riders who choose by softmax on travel time (assumed 30 s)</p>
+      </div>
       <table>
-        <caption>Travel time in vehicle-minutes and peak load as a share of capacity</caption>
-        <thead><tr><th>Policy</th><th>All trips</th><th>Other users</th><th>Peak</th></tr></thead>
+        <caption>Travel time in vehicle-minutes, peak load as a share of capacity, and the saving of each policy against both baselines. A negative saving means more travel time.</caption>
+        <thead><tr><th scope="col">Policy</th><th scope="col">All trips</th><th scope="col">Other users</th><th scope="col">Peak</th><th scope="col">vs fastest</th><th scope="col">vs softmax</th></tr></thead>
         <tbody></tbody>
       </table>
+    </section>
+    <section class="seeds">
+      <h2>One run is one draw</h2>
+      <p>Over 40 delay runs (seeds 100 to 139, 36 trips per window) coordination saved <strong>9.09%</strong> against the fastest-route baseline in 40 of 40 seeds, and <strong>0.18%</strong> against softmax riders at the assumed 30 s temperature, better in only 35 of 40 seeds. That figure is fragile: it is in a flat region where coordination and softmax riders are essentially tied (60 s: -0.05%, 15 of 40 seeds; 120 s: 0.06%; 300 s: 0.16%), and it is large only if riders react very sharply to travel time (10 s: 2.76%; 5 s: 5.22%). The temperature has never been measured on real riders. With no delay the saving against softmax riders was 0.84%, and with a clear-road shift 1.38%. These averages are for the default demand and temperature. Change either and they change; the guide has the full temperature table. At heavy load (90 to 120 trips per window, junction overloaded) the saving against softmax riders was 7.0% and 8.6% in the same seeds. Reproduce with <code>python -m controllers.replay --start-seed 100 --seeds 40</code>, adding <code>--demand 90</code> or <code>--demand 120</code> for the heavy-load figures.</p>
     </section>
     <section class="timeline">
       <h2>Who still chooses B? <output id="clock" for="step"></output></h2>
       <p>Share of 40 independent riders in each window. Slide to inspect an assignment.</p>
       <div id="bars" aria-hidden="true"></div>
-      <input type="range" id="step" aria-label="Departure window" min="0" max="35" value="13">
+      <input type="range" id="step" aria-label="Departure window, in half-minute steps from the start of the replay" min="0" max="35" value="13">
       <div class="ticks"><span>0 min</span><span>6 min</span><span>12 min</span><span>18 min</span></div>
       <div id="signal"></div>
     </section>
     <div class="grid">
       <section>
         <h2>Where trips go</h2>
-        <p>Routes A and D use the same junction J. Each row counts new participating trips.</p>
-        <div class="legend"><span>Fastest</span><span>Coordinated</span></div>
+        <p>Routes A and D use the same junction J. Each row counts new participating trips in this window.</p>
+        <div class="legend"><span>Fastest</span><span>Softmax riders</span><span>Coordinated</span></div>
         <div id="routes"></div>
         <p id="junction"></p>
       </section>
       <section>
-        <h2>Learning the wait on B</h2>
+        <h2>Wait model on B</h2>
         <p id="cycle"></p>
         <dl id="waits"></dl>
-        <p>Training uses arrival times and extra seconds only. The generator keeps its light schedule hidden. Errors exclude the separate 90 s disruption.</p>
+        <p>This is a supervised fit on synthetic data. It sees arrival times and extra seconds, and the generator's true cycle lies inside the range it searches. It does <strong>not</strong> show that a real signal's timing can be learned from riders or buses. Errors exclude the separate 90 s disruption.</p>
       </section>
     </div>
     <details><summary>How to interpret this replay</summary>
       <p>Each policy receives the same departure requests and 54 other trips per window. Each keeps its own congestion history. Peak load includes residual queues. Values above 100% indicate overload.</p>
-      <p>Fastest sends each group to its lowest estimated time. Split considers the delay each new trip adds for other users. Learned wait adds a recurring delay estimate. Coordinated also responds to sudden changes in independent route choices.</p>
-      <p>Each assignment stays within 20% of the fastest current risk-adjusted estimate. Later trips can still change the final time. A warning adds a temporary 20-second penalty to the estimate and routing score while delay reports catch up. The four-window reporting lag is an assumption.</p>
-      <p>This example uses invented trips and capacities. It has no live signals or connection to a ride-hailing service.</p>
+      <p><b>Fastest:</b> every rider in a group sees the same travel times and takes the lowest, so the whole group moves together. This is a herd by construction. <b>Softmax riders:</b> each rider independently picks a route with probability proportional to exp(−time ÷ 30 s). There is no coordination, and the 30 s is assumed. <b>Split:</b> considers the delay each new trip adds for other users. <b>Split + learned wait:</b> adds a recurring delay estimate. <b>Coordinated:</b> also responds to sudden changes in independent route choices.</p>
+      <p>Each assignment stays within 20% of the fastest current risk-adjusted estimate. Later trips can still change the final time. When the avoidance monitor raises a warning, the estimate for B gets a temporary 20 second penalty while delay reports (assumed to arrive four windows late) catch up. The monitor in this demo is the older threshold rule. A sequential detector beat it in a separate simulation but is not in this lab; <a id="detectorLink" href="http://127.0.0.1:8788/docs/detector/">see the comparison and its limits</a>.</p>
+      <p>This example uses invented trips and capacities. It has no live signals and no connection to a ride-hailing service.</p>
     </details>
   </div>
 </main>

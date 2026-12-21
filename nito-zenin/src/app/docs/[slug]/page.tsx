@@ -19,5 +19,5 @@ export default async function DocPage({params}: {params: Promise<{slug: string}>
   const all = getPages();
   const i = all.findIndex((p) => p.slug === slug);
   const nb = (p?: {slug: string; title: string}) => (p ? {slug: p.slug, title: p.title} : null);
-  return <Doc title={page.title} date={page.date} tldr={page.tldr} html={page.html} prev={nb(all[i - 1])} next={nb(all[i + 1])} />;
+  return <Doc title={page.title} group={page.group} date={page.date} dateLabel={page.dateLabel} tldr={page.tldr} html={page.html} prev={nb(all[i - 1])} next={nb(all[i + 1])} />;
 }
