@@ -48,7 +48,7 @@ order: 16
 
 **Synthetic.** Made up by our own code. Synthetic results tell us how a method behaves under conditions we chose. They do not describe a real city.
 
-**Temperature.** See softmax rider. It is an assumed number here, not measured.
+**Temperature.** See softmax rider. It is an assumed number here, not measured, and the saving of coordination over softmax riders depends on it: see the table in [what we found](/docs/findings/).
 
 **Tier.** A coverage score from 0 to 3 for how much of the day and week the archive covers. See [data status](/docs/data-status/).
 

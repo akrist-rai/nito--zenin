@@ -9,7 +9,7 @@ order: 0
 ## The short version
 
 - Coordinating routes cuts total travel time by **9.09%** in a simulation, against riders who all take the single fastest route. {tag:simulated}
-- Against riders who choose a route with a bit of randomness, the saving is **0.18%**, and coordination won in 35 of 40 runs. {tag:simulated} The randomness (a "softmax" with a 30 second temperature) is our assumption and has not been checked against real riders. {tag:assumed}
+- Against riders who choose a route with a bit of randomness, the saving depends on how sharply they react to travel time, which nobody has measured. At the 30 second setting we assumed it is **0.18%** (35 of 40 runs), in a flat region where the two are essentially tied; it is large (3% to 5%) only if riders react very sharply. {tag:simulated} {tag:assumed} [The sweep is in what we found.](/docs/findings/)
 - Nobody has shown that the model learns traffic-signal timing from rider behaviour. The code that does it is a supervised fit on synthetic data. {tag:unproven}
 - A sequential detector for sudden route avoidance beats the old rule in a binomial simulation (it missed 0% of drops against 34.5% for the old rule at 20 choices per window), but it has not met real riders. {tag:simulated}
 - On real Los Angeles traffic, ST-Mamba is the best single forecaster (2.816 mph error against 3.850 for persistence), but one 13-day window and one training run support that, and a learned "model chooser" adds almost nothing. {tag:measured}

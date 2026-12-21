@@ -93,6 +93,27 @@ test('Every page that quotes a coordination number gives both baselines, and the
   }
 });
 
+test('The softmax saving is shown as a temperature sweep, with the 0.18% placed in its flat region', () => {
+  // Same values as TEMPERATURE_SWEEP in tests/test_site_numbers.py, which re-runs the replay.
+  const cells = ['5.22%', '3.44%', '2.49%', '2.76%', '1.79%', '1.32%', '0.18%', '0.84%', '1.38%', '-0.05%', '0.87%', '1.84%', '0.06%', '1.04%', '2.34%', '0.16%', '1.13%'];
+  const wins = ['40 of 40', '35 of 40', '15 of 40', '24 of 40', '32 of 40'];
+  for (const slug of ['findings', 'route-lab']) {
+    const body = getPage(slug).body;
+    for (const c of [...cells, ...wins]) assert.ok(body.includes(c), `${slug} sweep lacks ${c}`);
+    assert.match(body, /essentially tied/, slug + ' lacks the flat-region statement');
+    assert.match(body, /large only if riders are very sensitive/, slug + ' lacks the sensitivity statement');
+    assert.match(body, /no trend|does not support a trend/, slug + ' may overclaim a trend');
+  }
+  for (const needle of ['-0.05%', '5.22%', 'essentially tied']) assert.ok(getPage('evidence').body.includes(needle), 'evidence lacks ' + needle);
+  assert.ok(getHome().body.includes('essentially tied'));
+  const lab = readFileSync(new URL('../web/lab.html', import.meta.url), 'utf8');
+  for (const needle of ['assumed 30 s', 'essentially tied', '-0.05%', '5.22%']) assert.ok(lab.includes(needle), 'lab.html lacks ' + needle);
+  // No page may still say a sweep was not run.
+  for (const p of [getHome(), ...getPages()]) {
+    if (p.slug !== 'decision-log') assert.doesNotMatch(p.body, /not run a sensitivity sweep|have not tried other temperatures|no sensitivity sweep/i, p.slug);
+  }
+});
+
 test('Detector figures on the site match the final comparison note and say what they are', () => {
   const page = getPage('detector').body;
   for (const needle of ['34.5%', '75.5%', '10.6', '13.9', '20.7', '1,931', 'threshold of 7', 'failed out of sample', '{tag:simulated}', 'binomial', 'false-alarm rate']) {

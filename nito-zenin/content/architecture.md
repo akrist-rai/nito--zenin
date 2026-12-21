@@ -30,7 +30,7 @@ The diagram is interactive: you can search nodes, trace a path between two boxes
 | Shared load ledger | One record of expected load per route that all apps read, so they do not double-book. | {tag:not-built} |
 | Ride and navigation apps | Opt-in advice. No live link exists. | {tag:not-built} |
 | Randomised holdout log | A fraction of riders left uncoordinated so the effect can be measured. | {tag:not-built} |
-| North-star benchmark | Paired replay with fair baselines. The softmax baseline is in. Adoption and rider-behaviour sweeps are not. | partly built |
+| North-star benchmark | Paired replay with fair baselines. The softmax baseline is in, and its temperature has been swept (simulated; the saving is tied with softmax riders at 30 s to 300 s and large only at 5 to 10 s; code on the review branch). Adoption sweeps and any calibration of rider behaviour on real data are not. | partly built |
 | Static planner and lab | Run in the browser with no server, so no sleeping backend. | {tag:not-built} |
 
 ## The flagship design: what replaces "XGBoost chooses the route"
@@ -52,7 +52,7 @@ The replacement design keeps ST-Mamba as the forecaster, takes the slow-speed al
 | Splitter | The existing marginal-cost allocator, plus damping, a minimum share per route, seeded per-rider sampling and a shared ledger | the allocator exists. Damping, share floor, seeded sampling and a herding index are written and tested on a review branch only. Nothing else built. |
 | Safety and evaluation | Herding index, rider regret, vehicle-minutes against softmax riders, a circuit breaker, shadow mode, a randomised holdout | proposed, not built |
 
-**What plan 19 would add** (all planned, none with a result yet): the splitting primitives and herding index (code exists on the review branch), a multi-app herding experiment, a tested metrics module, a sensitivity sweep of the softmax riders' temperature (the one assumed constant in the lab), and the first combiner steps on real METR-LA data.
+**What plan 19 would add** (planned, none with a real-data result yet): the splitting primitives and herding index (code exists on the review branch), a multi-app herding experiment, a tested metrics module, and the first combiner steps on real METR-LA data. One planned item is already done in simulation: the sensitivity sweep of the softmax riders' temperature, the one assumed constant in the lab (see [what we found](/docs/findings/)). The temperature itself still has no real-data calibration.
 
 **Not claimed:** class-wise speed and road slope as forecasting features have no evidence behind them and the Indian feed cannot supply them. Google's route-choice logic is not public and its terms bar combining it with another map.
 

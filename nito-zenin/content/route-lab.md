@@ -17,7 +17,7 @@ Everything in it is {tag:simulated}. The network has five routes and one shared 
 A saving is always a saving *against* something. The lab shows two.
 
 1. **Everyone takes the fastest route.** Every rider in a group is shown the same travel times and takes the lowest. The whole group therefore moves together onto one route. This is the baseline the project first used. It is a herd by construction.
-2. **Riders choose by softmax on travel time.** Each rider independently picks a route, with a probability that falls as the route's time rises. A route 30 seconds slower is about 2.7 times less likely to be chosen. The 30 seconds is the *temperature*, and it is {tag:assumed}: we have not measured how real riders choose, and we have not tried other temperatures.
+2. **Riders choose by softmax on travel time.** Each rider independently picks a route, with a probability that falls as the route's time rises. A route 30 seconds slower is about 2.7 times less likely to be chosen. The 30 seconds is the *temperature*, and it is {tag:assumed}: we have not measured how real riders choose. The lab uses 30 seconds; the sweep below shows what other values do.
 
 ## Follow 36 trips
 
@@ -59,9 +59,22 @@ A single seed can mislead in either direction. Over 40 runs (seeds 100 to 139, d
 
 | Scenario | Saving against fastest | Saving against softmax riders |
 |---|---|---|
-| Route B gets a 90 second delay | 9.09% (40 of 40 runs better) | 0.18% (35 of 40 runs better) |
+| Route B gets a 90 second delay | 9.09% (40 of 40 runs better) | 0.18% (35 of 40 runs better), at the assumed 30 s |
 | Usual traffic | 8.36% | 0.84% (40 of 40) |
 | Riders avoid a clear road | 5.93% | 1.38% (40 of 40) |
+
+**The 0.18% depends on the assumed temperature.** Same seeds, same delay scenario, other temperatures:
+
+| Temperature (seconds) | Delay scenario | Usual traffic | Riders avoid a clear road |
+|---:|---|---|---|
+| 5 (riders nearly all take the fastest route) | 5.22% (40 of 40 runs better) | 3.44% | 2.49% |
+| 10 | 2.76% (40 of 40) | 1.79% | 1.32% |
+| **30 (the value used elsewhere)** | **0.18% (35 of 40)** | 0.84% | 1.38% |
+| 60 | **-0.05% (15 of 40)** | 0.87% | 1.84% |
+| 120 | 0.06% (24 of 40) | 1.04% | 2.34% |
+| 300 (riders barely react to travel time) | 0.16% (32 of 40) | 1.13% | 2.49% |
+
+How to read it: **the saving is large only if riders are very sensitive to travel-time differences** (5 s and 10 s, where nearly everyone takes the fastest route and herds). From 30 s to 300 s in the delay scenario coordination and softmax riders are **essentially tied**: the saving sits between -0.05% and +0.18%, and at 60 s it is slightly negative. In the other two scenarios the saving is positive at every temperature tried. The table has six points; it does not support a trend between them, and the 0.18% sits in the flat region, not at a typical value. A specific saving over softmax riders in the delay scenario should not be claimed until the temperature is measured on real riders.
 
 Demand changes the picture too. With the same seeds and the delay scenario, the saving against softmax riders is 0.5% at 12 trips per window, 0.2% at 36, 1.0% at 60, 7.0% at 90 and 8.6% at 120. At 90 and above the junction is far over capacity in every policy, so that is a stress test of the allocator, not a prediction for a city. {tag:simulated}
 
@@ -84,7 +97,7 @@ People can change their minds even on a clear road, so a warning sometimes costs
 :::aside
 **Signal timing.** The wait model is a supervised fit on synthetic data in which the true cycle is inside the range it searches. It does not show that a real signal can be learned from riders or buses.
 
-**Real riders.** The softmax temperature is assumed, and the lab has one coordinator. Several uncoordinated apps, which is the realistic case, herd more. See [the proposed architecture](/docs/architecture/).
+**Real riders.** The softmax temperature is assumed (and the saving against softmax riders depends on it, see "One run is one draw"), and the lab has one coordinator. Several uncoordinated apps, which is the realistic case, herd more. See [the proposed architecture](/docs/architecture/).
 
 **Real traffic.** One small network, invented capacities, perfect knowledge of current load. The 20% detour limit applies when each trip is assigned. Later arrivals can increase the final wait.
 :::

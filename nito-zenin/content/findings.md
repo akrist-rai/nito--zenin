@@ -26,7 +26,7 @@ The project first reported that coordination used **9.1% fewer vehicle-minutes**
 
 The comparison is with riders who all take whichever route looks fastest at the moment. In the simulation the whole group is sent down one route together, by construction. That is a herd. Real riders do not all pick the same route at the same instant, because their estimates differ and they have habits.
 
-So we added a second baseline. In it, every rider independently chooses a route with a probability that falls as the route gets slower (a "softmax" on travel time, with a temperature of 30 seconds). Against that baseline the saving is:
+So we added a second baseline. In it, every rider independently chooses a route with a probability that falls as the route gets slower (a "softmax" on travel time). The temperature, which says how strongly riders react to a time difference, is an assumption; we used 30 seconds first. At 30 seconds the saving is:
 
 | Scenario (simulated, seeds 100 to 139, 36 trips per window) | Against the fastest-route herd | Against softmax riders |
 |---|---|---|
@@ -36,7 +36,22 @@ So we added a second baseline. In it, every rider independently chooses a route 
 
 Most of the gain was not the allocator. It was **not herding**. Splitting riders by capacity alone, without any other part of the system, is slightly *worse* than the softmax riders in the delay scenario (6,302 against 6,267 vehicle-minutes on average).
 
-Two cautions. The 30 second temperature is {tag:assumed}: no one has measured real riders, and we have not run a sensitivity sweep over it. And the saving is **not constant**: when the simulated junction is badly overloaded (90 and 120 trips per 30 seconds, well beyond what the routes can carry), the saving against softmax riders rises to 7.0% and 8.6% in the delay scenario. {tag:simulated} That is a real pattern in the simulation, but the overloaded case is a stress test, not a forecast.
+That 0.18% turned out to be fragile, so we ran the sweep over the temperature:
+
+| Temperature (seconds) | Delay scenario | Usual traffic | Riders avoid a clear road |
+|---:|---|---|---|
+| 5 (riders nearly all take the fastest route) | 5.22% (40 of 40 runs better) | 3.44% | 2.49% |
+| 10 | 2.76% (40 of 40) | 1.79% | 1.32% |
+| **30 (the value used elsewhere)** | **0.18% (35 of 40)** | 0.84% | 1.38% |
+| 60 | **-0.05% (15 of 40)** | 0.87% | 1.84% |
+| 120 | 0.06% (24 of 40) | 1.04% | 2.34% |
+| 300 (riders barely react to travel time) | 0.16% (32 of 40) | 1.13% | 2.49% |
+
+{tag:simulated} Saving of coordination over softmax riders, per temperature. Seeds 100 to 139, 36 trips per window, saving against the same seed's softmax run. The two right-hand columns were better in 40 of 40 runs at every temperature. Run-to-run (seed) variation is the only uncertainty the intervals in the research note cover; the choice of scenario, the softmax form and the demand are not covered. No temperature has been measured on real riders. {tag:assumed}
+
+How to read it: **the saving is large only if riders are very sensitive to travel-time differences** (5 s and 10 s, where nearly everyone takes the fastest route and herds). From 30 s to 300 s in the delay scenario coordination and softmax riders are **essentially tied**: the saving sits between -0.05% and +0.18%, and at 60 s it is slightly negative. In the other two scenarios the saving is positive at every temperature tried. The table has six points; it does not support a trend between them, and the 0.18% sits in the flat region, not at a typical value. A specific saving over softmax riders in the delay scenario should not be claimed until the temperature is measured on real riders.
+
+Two more cautions. The temperature is {tag:assumed} at every row. And the saving is **not constant** in demand either: when the simulated junction is badly overloaded (90 and 120 trips per 30 seconds, well beyond what the routes can carry), the saving against softmax riders rises to 7.0% and 8.6% in the delay scenario. {tag:simulated} That is a real pattern in the simulation, but the overloaded case is a stress test, not a forecast.
 
 *Sources: report 02 (project standing), report 06 (AI system design), report 09 (redesign proposals), `controllers/replay.py`. Decisions [D03](/docs/decision-log/#D03) and [D09](/docs/decision-log/#D09).*
 
