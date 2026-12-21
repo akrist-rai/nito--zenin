@@ -6,7 +6,11 @@
   "scripts": {
     "serve": "bun run server/index.ts",
     "test": "bun test",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "sync": "bun scripts/sync-decision-log.ts",
+    "diagrams": "bun scripts/make-diagrams.mjs",
+    "build:content": "bun scripts/build-content.ts",
+    "check": "bun scripts/check-content.ts"
   },
   "dependencies": {
     "@koa/router": "16.0.0",

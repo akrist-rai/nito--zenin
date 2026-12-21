@@ -1,0 +1,93 @@
+{
+ "type": "multiples",
+ "scale": "panel",
+ "title": "Where the error lives: MAE (mph) at +30 min by traffic regime",
+ "desc": "Four small bar charts, each on its own scale. Small changes under 5 mph, 80 percent of targets: persistence 1.56, MLP 1.52, ST-Mamba 1.62, a tie. Free flow: 2.89, 2.28, 2.21. Congested: 9.60, 7.38, 7.15. Jam onset: weekly average 22.9, ST-Mamba 24.5, MLP 30.2, persistence 35.9; every model fails there.",
+ "status": "measured",
+ "source": {
+  "label": "report 14, METR-LA validation block",
+  "href": "/docs/model-ladder/"
+ },
+ "panels": [
+  {
+   "title": "small change (<5 mph)",
+   "rows": [
+    {
+     "label": "persist.",
+     "value": 1.56,
+     "tone": "muted"
+    },
+    {
+     "label": "MLP",
+     "value": 1.52
+    },
+    {
+     "label": "Mamba",
+     "value": 1.62,
+     "tone": "accent"
+    }
+   ]
+  },
+  {
+   "title": "free flow",
+   "rows": [
+    {
+     "label": "persist.",
+     "value": 2.89,
+     "tone": "muted"
+    },
+    {
+     "label": "MLP",
+     "value": 2.28
+    },
+    {
+     "label": "Mamba",
+     "value": 2.21,
+     "tone": "accent"
+    }
+   ]
+  },
+  {
+   "title": "congested",
+   "rows": [
+    {
+     "label": "persist.",
+     "value": 9.6,
+     "tone": "muted"
+    },
+    {
+     "label": "MLP",
+     "value": 7.38
+    },
+    {
+     "label": "Mamba",
+     "value": 7.15,
+     "tone": "accent"
+    }
+   ]
+  },
+  {
+   "title": "jam onset",
+   "rows": [
+    {
+     "label": "pers.",
+     "value": 35.9,
+     "tone": "muted"
+    },
+    {
+     "label": "wkly",
+     "value": 22.9
+    },
+    {
+     "label": "MLP",
+     "value": 30.2
+    },
+    {
+     "label": "Mamba",
+     "value": 24.5,
+     "tone": "accent"
+    }
+   ]
+  }
+ ]
+}

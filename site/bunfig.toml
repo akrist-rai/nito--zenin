@@ -1,6 +1,3 @@
 [install]
 exact = true
 saveTextLockfile = true
-
-[test]
-root = "server"

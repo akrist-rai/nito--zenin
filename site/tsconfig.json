@@ -9,5 +9,5 @@
     "esModuleInterop": true,
     "types": ["bun"]
   },
-  "include": ["server/**/*.ts"]
+  "include": ["server/**/*.ts", "src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
 }
