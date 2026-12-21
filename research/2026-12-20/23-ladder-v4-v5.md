@@ -8,7 +8,7 @@ Real-data run: **done**, once per configuration, seed 0, nothing re-run or re-ch
   `stmamba-seed1` and `directed_mlp-seed1` dumped by `dump_repo_models.py`, ~1.5 min). **Validation block only**
   (METR-LA rows 23,990-27,416; 3,404 windows, 13 days). The sealed test block (row 27,417 onward) was not read.
   Raw zeros were turned into NaN before scoring (7.0% of target elements are missing).
-* Experts and horizons, fixed in advance of the run:
+* Experts and horizons (both configurations were run once; the pair run was added alongside the four-expert run):
   1. the brief's four experts (directed MLP, ST-Mamba, ridge, HistGB-L1) at +15/+30/+60 min, because the HistGB bank only
      produces those three horizons;
   2. the MLP/ST-Mamba pair at all 12 horizons, added only so the numbers sit next to report 14's 80/20 blend and learned soft weights.
@@ -59,6 +59,8 @@ favoured relative to a fresh block. Each fold's stack weights are fitted on 9-10
 three horizons. Nothing here is a statement about the sealed test block.
 
 ## Reproduce
+The harness this relies on (`dump_repo_models.py`, `build_bank.py`, `bank_io`, and the eval README) is **not tracked in this repository**; the snippet cannot be run from a clean checkout alone.
+
 `dump_repo_models.py` as in the eval README (run from this worktree with the main checkout's `.venv` python, `--runs`
 pointing at its `output/kaggle/validation-2026-12-17`), bank caches from `build_bank.py`, then (scratch caches, `python -I`):
 ```python

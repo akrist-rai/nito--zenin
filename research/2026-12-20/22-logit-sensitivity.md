@@ -14,9 +14,9 @@ baseline has one assumed constant, `theta_s`. This note sweeps it.
 
 `logit` splits riders over routes by `share(r) = softmax(-ETA(r) / theta_s)`.
 `theta_s` is the number of seconds of travel-time difference that changes a rider's
-odds of choosing a route by a factor of e (about 2.7). Small `theta_s` means riders
-almost all take the fastest route (close to the `fastest` policy). Large `theta_s`
-means riders barely respond to ETA and spread almost evenly.
+odds of choosing a route by a factor of e (about 2.7). Small `theta_s` moves riders
+toward the fastest route (they still spread somewhat, so this is not the `fastest`
+policy). Large `theta_s` means riders barely respond to ETA and spread almost evenly.
 
 **No real-data calibration of `theta_s` exists.** 30 s was an assumption. Nothing in
 this repository estimates how real riders respond to ETA differences, so none of
@@ -61,14 +61,15 @@ Delay scenario, seeds where `coordinated` beats `logit`: 40/40 at theta 5 and 10
 - **For sharply ETA-driven riders the saving is much larger** (2.8% at 10 s and
   5.2% at 5 s in the delay scenario), because those riders herd onto the same
   route, which is what coordination removes. The 0.18% therefore understates
-  the case for small theta and is the low point of the curve, not a typical value.
+  the case for small theta and sits in the flat, near-zero region (30-300 s), not
+  at the high end.
 - **With no event or a shift, the saving never changed sign** across the grid
   (0.84% to 3.44% with no event; 1.32% to 2.49% in the shift scenario) and the
   intervals exclude zero everywhere. Those two results are robust to `theta_s` in
   sign, though not in size.
 - Because `theta_s` is uncalibrated, the honest reading is: coordinated riders are
   never clearly worse than logit riders in this simulation (the one negative cell
-  is within noise), and are clearly better only where riders are very ETA-sensitive
-  or where there is no disruption. A claim of a specific saving over logit riders
-  in the delay scenario should not be made from this simulation without first
-  calibrating `theta_s` on real data.
+  is within noise), and are clearly better only where riders are very ETA-sensitive,
+  where there is no disruption, or in the route-shift scenario. A claim of a specific
+  saving over logit riders in the delay scenario should not be made from this
+  simulation without first calibrating `theta_s` on real data.
