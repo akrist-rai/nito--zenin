@@ -5,6 +5,15 @@ export const REPLAY_TIMEOUT_MS = 30_000;
 export const FALLBACK_NOTICE =
   'The replay service did not answer, so this is an approximate in-browser replay of the same model. It uses a different random stream, so its figures differ slightly from the service and from the numbers quoted in the guide.';
 
+/** Shown inside the headline and beside the results table whenever the figures came from the in-browser replay. */
+export const APPROX_MARKER = 'Approximate, in-browser replay: not the service run. These figures differ from the guide and from the Python replay.';
+
+/** The query that restores a replay (seed, demand, scenario, window). Never written for an in-browser result, which a link could not reproduce. */
+export function shareQuery(result: ReplayResult, step: number): string | null {
+  if (result.approximate) return null;
+  return `?${new URLSearchParams({event: result.event, seed: String(result.seed), demand: String(result.demand), step: String(step)})}`;
+}
+
 export type LabSettings = {event: ReplayEvent; demand: number; seed: number};
 export type LabOutcome = {result: ReplayResult; source: 'service' | 'browser'; notice: string | null};
 export type LabOptions = {
@@ -17,35 +26,44 @@ export type LabOptions = {
 };
 
 const aborted = (e: unknown) => (e as {name?: string})?.name === 'AbortError';
+const cancelled = (signal: AbortSignal): Error => (signal.reason instanceof Error && aborted(signal.reason) ? signal.reason : Object.assign(new Error('Replay cancelled'), {name: 'AbortError'}));
 
 /**
  * Ask the Python service for the replay. When it is unreachable (502/503/504, a refused connection, or no answer
  * within 30 s), run the in-browser port instead and return a notice saying so. A refusal (4xx) is an error:
  * another model must not stand in for a request the service rejected. A run cancelled by the caller rejects
- * with an AbortError.
+ * with an AbortError. One AbortController is chained to the caller's signal and a timer, instead of
+ * AbortSignal.any / AbortSignal.timeout, which older Safari and Firefox lack.
  */
 export async function runLab(settings: LabSettings, {apiBase, fetchImpl = fetch, timeoutMs = REPLAY_TIMEOUT_MS, signal}: LabOptions): Promise<LabOutcome> {
   const query = new URLSearchParams({event: settings.event, seed: String(settings.seed), demand: String(settings.demand)});
-  const timeout = AbortSignal.timeout(timeoutMs);
-  const both = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('The replay service did not answer in time', 'TimeoutError')), timeoutMs);
+  const onCaller = () => controller.abort(signal!.reason);
+  if (signal) { if (signal.aborted) onCaller(); else signal.addEventListener('abort', onCaller, {once: true}); }
   const fallback = (): LabOutcome => ({result: browserReplay(settings.seed, settings.demand, settings.event), source: 'browser', notice: FALLBACK_NOTICE});
-  let response: Response;
   try {
-    response = await fetchImpl(`${apiBase}/api/coordination/replay?${query}`, {signal: both});
-  } catch (e) {
-    if (signal?.aborted) throw signal.reason instanceof Error && aborted(signal.reason) ? signal.reason : Object.assign(new Error('Replay cancelled'), {name: 'AbortError'});
-    void e; // refused connection or timeout: the service is not there
-    return fallback();
-  }
-  if (response.status >= 500) return fallback();
-  if (!response.ok) {
-    const detail = await response.json().then((b: {detail?: unknown; error?: unknown}) => b.detail ?? b.error).catch(() => undefined);
-    throw new Error(typeof detail === 'string' ? detail : 'Replay unavailable. Check the local server and try again.');
-  }
-  try {
-    return {result: (await response.json()) as ReplayResult, source: 'service', notice: null};
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    return fallback();
+    let response: Response;
+    try {
+      response = await fetchImpl(`${apiBase}/api/coordination/replay?${query}`, {signal: controller.signal});
+    } catch {
+      if (signal?.aborted) throw cancelled(signal);
+      return fallback(); // refused connection or timeout: the service is not there
+    }
+    if (response.status >= 500) return fallback();
+    if (!response.ok) {
+      const detail = await response.json().then((b: {detail?: unknown; error?: unknown}) => b.detail ?? b.error).catch(() => undefined);
+      throw new Error(typeof detail === 'string' ? detail : 'Replay unavailable. Check the local server and try again.');
+    }
+    try {
+      return {result: (await response.json()) as ReplayResult, source: 'service', notice: null};
+    } catch (e) {
+      if (signal?.aborted) throw cancelled(signal);
+      void e;
+      return fallback();
+    }
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onCaller);
   }
 }

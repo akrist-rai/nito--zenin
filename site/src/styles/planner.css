@@ -267,3 +267,4 @@
 .planner #modal .row-btn {margin-top:12px}
 .planner #modal textarea,.planner #modal input {font:400 14px/1.3 var(--mono)}
 .planner .snap-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.planner .mapfail {position:absolute;left:20px;right:20px;top:64px;z-index:3;padding:14px 16px;background:var(--paper);border:2px solid var(--ink);font:400 14px/1.6 var(--mono)}

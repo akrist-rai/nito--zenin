@@ -34,8 +34,16 @@
   let base: Leaflet.LayerGroup, traffic: Leaflet.LayerGroup, paths: Leaflet.LayerGroup, pins: Leaflet.LayerGroup, highlight: Leaflet.LayerGroup, tiles: Leaflet.TileLayer;
   let tileFrame = 0;
 
+  let failed = $state(false);
+
   onMount(async () => {
-    const mod = await import('leaflet');
+    let mod: typeof Leaflet;
+    try {
+      mod = await import('leaflet');
+    } catch {
+      failed = true; // the chunk did not load (offline, blocked): say so instead of leaving a blank grey box
+      return;
+    }
     if (destroyed) return;
     L = (mod as unknown as {default?: typeof Leaflet}).default ?? mod;
     map = L.map(el, {zoomControl: false, zoomAnimation: false, attributionControl: true, preferCanvas: true, minZoom: 10, maxZoom: 18, zoomSnap: 0.25}).setView([12.97, 77.59], 13);
@@ -197,4 +205,5 @@
   });
 </script>
 
+{#if failed}<div class="mapfail" role="alert"><strong>The map could not be loaded.</strong> Routes and stops still work from the lists on the left. Reload the page to try again.</div>{/if}
 <div bind:this={el} id="map" role="application" aria-label="Map of bus corridors. The same choices are available from the stop search boxes."></div>

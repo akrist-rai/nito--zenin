@@ -136,3 +136,12 @@ has makes the test throw, so a renamed class cannot pass quietly.
 - The Koa server (`bun run serve` / `bun run server/index.ts`) sends a script hash only for the files in `INLINE_SCRIPT_ALLOWLIST`
   (server/csp.ts: the decision-log page and the standalone architecture document, each with a pinned inline-script count) and warns
   at start about any other inline script, which the browser then blocks. A new page that needs client code must be added there on purpose.
+
+## Known differences from the old planner and lab
+
+The planner (`/planner/`) and the Route lab (`/lab/`) replace the old Vite pages in `nito-zenin/web/`. They keep its behaviour except:
+
+- **No in-page driving route.** The old planner fetched a street route from the public OSRM demo server. That needs `connect-src https://router.project-osrm.org`, which the CSP deliberately does not allow (`connect-src 'self'`). The "driving route" dialog now links to OpenStreetMap's directions page instead. Guide pages that still describe the OSRM call are out of date until they are re-synced.
+- **The in-browser replay is approximate.** When `/api/coordination/replay` is unreachable (502/503/504, refused, or no answer in 30 s) the lab runs a TypeScript port of the Python replay (`src/lib/replay.ts`). It is the same model but a different random stream, so its figures differ from the service and from every number quoted in the guide. The lab says so in a notice, inside the headline and beside the results table, and never writes such a result into the shareable link.
+- **The static `lab.html` cannot keep a query string.** On a static host it is a meta-refresh page to `/lab/` (a static page cannot read the query without inline script). Only the Koa server's 301 for `/lab.html?...` preserves the query. There is no static `index.html` redirect, because that file is the guide's home page; `/index.html -> /planner/` exists only as the Koa 301.
+- **No link to the project's code-hosting account.** The planner and lab headers link to the guide, the planner and the lab only, like the guide shell.

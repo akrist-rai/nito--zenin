@@ -9,4 +9,3 @@ export const plannerHref = (): string => resolve('planner/');
 export const labHref = (): string => resolve('lab/');
 /** Prefix for the same-origin /api/* calls: the deployment base path ('' locally). */
 export const apiBase = (): string => resolve('/(guide)').replace(/\/$/, '');
-export const GITHUB_URL = 'https://github.com/akrist-rai/nito--zenin';

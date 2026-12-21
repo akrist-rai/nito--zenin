@@ -6,9 +6,9 @@
   import {replaceState} from '$app/navigation';
   import LabChart from '#lib/components/LabChart.svelte';
   import LabControls from '#lib/components/LabControls.svelte';
-  import {apiBase, docHref, GITHUB_URL, homeHref, plannerHref} from '#lib/links.ts';
+  import {apiBase, docHref, homeHref, plannerHref} from '#lib/links.ts';
   import {ASSUMED_THETA_S, HEADLINE, signedPercent, TEMPERATURE_SWEEP} from '#lib/lab-numbers.ts';
-  import {runLab} from '#lib/labrun.ts';
+  import {APPROX_MARKER, runLab, shareQuery} from '#lib/labrun.ts';
   import {replaySettings, type ReplayEvent, type ReplayResult} from '#lib/replay.ts';
   import {describe, saving} from '#lib/savings.ts';
 
@@ -38,7 +38,9 @@
   // Keep the chosen window in the address bar so a replay link restores it.
   $effect(() => {
     if (!result || !ready) return;
-    replaceState(`?${new URLSearchParams({event: result.event, seed: String(result.seed), demand: String(result.demand), step: String(step)})}`, {});
+    // An in-browser (approximate) result is never written into the link: the service would draw something else.
+    const query = shareQuery(result, step);
+    if (query) replaceState(query, {});
   });
 
   async function run() {
@@ -82,7 +84,6 @@
     <nav aria-label="Route lab" class="site-links">
       <a href={plannerHref()}>planner</a>
       <a href={docHref('route-lab')}>guide</a>
-      <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="Nito Zenin on GitHub">github</a>
     </nav>
   </header>
   <main>
@@ -133,7 +134,7 @@
     <section aria-labelledby="run-heading">
       <h2 id="run-heading">Run one replay</h2>
       <p>One run is one draw. These averages are for the default demand and temperature; change either and they change.</p>
-      <LabControls bind:event bind:demand bind:seed disabled={!ready || running} onrun={run} onchange={() => { if (!running) result = null; }} />
+      <LabControls bind:event bind:demand bind:seed disabled={!ready || running} onrun={run} onchange={() => { if (!running) { result = null; notice = null; } }} />
       <p id="status" role="status">{status}</p>
       {#if notice}<p class="fallback" role="note"><strong>In-browser replay.</strong> {notice}</p>{/if}
     </section>
@@ -142,12 +143,13 @@
       <div id="results">
         <section class="totals">
           <div class="headline">
+            {#if result.approximate}<p class="approx" role="note" id="approxHeadline"><strong>Approximate, in-browser.</strong> Not the service run.</p>{/if}
             <small>Coordinated routing, 18 minutes of departures, this run only</small>
             <h2 id="vsFastest">{describe(saving(result.policies, 'fastest'))}</h2><p><b>against</b> everyone taking the fastest route (herd baseline)</p>
             <h2 id="vsLogit">{describe(saving(result.policies, 'logit'))}</h2><p><b>against</b> riders who choose by softmax on travel time (assumed {ASSUMED_THETA_S} s)</p>
           </div>
           <table>
-            <caption>Travel time in vehicle-minutes, peak load as a share of capacity, and the saving of each policy against both baselines. A negative saving means more travel time.</caption>
+            <caption>{#if result.approximate}<strong class="approx" id="approxTable">{APPROX_MARKER}</strong> {/if}Travel time in vehicle-minutes, peak load as a share of capacity, and the saving of each policy against both baselines. A negative saving means more travel time.</caption>
             <thead><tr><th scope="col">Policy</th><th scope="col">All trips</th><th scope="col">Other users</th><th scope="col">Peak</th><th scope="col">vs fastest</th><th scope="col">vs softmax</th></tr></thead>
             <tbody>
               {#each Object.entries(names) as [key, name] (key)}

@@ -211,6 +211,17 @@ describe('the planner and the Route lab', () => {
     ]);
   });
 
+  test('none of the planner, the lab or the old lab.html names the owner or links to an account', () => {
+    for (const b of [plain, based]) {
+      for (const f of ['planner/index.html', 'lab/index.html', 'lab.html']) {
+        const html = readFileSync(join(b.dir, f), 'utf8');
+        expect(html, f).not.toMatch(/akrist/i);
+        expect(html, f).not.toMatch(/github\.com\//i);
+        expect(html, f).not.toMatch(/aria-label="Nito Zenin on GitHub"/);
+      }
+    }
+  });
+
   test('the old lab.html is a static meta-refresh page that honours BASE_PATH', () => {
     const plainRefresh = readFileSync(join(plain.dir, 'lab.html'), 'utf8');
     expect(plainRefresh).toContain('<meta http-equiv="refresh" content="0; url=/lab/"');

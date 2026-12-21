@@ -10,7 +10,7 @@
   import SignalPanel from '#lib/components/SignalPanel.svelte';
   import TripForm from '#lib/components/TripForm.svelte';
   import {filterRows, riskDirection} from '#lib/explorer.ts';
-  import {apiBase, docHref, GITHUB_URL, homeHref, labHref} from '#lib/links.ts';
+  import {apiBase, docHref, homeHref, labHref} from '#lib/links.ts';
   import {collectCity, getCities, getNetwork, getPlan} from '#lib/planner-api.ts';
   import type {FuelSettings, LatLon, Plan, Row, Snapshot} from '#lib/planner-types.ts';
   import {label, signalIndex, type SignalNode} from '#lib/signals.ts';
@@ -298,7 +298,6 @@
       <button class:active={mode === 'signals'} id="signalTab" aria-pressed={mode === 'signals'} disabled={!data} onclick={() => setMode('signals')}>signals</button>
       <a href={labHref()} class="labLink">route lab</a>
       <a href={docHref('trip-planner')}>guide</a>
-      <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="Nito Zenin on GitHub">github</a>
     </nav>
     <div class="tools">
       <button id="reload" aria-label="Refresh observations" title={reloadTitle} disabled={!ready} onclick={openRefresh}><span id="asof">{asof}</span></button>

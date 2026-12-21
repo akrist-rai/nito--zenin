@@ -116,3 +116,6 @@
 .lab .tablewrap {overflow-x:auto}
 .lab .visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lab .site-links {display:flex;gap:1.1rem}
+
+.lab .headline .approx {display:inline-block;border:2px dashed var(--on-solid);padding:.25rem .6rem;font:500 .85rem/1.4 var(--mono);margin:0 0 .6rem}
+.lab caption .approx {display:block;color:var(--ink);font:700 .9rem/1.5 var(--mono);border:2px dashed var(--ink);padding:.3rem .6rem;margin-bottom:.5rem}
