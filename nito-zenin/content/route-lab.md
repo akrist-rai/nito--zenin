@@ -1,6 +1,6 @@
 ---
 title: Planner and Route lab
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Serving
 order: 12
 status: {tag:measured} {tag:simulated}
@@ -26,7 +26,14 @@ npm --prefix nito-zenin run build:all
 npm --prefix nito-zenin run preview
 ```
 
-The planner opens on port 8787 and this guide on 8788. To include signals and bumps, prepare the optional map layer before collecting: `python -m scripts.india_overpass bengaluru`, then `python -m india.pipeline --city bengaluru`. The server is for localhost only; do not expose it to the internet.
+:::matrix What runs where
+| Item | Value | Status |
+|---|---|---|
+| Planner | port 8787 | measured |
+| This guide | port 8788 | measured |
+| Signals and bumps layer | `python -m scripts.india_overpass bengaluru`, then `python -m india.pipeline --city bengaluru` | measured |
+| Exposure | localhost only; do not put it on the internet | measured |
+:::
 
 ## The planner {#planner}
 
@@ -67,7 +74,7 @@ Export | Save the route as a file; see [export and privacy](/docs/privacy/). | m
 
 ## The Route lab {#lab}
 
-The Route lab replays one hour of invented traffic on a small network: five routes and one shared junction, capacities and demand chosen by us. No real rider, signal or app is involved. {tag:simulated}
+One hour of invented traffic on five routes and one shared junction; capacities and demand chosen by us. No real rider, signal or app. {tag:simulated}
 
 ## The two baselines
 
@@ -83,9 +90,13 @@ Each rider picks independently, less often the slower a route is. A route 30 sec
 
 ## Follow 36 trips
 
-Keep the defaults: delay on route B, 36 opted-in trips per half-minute window and seed 7. The first group has 24 trips to divide among A, B and C. The second has 12 to divide between D and E. Routes A and D both pass through junction J.
+:::steps Set up the window
+Defaults | Delay on route B, 36 opted-in trips per half-minute window, seed 7. | simulated
+Two groups | 24 trips over A, B and C; 12 over D and E. A and D share junction J. | simulated
+Slider to 7:00 | Minutes and seconds since the replay began. Arrow keys move half a minute; the address saves the synthetic settings. | simulated
+:::
 
-Move the slider to **7:00**. The clock counts minutes and seconds since the replay began. These are the assignments in that window:
+Assignments in that window (each column adds up to 36):
 
 | Route | Fastest | Softmax riders | Coordinated |
 |---|---|---|---|
@@ -95,15 +106,29 @@ Move the slider to **7:00**. The clock counts minutes and seconds since the repl
 | D | 12 | 7 | 4 |
 | E | 0 | 5 | 8 |
 
-Each column adds up to 36. The fastest-route herd puts everyone on B and D, and J carries 100% of its assumed capacity. The softmax riders spread out, but by chance send slightly too many through A and D: J reaches 102%. Coordination sends fewer down D and more down E, and J falls to about 83%.
-
-You can click a bar or use the slider's arrow keys to move half a minute at a time. Bookmark the address after moving the slider. It saves the scenario, demand, seed and window so you can reopen the same comparison. Only synthetic settings appear in the link.
+:::compare Junction J at 7:00, load against its assumed capacity
+### Herd {tag:simulated}
+Everyone on B and D: **100%**.
++++
+### Softmax riders {tag:simulated}
+Spread out, by chance a few too many on A and D: **102%**.
++++
+### Coordinated {tag:simulated}
+Fewer on D, more on E: **about 83%**.
+:::
 
 ## Read the totals
 
-Each run covers 36 departure windows (18 minutes). Each window adds 54 other trips alongside the participating group. **All trips** includes both participating groups, so adding **Other users** again would count those trips twice. **Peak** is the highest load anywhere in the run, including queues left by earlier departures. It can exceed 100%.
+:::matrix How to read the totals
+| Term | Meaning |
+|---|---|
+| Run | 36 departure windows, 18 minutes |
+| Other users | 54 trips per window beside the participating group |
+| All trips | both participating groups; do not add Other users again |
+| Peak | highest load anywhere in the run, queues included; can exceed 100% |
+:::
 
-For seed 7 and the delay scenario:
+Seed 7, delay scenario:
 
 | Policy | How it chooses | All trips, vehicle-minutes | Saving against fastest | Saving against softmax riders |
 |---|---|---|---|---|
@@ -115,11 +140,13 @@ For seed 7 and the delay scenario:
 
 ::chart lab-seed7 | The whole run for seed 7: the herd loses about 650 vehicle-minutes, the other two are within five.
 
-Read the two right-hand columns together. Against the herd, coordination looks excellent. Against riders who simply choose with a little randomness, it is within a rounding error. The lab shows both boxes next to each other so the first one is never read without the second.
+:::callout claim
+Read the last two columns together: excellent against the herd, within a rounding error against riders who choose with a little randomness. The lab shows both, side by side.
+:::
 
 ## One run is one draw
 
-A single seed can mislead in either direction. Over 40 runs (seeds 100 to 139, delay scenario, 36 trips per window), the averages are:
+One seed can mislead. Averages over 40 runs (seeds 100 to 139, 36 trips per window):
 
 | Scenario | Saving against fastest | Saving against softmax riders |
 |---|---|---|
@@ -151,16 +178,19 @@ Six points only | The table does not support a trend between them; 0.18% sits in
 
 ::chart demand-load | Demand changes the picture more than the policy does.
 
-Demand changes the picture too. With the same seeds and the delay scenario, the saving against softmax riders is 0.5% at 12 trips per window, 0.2% at 36, 1.0% at 60, 7.0% at 90 and 8.6% at 120. At 90 and above the junction is far over capacity in every policy, so that is a stress test of the allocator, not a prediction for a city. {tag:simulated}
-
-You can reproduce these with `python -m controllers.replay --start-seed 100 --seeds 40`, adding `--demand 90` for heavy load.
+At 90 trips per window and above the junction is over capacity in every policy: a stress test, not a city forecast. {tag:simulated} Reproduce: `python -m controllers.replay --start-seed 100 --seeds 40`, add `--demand 90` for heavy load.
 
 ## Try a clear-road scare
 
-Choose **Riders avoid a clear road**, keep the seed and demand fixed and select **Run replay**. Between minutes 6 and 12, riders stop choosing B for no reason: B has no extra 90 second delay. The monitor watches the share of independent choices in each window. If that share drops sharply it raises a warning, and the coordinator temporarily adds 20 seconds to B's estimated cost while real delay reports, assumed to arrive four windows late, catch up.
+:::steps What happens
+Choose the scenario | **Riders avoid a clear road**, same seed and demand, **Run replay**. | simulated
+Minutes 6 to 12 | Riders stop choosing B for no reason: B has no extra delay. | simulated
+The monitor | Watches the share choosing B per window; a sharp drop raises a warning. | simulated
+The coordinator | Adds 20 s to B's cost until delay reports, assumed four windows late, catch up. | assumed
+:::
 
 :::callout note | The lab still runs the old detector
-People can change their minds even on a clear road, so a warning sometimes costs a little rather than helping. The monitor in the lab is the older threshold rule. A sequential (CUSUM) detector beat it in a separate simulation (fewer misses, a shorter delay, no more false alarms at 20 choices per window), but it is not in this lab and has not been tested on real riders. Numbers and caveats are on the [detector page](/docs/detector/).
+A warning on a clear road can cost a little. The lab runs the older threshold rule; the CUSUM detector that beat it in simulation is not in the lab and not tested on real riders. See the [detector page](/docs/detector/).
 :::
 
 ## Test the limits

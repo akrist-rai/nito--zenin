@@ -134,6 +134,13 @@ test('Every page keeps prose between visuals at or under the limit', () => {
   }
 });
 
+test('The evidence-heavy pages keep total running prose short', () => {
+  for (const slug of ['route-lab', 'evidence', 'model-ladder', 'detector']) {
+    const total = proseRuns(getPage(slug).html).reduce((a, b) => a + b, 0);
+    assert.ok(total <= 150, `${slug}: ${total} words of running prose`);
+  }
+});
+
 test('Pages with formulas render well-formed MathML with the TeX kept as alt text, and no page loads anything external', () => {
   for (const slug of ['allocator', 'detector', 'model-ladder', 'how-we-collect-city-data', 'math']) {
     const html = getPage(slug).html;
