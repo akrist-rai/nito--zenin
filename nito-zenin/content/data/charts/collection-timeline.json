@@ -1,0 +1,642 @@
+{
+ "type": "timeline",
+ "title": "When each city was actually collected",
+ "desc": "One lane per city from 17 December 2026 00:00 IST. A blue span is a run of snapshots no more than 80 minutes apart; a mark labels each gap of eight hours or more (the nights, when the laptop collector was off). 234 snapshots in all, read from the archive's file names (source timestamps) at export time.",
+ "status": "measured",
+ "source": {
+  "label": "archive history file names",
+  "href": "/docs/how-we-collect-city-data/#timeline"
+ },
+ "start": 0,
+ "end": 5.0,
+ "unit": "days from 17 Dec",
+ "lanes": [
+  {
+   "label": "Bengaluru (46 snapshots)",
+   "spans": [
+    {
+     "from": 0.467,
+     "to": 0.488,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.651,
+     "to": 0.713,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.93,
+     "to": 0.978,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.387,
+     "to": 1.408,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.622,
+     "to": 1.643,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.678,
+     "to": 1.776,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.937,
+     "to": 1.985,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.381,
+     "to": 2.528,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.619,
+     "to": 2.668,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.906,
+     "to": 3.005,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.45,
+     "to": 3.499,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.555,
+     "to": 3.604,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.695,
+     "to": 3.744,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.799,
+     "to": 3.82,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 3.862,
+     "to": 4.009,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.365,
+     "to": 4.413,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.608,
+     "to": 4.803,
+     "label": "8 snapshots",
+     "tone": "main"
+    }
+   ],
+   "marks": [
+    {
+     "at": 1.183,
+     "label": "9.8 h"
+    },
+    {
+     "at": 2.183,
+     "label": "9.5 h"
+    },
+    {
+     "at": 3.227,
+     "label": "10.7 h"
+    },
+    {
+     "at": 4.187,
+     "label": "8.5 h"
+    }
+   ]
+  },
+  {
+   "label": "Chennai (47 snapshots)",
+   "spans": [
+    {
+     "from": 0.474,
+     "to": 0.495,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 0.651,
+     "to": 0.713,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.881,
+     "to": 0.978,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.387,
+     "to": 1.408,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.622,
+     "to": 1.643,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.678,
+     "to": 1.776,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.937,
+     "to": 1.985,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.381,
+     "to": 2.528,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.619,
+     "to": 2.717,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.801,
+     "to": 2.822,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 2.906,
+     "to": 3.005,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.45,
+     "to": 3.499,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.555,
+     "to": 3.604,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.702,
+     "to": 3.799,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.862,
+     "to": 4.009,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.365,
+     "to": 4.413,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.608,
+     "to": 4.803,
+     "label": "8 snapshots",
+     "tone": "main"
+    }
+   ],
+   "marks": [
+    {
+     "at": 1.183,
+     "label": "9.8 h"
+    },
+    {
+     "at": 2.183,
+     "label": "9.5 h"
+    },
+    {
+     "at": 3.228,
+     "label": "10.7 h"
+    },
+    {
+     "at": 4.187,
+     "label": "8.5 h"
+    }
+   ]
+  },
+  {
+   "label": "Delhi (46 snapshots)",
+   "spans": [
+    {
+     "from": 0.474,
+     "to": 0.495,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 0.651,
+     "to": 0.713,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.93,
+     "to": 0.978,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.387,
+     "to": 1.408,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.622,
+     "to": 1.643,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.678,
+     "to": 1.776,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.937,
+     "to": 1.985,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.381,
+     "to": 2.528,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.619,
+     "to": 2.717,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.801,
+     "to": 2.822,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 2.906,
+     "to": 3.006,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.45,
+     "to": 3.499,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.555,
+     "to": 3.604,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.702,
+     "to": 3.799,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.862,
+     "to": 4.009,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.365,
+     "to": 4.413,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.608,
+     "to": 4.803,
+     "label": "8 snapshots",
+     "tone": "main"
+    }
+   ],
+   "marks": [
+    {
+     "at": 1.183,
+     "label": "9.8 h"
+    },
+    {
+     "at": 2.183,
+     "label": "9.5 h"
+    },
+    {
+     "at": 3.228,
+     "label": "10.7 h"
+    },
+    {
+     "at": 4.187,
+     "label": "8.5 h"
+    }
+   ]
+  },
+  {
+   "label": "Hyderabad (48 snapshots)",
+   "spans": [
+    {
+     "from": 0.476,
+     "to": 0.497,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.654,
+     "to": 0.719,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.933,
+     "to": 0.982,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.389,
+     "to": 1.409,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.628,
+     "to": 1.779,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.939,
+     "to": 1.987,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.387,
+     "to": 2.533,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.622,
+     "to": 2.719,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.805,
+     "to": 2.826,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 2.912,
+     "to": 2.933,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 3.01,
+     "to": 3.03,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 3.455,
+     "to": 3.548,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.706,
+     "to": 3.803,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.865,
+     "to": 4.012,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.367,
+     "to": 4.416,
+     "label": "5 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.61,
+     "to": 4.805,
+     "label": "8 snapshots",
+     "tone": "main"
+    }
+   ],
+   "marks": [
+    {
+     "at": 1.185,
+     "label": "9.8 h"
+    },
+    {
+     "at": 2.187,
+     "label": "9.6 h"
+    },
+    {
+     "at": 3.232,
+     "label": "10.7 h"
+    },
+    {
+     "at": 4.19,
+     "label": "8.5 h"
+    }
+   ]
+  },
+  {
+   "label": "Mumbai (47 snapshots)",
+   "spans": [
+    {
+     "from": 0.474,
+     "to": 0.495,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 0.651,
+     "to": 0.713,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 0.93,
+     "to": 0.978,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.387,
+     "to": 1.408,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.622,
+     "to": 1.643,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 1.678,
+     "to": 1.776,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 1.937,
+     "to": 1.985,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.381,
+     "to": 2.528,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.619,
+     "to": 2.717,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 2.801,
+     "to": 2.822,
+     "label": "1 snapshot",
+     "tone": "main"
+    },
+    {
+     "from": 2.906,
+     "to": 3.005,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.45,
+     "to": 3.499,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.555,
+     "to": 3.604,
+     "label": "2 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.702,
+     "to": 3.799,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 3.862,
+     "to": 4.009,
+     "label": "4 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.365,
+     "to": 4.413,
+     "label": "3 snapshots",
+     "tone": "main"
+    },
+    {
+     "from": 4.608,
+     "to": 4.803,
+     "label": "8 snapshots",
+     "tone": "main"
+    }
+   ],
+   "marks": [
+    {
+     "at": 1.183,
+     "label": "9.8 h"
+    },
+    {
+     "at": 2.183,
+     "label": "9.5 h"
+    },
+    {
+     "at": 3.227,
+     "label": "10.7 h"
+    },
+    {
+     "at": 4.187,
+     "label": "8.5 h"
+    }
+   ]
+  }
+ ],
+ "provenance": {
+  "generated_by": "nito-zenin/tools/export_technical_data.py status",
+  "inputs": [
+   "india/pipeline.py archive layout",
+   "archive <city>/history/*.json file names"
+  ],
+  "generated": "2026-12-21"
+ }
+}

@@ -96,7 +96,8 @@ test('Every figure file is a standalone, labelled SVG with no external requests 
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 \d+ \d+"/, name);
     assert.match(svg, /role="img" aria-label="[^"]{40,}"/, name + ' needs a real text alternative');
     assert.doesNotMatch(svg, /xlink:href|<image|@import|<script|url\(http|href="http/, name);
-    for (const [, family] of svg.matchAll(/font-family="([^"]+)"/g)) assert.match(family, /^'Patrick Hand'/, name);
+    // Hand-drawn labels use Patrick Hand; code labels in the technical diagrams use the bundled Roboto Mono.
+    for (const [, family] of svg.matchAll(/font-family="([^"]+)"/g)) assert.match(family, /^'(Patrick Hand|Roboto Mono)'/, name);
   }
   for (const name of NEW_FIGURES) {
     assert.ok(existsSync(new URL(`../src/diagrams/${name}.svg`, import.meta.url)), name);

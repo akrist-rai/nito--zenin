@@ -122,7 +122,7 @@ export function validateChart(name: string, s: ChartSpec): void {
   }
   if (s.provenance) {
     const p = s.provenance;
-    if (!/^nito-zenin\/tools\/export_technical_data\.py (sim|eval)$/.test(p.generated_by ?? '') || !p.inputs?.length || !/^\d{4}-\d{2}-\d{2}$/.test(p.generated ?? '')) fail('provenance needs generated_by (the export tool), inputs and a generated date');
+    if (!/^nito-zenin\/tools\/export_technical_data\.py (sim|eval|status)$/.test(p.generated_by ?? '') || !p.inputs?.length || !/^\d{4}-\d{2}-\d{2}$/.test(p.generated ?? '')) fail('provenance needs generated_by (the export tool), inputs and a generated date');
   }
 }
 

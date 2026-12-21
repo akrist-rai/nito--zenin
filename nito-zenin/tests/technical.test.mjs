@@ -64,7 +64,7 @@ test('Generated chart specs are listed in the registry with their command, and t
   }
   for (const e of generatedEntries()) {
     assert.ok(generated.includes(e.chart), e.chart + ' exists');
-    assert.match(e.command, /^nito-zenin\/tools\/export_technical_data\.py (sim|eval)$/);
+    assert.match(e.command, /^nito-zenin\/tools\/export_technical_data\.py (sim|eval|status)$/);
     for (const c of e.checks ?? []) {
       const roots = [repo, process.env.NUMBERS_SOURCE_ROOT].filter(Boolean);
       const root = roots.find((r) => existsSync(resolve(r, c.source)));

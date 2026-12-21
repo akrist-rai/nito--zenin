@@ -2,7 +2,7 @@
 // Run: node scripts/make-diagrams.mjs
 // Every diagram is black marker on a transparent background. A displacement filter plus a little
 // coordinate jitter gives the lines a hand-drawn wobble; text uses the bundled Patrick Hand font.
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -414,5 +414,278 @@ svg('bottleneck', 640, 440, 'Three rows, each a start, two possible junctions N1
   row(290, '3. split', 'both under capacity', 5, 5, false, false);
   p.line(10, 142, 630, 142, {w: 1.6, dash: '4 8'}); p.line(10, 282, 630, 282, {w: 1.6, dash: '4 8'});
 }, 191);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Technical diagrams. Every box is labelled with the real file, function, field or tensor shape it stands for.
+// Numbered black discs (p.marker / mark) are walkthrough markers: each is a <g data-step="n">, and the page's
+// :::walkthrough list must use exactly the same numbers (the build checks it).
+const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../content/data');
+const json = (rel) => JSON.parse(readFileSync(resolve(DATA, rel), 'utf8'));
+const MONO = "'Roboto Mono','DejaVu Sans Mono',monospace";
+const xml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const code = (p, x, y, str, o = {}) => p.raw(`<text x="${x}" y="${y}" font-family="${MONO}" font-size="${o.size ?? 17}" fill="${o.fill ?? '#111'}" text-anchor="${o.anchor ?? 'start'}"${o.bold ? ' font-weight="700"' : ''}>${xml(str)}</text>`);
+const hand = (p, x, y, str, o = {}) => p.text(x, y, xml(str), {rot: 0, ...o});
+const mark = (p, x, y, n) => p.raw(`<g data-step="${n}"><circle cx="${x}" cy="${y}" r="15" fill="#111"/><text x="${x}" y="${y + 7}" font-family="'Patrick Hand','Comic Sans MS',cursive" font-size="22" fill="#fff" text-anchor="middle">${n}</text></g>`);
+const box = (p, x, y, w, h, o = {}) => { white(p, x, y, w, h); p.rect(x, y, w, h, {w: o.w ?? 3, dash: o.dash}); };
+const arr = (p, x1, y1, x2, y2, o = {}) => p.arrow(x1, y1, x2, y2, {w: o.w ?? 2.6, head: o.head ?? 11, dash: o.dash});
+
+// T1. Program map: every package, its real entry points and the data flowing between them.
+svg('program-map', 640, 930, 'Program map. Left column, data: the public bus-speed feed is fetched by india/observe.py collect(), archived by india/pipeline.py archive() into a per-city history of JSON snapshots, by a local watcher or a cloud collector. Right column, models and coordination: model/ holds STMamba and DirectedMLP trained by train.py on METR-LA; service/app.py serves POST /v1/forecast; controllers/ holds allocate(), assign_riders(), ShareCusum and replay(); nito-zenin/web/server.py serves the planner API from the snapshot and the allocator; experiments/ produce the numbers this guide pins. A dashed box at the bottom lists what is not built: live app feeds, a coordinator service and rider feedback.', (p) => {
+  hand(p, 160, 28, 'data', {size: 26, anchor: 'middle'}); hand(p, 480, 28, 'models and coordination', {size: 26, anchor: 'middle'});
+  box(p, 20, 48, 280, 82, {dash: '9 7'}); hand(p, 34, 78, 'public bus-speed feed', {size: 24}); code(p, 34, 104, 'speeds?profile=1&min_buses=3', {size: 15}); code(p, 34, 123, 'refreshes about every 10 min', {size: 15, fill: '#444'}); mark(p, 290, 58, 1);
+  arr(p, 160, 132, 160, 168);
+  box(p, 20, 172, 280, 128); code(p, 34, 198, 'india/', {bold: true, size: 19}); code(p, 34, 222, 'observe.collect(city)', {size: 15}); code(p, 34, 244, 'observe.observe() validates', {size: 15}); code(p, 34, 266, 'pipeline.archive(data, base)', {size: 15}); code(p, 34, 288, 'models.temporal_pairs()', {size: 15}); mark(p, 290, 182, 2);
+  arr(p, 160, 302, 160, 338);
+  box(p, 20, 342, 280, 100); code(p, 34, 368, 'archive  <city>/', {bold: true, size: 18}); code(p, 34, 392, 'history/<source_time>.json', {size: 15}); code(p, 34, 414, 'snapshot.json  summary.json', {size: 15}); code(p, 34, 434, 'one folder per city, 5 cities', {size: 15, fill: '#444'}); mark(p, 290, 352, 3);
+  box(p, 20, 480, 280, 110, {dash: '3 6'}); hand(p, 34, 508, 'who runs the collection', {size: 22}); code(p, 34, 534, 'kaggle_resume_watch.py', {size: 15}); code(p, 34, 556, '--mode local  (laptop)', {size: 15}); code(p, 34, 578, 'cloud collector, every 36 min', {size: 15}); mark(p, 290, 490, 4);
+  arr(p, 160, 478, 160, 446);
+  box(p, 20, 630, 280, 120); code(p, 34, 656, 'experiments/', {bold: true, size: 19}); code(p, 34, 680, 'detector_compare.py', {size: 15}); code(p, 34, 702, 'herding_providers.py', {size: 15}); code(p, 34, 724, 'logit_sensitivity.py', {size: 15}); code(p, 34, 744, 'import controllers/, model/', {size: 14, fill: '#444'}); mark(p, 290, 640, 5);
+  box(p, 340, 48, 280, 128); code(p, 354, 74, 'model/', {bold: true, size: 19}); code(p, 354, 98, 'st_mamba.STMamba', {size: 15}); code(p, 354, 120, 'directed_mlp.DirectedMLP', {size: 15}); code(p, 354, 142, 'train.py  (GPU, METR-LA)', {size: 15}); code(p, 354, 164, 'out: ONNX + manifest', {size: 15, fill: '#444'}); mark(p, 610, 58, 6);
+  arr(p, 480, 178, 480, 210);
+  box(p, 340, 214, 280, 100); code(p, 354, 240, 'service/', {bold: true, size: 19}); code(p, 354, 264, 'app.py  POST /v1/forecast', {size: 15}); code(p, 354, 286, 'runtime.py  router.py', {size: 15}); code(p, 354, 306, '30 requests/min, 2 at once', {size: 15, fill: '#444'}); mark(p, 610, 224, 7);
+  box(p, 340, 352, 280, 150); code(p, 354, 378, 'controllers/', {bold: true, size: 19}); code(p, 354, 402, 'coordination.allocate()', {size: 15}); code(p, 354, 424, 'splitting.assign_riders()', {size: 15}); code(p, 354, 446, 'patterns.ShareCusum', {size: 15}); code(p, 354, 468, 'baselines.logit_counts()', {size: 15}); code(p, 354, 490, 'replay.replay(seed)', {size: 15}); mark(p, 610, 362, 8);
+  arr(p, 480, 504, 480, 538);
+  box(p, 340, 542, 280, 108); code(p, 354, 568, 'nito-zenin/web/server.py', {bold: true, size: 16}); code(p, 354, 592, 'POST /api/{city}/plan', {size: 15}); code(p, 354, 614, '/api/coordination/*', {size: 15}); code(p, 354, 636, 'serves the planner build', {size: 15, fill: '#444'}); mark(p, 610, 552, 9);
+  p.line(302, 400, 320, 400, {w: 2.6}); p.line(320, 400, 320, 596, {w: 2.6}); arr(p, 320, 596, 338, 596);
+  box(p, 340, 690, 280, 76); code(p, 354, 716, 'nito-zenin/ guide', {bold: true, size: 18}); code(p, 354, 740, 'content/*.md -> static HTML', {size: 15}); code(p, 354, 760, 'numbers pinned to sources', {size: 15, fill: '#444'}); mark(p, 610, 700, 10);
+  arr(p, 302, 700, 338, 724);
+  box(p, 20, 800, 600, 108, {dash: '10 8', w: 2.6}); hand(p, 36, 832, 'not built', {size: 26}); hand(p, 36, 864, 'live feeds from ride or map apps (examples only, none connected),', {size: 21}); hand(p, 36, 892, 'a coordinator service, advice sent to riders, rider feedback', {size: 21}); mark(p, 610, 810, 11);
+}, 301);
+
+// T2. Request lifecycle: the planner's plan request, as a sequence diagram. Solid: built. Dashed: proposed.
+svg('request-lifecycle', 640, 860, 'Sequence diagram with five lifelines: a rider app (not built), the planner page web/main.js, server.py plan(), india/corridors.py compare() and controllers/coordination.py allocate(). The planner posts origin, destination, period and stamp; plan() loads snapshot.json and answers 409 if the stamp is stale; compare() runs three Dijkstra searches for fastest, shortest and lowest fuel; corridor_split() calls allocate() for 36 hypothetical trips at capacity 24; the JSON answer returns paths and the coordination split. Dashed messages are proposed only: a rider app would send choice counts to a detector, ShareCusum, whose alarm would add caution seconds to a link in the next allocation.', (p) => {
+  const L = [['rider app', 'not built', 64, true], ['web/main.js', 'planner page', 186, false], ['server.py', 'plan()', 316, false], ['corridors.py', 'compare()', 446, false], ['coordination', 'allocate()', 570, false]];
+  for (const [a, b, x, dashed] of L) {
+    box(p, x - 58, 20, 116, 62, {dash: dashed ? '8 6' : undefined, w: 2.8});
+    code(p, x, 46, a, {anchor: 'middle', size: 15, bold: true}); code(p, x, 70, b, {anchor: 'middle', size: 15});
+    p.line(x, 86, x, 840, {w: 1.6, dash: '5 7'});
+  }
+  const msg = (y, x1, x2, n, label, o = {}) => {
+    arr(p, x1, y, x2, y, {w: 2.6, dash: o.dash});
+    const mx = (x1 + x2) / 2;
+    code(p, o.lx ?? mx, y - 10, label, {anchor: o.anchor ?? 'middle', size: 15});
+    mark(p, o.mx ?? x1 + (x2 > x1 ? -22 : 22), y, n);
+  };
+  msg(130, 186, 316, 1, 'POST /api/{city}/plan');
+  code(p, 251, 152, '{origin, destination, stamp}', {anchor: 'middle', size: 14, fill: '#444'});
+  p.rect(304, 176, 24, 74, {w: 2.4}); msg(200, 316, 376, 2, 'snapshot(city)', {lx: 336, anchor: 'start', mx: 292});
+  code(p, 336, 226, '409 if stamp is stale', {size: 14, fill: '#444'}); code(p, 336, 244, '422 if no path', {size: 14, fill: '#444'});
+  msg(300, 316, 446, 3, 'compare(rows, a, b)');
+  code(p, 452, 326, '3 x Dijkstra:', {size: 14}); code(p, 452, 344, 'time, metres, fuel', {size: 14});
+  msg(380, 446, 316, 4, '{time, shortest, fuel}', {mx: 470});
+  msg(450, 316, 570, 5, 'corridor_split(paths)');
+  code(p, 443, 476, '36 extra trips, capacity 24', {anchor: 'middle', size: 14, fill: '#444'});
+  msg(520, 570, 316, 6, '{counts, overflow_trips}', {mx: 594});
+  msg(590, 316, 186, 7, 'paths + coordination', {mx: 340});
+  code(p, 251, 612, 'scope: "bus corridor scenario"', {anchor: 'middle', size: 13, fill: '#444'});
+  hand(p, 320, 676, 'proposed, not built:', {size: 22, anchor: 'middle'});
+  msg(720, 64, 570, 8, 'choice counts per window -> ShareCusum.observe(c, n)', {dash: '9 7'});
+  msg(800, 570, 64, 9, 'alarm -> caution_s on the avoided link, next batch', {dash: '9 7', mx: 594});
+}, 302);
+
+// T3. The allocator, step by step, on the two-route toy of experiments/herding_providers.py (real numbers).
+const WX = json('technical/worked-examples.json');
+svg('allocator-steps', 640, 1010, `The allocator on a two-route toy, step by step, with the numbers the code produces. Step 1: two parallel links, fast (600 s, capacity 30) and slow (780 s, capacity 70), and a batch of 100 trips. Step 2: Link.time grows with the square of load over capacity. Step 3: Link.marginal prices one more trip, 600.2 s on the empty fast link and 1209.2 s once it holds 29 trips. Step 4: allocate() gives each trip to the route with the lowest overflow then marginal cost, ending at 33 fast and 67 slow. Steps 5 to 7 are the splitting helpers: shares 0.33 and 0.67, a floor of 0.02 gives 0.3368, damping halfway from 0.5 gives 0.4184, and assign_riders with seed 7 sends 4 of 10 riders fast.`, (p) => {
+  const L = WX.link, A = WX.allocate, S = WX.split;
+  // 1: network
+  hand(p, 20, 34, 'two routes, one batch of 100 trips', {size: 24}); mark(p, 610, 26, 1);
+  dot(p, 60, 120, 16); hand(p, 60, 127, 'A', {size: 22, anchor: 'middle'}); dot(p, 580, 120, 16); hand(p, 580, 127, 'B', {size: 22, anchor: 'middle'});
+  p.curve([[76, 112], [200, 60], [440, 60], [564, 112]], {w: 4.5}); p.curve([[76, 128], [200, 180], [440, 180], [564, 128]], {w: 3});
+  code(p, 320, 56, `fast: ${L.fast.seconds} s, capacity ${L.fast.capacity}`, {anchor: 'middle'}); code(p, 320, 206, `slow: ${L.slow.seconds} s, capacity ${L.slow.capacity}`, {anchor: 'middle'});
+  // 2: time
+  box(p, 20, 236, 600, 70); code(p, 36, 264, 'Link.time(added)', {bold: true}); code(p, 36, 290, 'seconds * (1 + 0.35 * (load / capacity)**2)'); mark(p, 610, 246, 2);
+  code(p, 600, 264, `fast full (30): ${L.fast_time_at_30} s`, {anchor: 'end', size: 15, fill: '#444'});
+  arr(p, 320, 308, 320, 336);
+  // 3: marginal
+  box(p, 20, 340, 600, 96); code(p, 36, 368, 'Link.marginal(added)', {bold: true}); code(p, 36, 392, '(trips+1)*time(added+1) - trips*time(added)'); mark(p, 610, 350, 3);
+  code(p, 36, 420, `fast: ${L.fast_marginal_at_0} s at 0, ${L.fast_marginal_at_29} s at 29   slow: ${L.slow_marginal_at_0} s at 0`, {size: 15});
+  arr(p, 320, 438, 320, 466);
+  // 4: greedy
+  box(p, 20, 470, 600, 120, {w: 4}); code(p, 36, 498, 'allocate(links, [batch], detour=0.20)', {bold: true}); mark(p, 610, 480, 4);
+  code(p, 36, 522, 'for each trip: keep routes within 20% of best ETA,'); code(p, 36, 544, 'pick min (overflow, marginal, eta)');
+  const bw = 520;
+  p.rect(36, 560, bw * A.counts.fast / 100, 20, {w: 2.4}); p.hatch(36, 560, bw * A.counts.fast / 100, 20, 7); p.rect(36 + bw * A.counts.fast / 100, 560, bw * A.counts.slow / 100, 20, {w: 2.4});
+  white(p, 36 + bw * A.counts.fast / 200 - 34, 563, 68, 16); code(p, 36 + bw * A.counts.fast / 200, 576, `fast ${A.counts.fast}`, {anchor: 'middle', size: 14, bold: true}); code(p, 36 + bw * (A.counts.fast + A.counts.slow / 2) / 100, 576, `slow ${A.counts.slow}`, {anchor: 'middle', size: 14, bold: true});
+  arr(p, 320, 592, 320, 620);
+  hand(p, 20, 646, 'splitting helpers (used in the provider experiment)', {size: 22});
+  // 5,6,7
+  const step = (y, n, fn, line) => { box(p, 20, y, 600, 74); code(p, 36, y + 28, fn, {bold: true}); code(p, 36, y + 54, line); mark(p, 610, y + 10, n); };
+  step(664, 5, 'shares_from_counts(counts)', `fast ${S.shares.fast}  slow ${S.shares.slow}`);
+  arr(p, 320, 740, 320, 762);
+  step(766, 6, `floor_shares(s, eps=${S.eps}) -> damp(prev, s, lam=${S.lam})`, `floor: ${S.floored.fast} / ${S.floored.slow}   damped from 0.5: ${S.damped.fast} / ${S.damped.slow}`);
+  arr(p, 320, 842, 320, 864);
+  box(p, 20, 868, 600, 120); code(p, 36, 896, `assign_riders(shares, riders, seed=${S.seed})`, {bold: true}); mark(p, 610, 878, 7);
+  Object.entries(S.riders).forEach(([r, route], i) => {
+    const x = 40 + i * 58;
+    p.rect(x, 912, 48, 34, {w: 2.2}); if (route === 'fast') p.hatch(x, 912, 48, 34, 7);
+    code(p, x + 24, 934, r, {anchor: 'middle', size: 13}); code(p, x + 24, 966, route, {anchor: 'middle', size: 13});
+  });
+  code(p, 600, 984, `${S.fast_riders} of 10 fast (hatched)`, {anchor: 'end', size: 14, fill: '#444'});
+}, 303);
+
+// T4. The CUSUM detector on a real simulated trace (content/data/technical/cusum-trace.json).
+const TR = json('technical/cusum-trace.json');
+svg('detector-cusum', 640, 700, `The binomial CUSUM detector on one simulated trial. Top: the share of 20 riders choosing route B in each 30-second window, near 0.40 for 40 windows and near 0.24 after. The first 20 windows only learn the reference share p0 = ${TR.rows[19].reference}. Bottom: the score S_t, which adds each window's log-likelihood ratio and is floored at zero, stays near zero, then climbs after window 40 and crosses the threshold of 8 at window ${TR.first_alarm}; the alarm latches until the score falls back to zero.`, (p) => {
+  const rows = TR.rows.filter((r) => r.t <= 50);
+  const X = (t) => 60 + (t - 1) * 11.4, Ys = (v) => 260 - v * 300, Yc = (v) => 620 - Math.min(v, 20) * 13;
+  hand(p, 20, 34, 'share of riders on route B, 20 per window', {size: 22});
+  p.line(56, 262, 620, 262, {w: 2.4}); p.line(56, 262, 56, 50, {w: 2.4});
+  for (const v of [0, 0.2, 0.4, 0.6]) code(p, 48, Ys(v) + 5, String(v), {anchor: 'end', size: 14});
+  rows.forEach((r) => { p.raw(`<circle cx="${f(X(r.t))}" cy="${f(Ys(r.share))}" r="4" fill="#111"/>`); });
+  p.line(X(1), Ys(0.4), X(40), Ys(0.4), {w: 2, dash: '8 6'}); p.line(X(41), Ys(0.24), X(50), Ys(0.24), {w: 2, dash: '8 6'});
+  code(p, X(2), 252, 'dashed: true share 0.40, then 0.24', {size: 14, fill: '#444'});
+  p.rect(X(1) - 6, 48, X(20) - X(1) + 12, 18, {w: 1.6, dash: '4 5'}); code(p, X(10.5), 62, `warm-up: p0 = ${TR.rows[19].reference}`, {anchor: 'middle', size: 14}); mark(p, X(22) + 4, 58, 1);
+  p.line(X(40.5), 70, X(40.5), 640, {w: 1.8, dash: '3 6'}); code(p, X(40.5) - 6, 296, 'drop', {anchor: 'end', size: 14});
+  mark(p, X(44), 150, 2); code(p, X(44) + 22, 156, 'evidence per window', {size: 14});
+  // bottom panel
+  hand(p, 20, 330, 'score', {size: 22}); code(p, 84, 330, 'S[t] = max(0, S[t-1] + evidence[t])', {size: 16}); mark(p, 610, 322, 3);
+  p.line(56, 622, 620, 622, {w: 2.4}); p.line(56, 622, 56, 350, {w: 2.4});
+  for (const v of [0, 8, 16]) code(p, 48, Yc(v) + 5, String(v), {anchor: 'end', size: 14});
+  p.line(56, Yc(8), 620, Yc(8), {w: 2.2, dash: '10 6'}); code(p, 64, Yc(8) - 8, 'threshold h = 8 nats', {size: 15}); mark(p, 300, Yc(8) - 14, 4);
+  p.poly(rows.map((r) => [X(r.t), Yc(r.score)]), {w: 3.6});
+  const a = rows.find((r) => r.t === TR.first_alarm);
+  dot(p, X(a.t), Yc(a.score), 8); code(p, X(40) - 10, Yc(8) - 50, `alarm at t = ${a.t}`, {size: 15, bold: true, anchor: 'end'}); mark(p, X(a.t) - 28, Yc(a.score) - 4, 5);
+  code(p, 600, 360, 'clipped at 20; it keeps rising', {anchor: 'end', size: 13, fill: '#444'});
+  for (const t of [1, 10, 20, 30, 40, 50]) code(p, X(t), 644, String(t), {anchor: 'middle', size: 14});
+  code(p, 340, 680, 'window t (30 s each)', {anchor: 'middle', size: 15});
+}, 304);
+
+// T5. ST-Mamba internals with the real tensor shapes (content/data/technical/model-facts.json).
+const MF = json('technical/model-facts.json');
+svg('st-mamba', 640, 1012, `ST-Mamba internals with tensor shapes from the code at train.py defaults. Input x is batch by 12 time steps by 207 sensors by 5 features (z-speed, observed mask, sine and cosine of time of day, day of week). A linear layer lifts 5 features to 32 and adds a learned node embedding. A graph prior mixes the road adjacency 0.7 with a state-conditioned adaptive graph 0.3. Two blocks each run graph attention over the 207 nodes with 4 heads, then a Mamba selective state-space scan over the 12 time steps for each node. The last step is normalised and a linear head outputs a mean and a log-scale for 12 horizons of 5 minutes, added to the last observed speed; the risk variant adds a 12-horizon slow-speed head. ${MF.stmamba_params.toLocaleString('en')} parameters.`, (p) => {
+  const c = MF.config;
+  const layer = (y, h, title, lines, n, o = {}) => { box(p, 60, y, 520, h, {w: o.w ?? 3, dash: o.dash}); code(p, 76, y + 28, title, {bold: true, size: 18}); lines.forEach((l, i) => code(p, 76, y + 52 + i * 21, l, {size: 15})); mark(p, 570, y + 10, n); };
+  const shape = (y, t) => { arr(p, 320, y, 320, y + 34); code(p, 334, y + 23, t, {size: 15, fill: '#444'}); };
+  layer(20, 92, `x  [B, ${c.history}, ${c.nodes}, ${c.features}]`, ['features: z-speed, observed mask,', 'sin(tod), cos(tod), day-of-week/6'], 1);
+  shape(114, `[B, 12, 207, 5]`);
+  layer(152, 92, `inp = Linear(${c.features} -> ${c.d_model})  + node_emb`, [`node_emb: [${c.nodes}, ${c.d_model}] (${MF.node_emb.toLocaleString('en')} params)`, 'h: [B, 12, 207, 32]'], 2);
+  shape(246, '[B, 12, 207, 32]');
+  layer(284, 92, 'graph_bias(h)  -> [B, 207, 207]', ['A = 0.7 * A_static + 0.3 * softmax(q . node_emb^T)', 'bias = graph_scale * log(A + 1e-4)'], 3);
+  shape(378, '[B, 12, 207, 32] + bias');
+  box(p, 40, 416, 560, 300, {w: 2.4, dash: '6 6'}); code(p, 56, 440, `x ${c.layers}  STBlock`, {bold: true, size: 17});
+  layer(452, 104, `GraphAttention(d=${c.d_model}, heads=${c.heads})`, ['over the 207 nodes, at every time step', 'softmax(q k^T / sqrt(8) + bias) v', 'residual: x + drop(gat(norm(x)))'], 4);
+  arr(p, 320, 558, 320, 584);
+  layer(588, 116, `MambaBlock(d_state=${c.d_state}, d_conv=${c.d_conv})`, ['over the 12 steps, for each node: [B*207, 12, 32]', 'h_t = exp(dt*A) h_t-1 + dt * B_t x_t', 'y_t = C_t . h_t + D x_t   (causal scan)'], 5);
+  shape(718, 'last step h[:, -1]: [B, 207, 32]');
+  layer(756, 92, `norm -> head = Linear(${c.d_model} -> 2 x ${c.horizons})`, ['mean = out[:12] + last observed z-speed', 'log-scale = out[12:].clamp(-4, 3)'], 6);
+  shape(850, `mean, log-scale: [B, ${c.horizons}, ${c.nodes}]`);
+  layer(888, 104, 'outputs: 12 horizons x 5 min', ['+15 min = step 3, +30 = step 6, +60 = step 12', `stmamba_risk adds risk_head Linear(32 -> 12): P(speed < 35)`, `${MF.stmamba_params.toLocaleString('en')} params (risk variant ${MF.stmamba_risk_params.toLocaleString('en')})`], 7, {w: 4});
+}, 305);
+
+// T6. Data pipeline: feed -> collector -> snapshot -> 60-80 minute pairs -> gate tiers -> 72 pairs -> training.
+const DS = json('data-status.json');
+const pairs = DS.cities.map((x) => x.usable_pairs), tiers = DS.cities.map((x) => x.tier);
+svg('data-pipeline', 640, 1030, `The data pipeline. 1: the public feed's speeds for up to 5,000 links per city. 2: a collector, the laptop watcher or the cloud job, calls collect(). 3: observe() rejects stale, duplicate and low-support rows (fewer than 3 buses, speed outside 0 to 130). 4: archive() keeps a snapshot only if its source time is newer than the last one, as history/<source_updated>.json. 5: temporal_pairs() pairs each snapshot with the first one 60 to 80 minutes later. 6: gate.tier() grades coverage from tier 0 to 3 by windows, day-parts, days and weekday plus weekend. 7: 72 pairs per city unlock the adaptive models, trained in a private CPU notebook. Today: ${Math.min(...pairs)} to ${Math.max(...pairs)} pairs per city, tiers ${Math.min(...tiers)} to ${Math.max(...tiers)}, no night pairs.`, (p) => {
+  const st = (y, h, n, title, lines, o = {}) => { box(p, 30, y, 580, h, {dash: o.dash, w: o.w}); code(p, 46, y + 28, title, {bold: true, size: 18}); lines.forEach((l, i) => code(p, 46, y + 52 + i * 21, l, {size: 15})); mark(p, 600, y + 10, n); };
+  const down = (y) => arr(p, 320, y, 320, y + 26);
+  st(14, 92, 1, 'public feed  /traffic/v1/<city>/speeds', ['profile=1  min_buses=3  limit=5000', 'window 60 min, 7-day typical profile'], {dash: '9 7'});
+  down(108);
+  st(138, 92, 2, 'collector: collect(city, layer)', ['laptop: kaggle_resume_watch.py --mode local', 'cloud: scheduled every 36 min (5 cities a run)']);
+  down(232);
+  st(262, 114, 3, 'observe(): one snapshot, schema 1', ['reject: stale (> 1800 s), duplicate key,', 'fewer than 3 buses, speed not in (0, 130]', 'keep: rows[] + raw_sha256 + rejected counts']);
+  down(378);
+  st(408, 92, 4, 'archive(): history/<source_updated>.json', ['stored only if newer than the last snapshot', 'never overwritten; snapshot.json = latest']);
+  down(502);
+  st(532, 114, 5, 'temporal_pairs(history)', ['pair = (old, first new with 3600 <= dt <= 4800 s)', 'new must also start 60 min after old was collected', 'never across a gap: next pair starts after target']);
+  down(648);
+  box(p, 30, 678, 580, 196); code(p, 46, 706, 'gate.tier(pairs): coverage grade', {bold: true, size: 18}); mark(p, 600, 688, 6);
+  const tier = (y, t, text) => { p.rect(46, y, 66, 34, {w: 2.4}); code(p, 79, y + 23, t, {anchor: 'middle', bold: true, size: 16}); code(p, 126, y + 23, text, {size: 15}); };
+  tier(720, 'T1', '>= 10 windows, 4 day-parts, weekday + weekend');
+  tier(764, 'T2', 'T1 and >= 24 windows over >= 3 days');
+  tier(808, 'T3', 'T2 and >= 48 windows in all 5 day-parts');
+  code(p, 46, 864, `now: pairs ${pairs.join('/')}, tiers ${tiers.join('/')}, no night pairs`, {size: 14, bold: true});
+  down(876);
+  st(906, 104, 7, `${DS.required_pairs} pairs per city -> adaptive models`, ['india/models.py future(): ridge, trees, MLP, spatial Mamba', 'trained per city in a private CPU notebook', 'until then: typical-hour profile only'], {w: 4});
+}, 306);
+
+// T7. How a request becomes a route split: the decision tree inside plan() and allocate().
+svg('assignment-tree', 640, 820, 'Decision tree for one plan request. Is the stamp stale? Answer 409. Is there a connected path in this period? If not, 422. Otherwise compare() returns fastest, shortest and lowest-fuel paths; identical link lists are merged. For each of 36 hypothetical trips, allocate() keeps the routes whose ETA is within 20 percent of the best, prefers a route with no overflow, then the lowest marginal cost, ties broken by route name. The counts and overflow are returned. Per-rider sampling with a floor and damping is proposed for live use, not wired into plan().', (p) => {
+  const q = (x, y, w, t1, t2) => { white(p, x - w / 2, y - 34, w, 68); p.poly([[x, y - 36], [x + w / 2, y], [x, y + 36], [x - w / 2, y], [x, y - 36]], {w: 2.8}); code(p, x, y - 4, t1, {anchor: 'middle', size: 15, bold: true}); code(p, x, y + 16, t2, {anchor: 'middle', size: 14}); };
+  const leaf = (x, y, w, t, o = {}) => { box(p, x, y, w, 44, {dash: o.dash, w: 2.6}); code(p, x + w / 2, y + 28, t, {anchor: 'middle', size: 15}); };
+  box(p, 190, 14, 260, 50); code(p, 320, 45, 'POST /api/{city}/plan', {anchor: 'middle', bold: true});
+  arr(p, 320, 66, 320, 92);
+  q(320, 132, 320, 'stamp stale?', 'new snapshot since load'); arr(p, 482, 132, 500, 132); leaf(502, 110, 120, '409 reload'); hand(p, 488, 122, 'yes', {size: 16});
+  arr(p, 320, 170, 320, 204); hand(p, 330, 194, 'no', {size: 18});
+  q(320, 244, 320, 'path a -> b?', 'in this period');
+  arr(p, 158, 244, 136, 244); leaf(10, 222, 122, '422 no path', {}); hand(p, 146, 234, 'no', {size: 18});
+  arr(p, 320, 282, 320, 316); hand(p, 330, 306, 'yes', {size: 18});
+  box(p, 130, 320, 380, 74); code(p, 320, 348, 'compare(): 3 x Dijkstra', {anchor: 'middle', bold: true}); code(p, 320, 374, 'time, metres, fuel (Petrol scenario)', {anchor: 'middle', size: 15});
+  arr(p, 320, 396, 320, 422);
+  box(p, 130, 426, 380, 60); code(p, 320, 462, 'drop paths with identical links', {anchor: 'middle', size: 16});
+  arr(p, 320, 488, 320, 514);
+  box(p, 60, 518, 520, 172, {w: 4}); code(p, 320, 544, 'allocate(): for each of 36 trips', {anchor: 'middle', bold: true});
+  code(p, 80, 572, '1. keep routes with eta <= 1.2 x best eta', {size: 15});
+  code(p, 80, 598, '2. prefer no overflow (spare capacity >= 1)', {size: 15});
+  code(p, 80, 624, '3. then lowest marginal(added) + caution_s', {size: 15});
+  code(p, 80, 650, '4. ties: route name order', {size: 15});
+  code(p, 80, 676, 'update loads; count overflow trips', {size: 15, fill: '#444'});
+  arr(p, 320, 692, 320, 718);
+  leaf(150, 722, 340, '{counts, overflow_trips, minutes}');
+  leaf(150, 774, 340, 'proposed: per-rider draw + floor', {dash: '8 6'});
+}, 307);
+
+// T8. The model-selection experiment: the ladder rungs and the protocol every rung must pass.
+svg('ladder-design', 640, 760, 'The model-selection ladder and its protocol. Rungs from the bottom: L0 persistence and weekly average, L1 ridge and HistGB on lags, L2 the directed MLP with a risk head, L3 ST-Mamba, L4 an equal average of experts, L5 a learned stack, and at the top the oracle bound that no real selector can beat. A rung is adopted only if its 95 percent day-block interval against the rung below excludes zero. Protocol: a chronological 70/10/20 split, the 3,404 validation windows over 13 days, 2,000 day-block bootstrap resamples, cross-fitting in 4 day blocks, and the test block sealed.', (p) => {
+  const rung = (y, name, what, o = {}) => { box(p, 40, y, 360, 62, {dash: o.dash, w: o.w ?? 3}); code(p, 56, y + 26, name, {bold: true, size: 17}); code(p, 56, y + 50, what, {size: 14}); };
+  p.line(24, 40, 24, 584, {w: 3.4}); p.line(416, 40, 416, 584, {w: 3.4});
+  rung(30, 'oracle bound', 'best model per window, hindsight', {dash: '9 7'});
+  rung(110, 'L5 stack (V5)', '2.805 mph; = fixed 80/20 blend');
+  rung(190, 'L4 equal average (V4)', '2.827 mph; not better than L3');
+  rung(270, 'L3 ST-Mamba', '2.816 mph, all 12 horizons', {w: 4.5});
+  rung(350, 'L2 directed MLP + risk head', '2.952 mph; best alarm calibration');
+  rung(430, 'L1 ridge, HistGB-L1 on lags', 'cheap; HistGB near MLP at 60 min');
+  rung(510, 'L0 persistence, weekly average', '3.84 / 4.37 mph');
+  mark(p, 390, 290, 1); mark(p, 390, 210, 2); mark(p, 390, 50, 3);
+  hand(p, 440, 60, 'protocol', {size: 26}); mark(p, 610, 52, 4);
+  const pr = ['70/10/20 by time', '3,404 val windows', '13 days', 'day-block bootstrap', '2,000 resamples', '4 day folds + purge', 'test block sealed'];
+  pr.forEach((t, i) => code(p, 440, 100 + i * 30, t, {size: 15}));
+  box(p, 430, 330, 196, 160, {w: 2.6}); hand(p, 528, 366, 'adopt a rung only if', {size: 18, anchor: 'middle'}); hand(p, 528, 394, 'its 95% interval vs', {size: 18, anchor: 'middle'}); hand(p, 528, 422, 'the rung below', {size: 18, anchor: 'middle'}); hand(p, 528, 450, 'excludes zero', {size: 18, anchor: 'middle'}); mark(p, 600, 330, 5);
+  hand(p, 40, 610, 'METR-LA, 207 sensors; MAE over all 12 horizons', {size: 21});
+  hand(p, 40, 644, 'numbers: research notes 14 and 23', {size: 21});
+  hand(p, 40, 700, 'up the ladder = more complex; keep only what pays', {size: 21});
+}, 308);
+
+// T9. Two collectors, one archive rule, and the failures each one actually hit.
+svg('collectors', 640, 560, 'Two collectors feed the same archive rule. Left, the laptop: scripts/kaggle_resume_watch.py in local mode under systemd-inhibit, 168 cycles of 4,200 seconds; it stops when the lid closes or the laptop suspends, and a DNS outage stopped it from about 09:55 to 14:35 IST. Right, the cloud job: scheduled every 36 minutes, all five cities per run, idempotent through a latest.txt per city; three manual runs worked but the schedule had not fired, and its data are kept in a private branch, not in the archive. Both store a snapshot only when its source time is newer.', (p) => {
+  box(p, 20, 20, 290, 290); hand(p, 34, 52, 'laptop collector', {size: 26});
+  code(p, 34, 84, 'kaggle_resume_watch.py', {size: 15, bold: true}); code(p, 34, 106, '--mode local', {size: 15}); code(p, 34, 128, 'systemd-inhibit sleep:idle', {size: 15}); code(p, 34, 150, '168 cycles x 4,200 s', {size: 15}); mark(p, 300, 30, 1);
+  hand(p, 34, 196, 'failures we hit:', {size: 22}); hand(p, 34, 226, '- lid closed: suspends', {size: 20}); hand(p, 34, 254, '- nights: laptop off', {size: 20}); hand(p, 34, 282, '- DNS outage 09:55-14:35', {size: 20}); mark(p, 300, 200, 2);
+  box(p, 330, 20, 290, 290, {dash: '9 7'}); hand(p, 344, 52, 'cloud collector', {size: 26});
+  code(p, 344, 84, 'scheduled job, every 36 min', {size: 15, bold: true}); code(p, 344, 106, '5 cities per run, ~35-50 s', {size: 15}); code(p, 344, 128, 'latest.txt per city', {size: 15}); code(p, 344, 150, 'retry x3 per city', {size: 15}); mark(p, 610, 30, 3);
+  hand(p, 344, 196, 'failures we hit:', {size: 22}); hand(p, 344, 226, '- schedule did not fire', {size: 20}); hand(p, 344, 254, '  (3 manual runs only)', {size: 20}); hand(p, 344, 282, '- data kept in a private branch', {size: 18}); mark(p, 610, 200, 4);
+  arr(p, 165, 314, 260, 372); arr(p, 475, 314, 380, 372, {dash: '8 6'});
+  box(p, 120, 376, 400, 96, {w: 4}); code(p, 320, 406, 'archive(data, base)', {anchor: 'middle', bold: true}); code(p, 320, 432, 'store only if source_updated is newer', {anchor: 'middle', size: 15}); code(p, 320, 456, 'so two collectors never duplicate', {anchor: 'middle', size: 15}); mark(p, 530, 386, 5);
+  hand(p, 320, 520, 'the archive on these pages holds the laptop snapshots only', {size: 21, anchor: 'middle'});
+}, 309);
+
+// T10. The snapshot record: the fields observe() writes and the compact frame the history keeps.
+svg('snapshot-schema', 640, 722, 'The snapshot record. A snapshot has schema 1, city, source_updated (the feed time), ist, collected, url, window_minutes 60, raw_sha256, rejected counts, possibly_capped, map and police layer hashes, and rows. Each row has id "city:from|to", origin, destination, length_m, speed, buses, free, typical, a 24-hour profile, the line geometry, signal and bump matches, and derived seconds, delay_s, tti, congestion, loss_vs_typical and pattern; after analysis also next_hour_kmh, event_probability and expert. The history keeps a compact frame per snapshot: city, source_updated, collected, rows as id to six numbers, and the issued forecasts.', (p) => {
+  const card = (x, y, w, title, fields, n, o = {}) => {
+    const h = 46 + fields.length * 22;
+    box(p, x, y, w, h, {w: o.w ?? 3}); code(p, x + 14, y + 28, title, {bold: true, size: 17});
+    fields.forEach(([k, v], i) => { code(p, x + 14, y + 52 + i * 22, k, {size: 14.5, bold: true}); code(p, x + 14 + (o.kw ?? 150), y + 52 + i * 22, v, {size: 14, fill: '#444'}); });
+    mark(p, x + w - 10, y + 10, n);
+    return y + h;
+  };
+  const b1 = card(20, 14, 600, 'snapshot.json  (observe(), schema 1)', [['schema', '1'], ['city', '"bengaluru" ...'], ['source_updated', 'feed time, unix s'], ['ist / collected', 'IST string / unix s'], ['window_minutes', '60'], ['raw_sha256', 'hash of the raw feed'], ['rejected', '{"invalid or low support": n}'], ['possibly_capped', 'count >= 5000'], ['map_sha256', 'OSM layer hash or null'], ['rows', '[row, ...]']], 1, {kw: 170});
+  arr(p, 320, b1 + 4, 320, b1 + 30);
+  const b2 = card(20, b1 + 34, 600, 'row  (measure() + metrics())', [['id', '"<city>:<from>|<to>"'], ['length_m / speed / buses', 'metres / km/h / >= 3'], ['free / typical / profile', 'km/h / km/h / [24]'], ['line / signal / bump', 'geometry / matched nodes'], ['seconds / delay_s / tti', 'derived from speed'], ['congestion / pattern', '0-100 / "unusually slow" ...'], ['next_hour_kmh', 'forecast, added by analyze()'], ['event_probability / expert', 'P(slow) / model used']], 2, {kw: 270});
+  arr(p, 320, b2 + 4, 320, b2 + 30);
+  card(20, b2 + 34, 600, 'history/<source_updated>.json  (compact())', [['rows', '{id: [speed, length_m, free,'], ['', '      typical, buses, next-hour typical]}'], ['issued', '{id: [kmh, probability]}'], ['policy / realised', 'model chosen / scored later']], 3, {kw: 170});
+}, 310);
+
+// T11. Serving: what runs where, and what reaches the network.
+svg('serving', 640, 560, 'Serving. The guide is static HTML built from markdown. The planner page is a static build served by nito-zenin/web/server.py, which also answers the same-origin API: cities, network, plan, collect (local and opt-in only), base map image, and the coordination allocate and replay endpoints. The browser fetches map tiles from OpenStreetMap. The forecast service, service/app.py, is a separate FastAPI app with POST /v1/forecast. No rider identifier is stored anywhere. A Koa and Bun front end that proxies to the Python service is planned, not deployed.', (p) => {
+  box(p, 20, 20, 250, 110); hand(p, 36, 54, 'browser', {size: 26}); code(p, 36, 84, 'guide: static HTML', {size: 15}); code(p, 36, 106, 'planner: web/main.js', {size: 15}); mark(p, 260, 30, 1);
+  box(p, 360, 20, 260, 110, {dash: '9 7'}); hand(p, 376, 54, 'map services', {size: 24}); code(p, 376, 84, 'OpenStreetMap tiles', {size: 15}); code(p, 376, 106, 'OSRM only if confirmed', {size: 15}); arr(p, 272, 75, 356, 75);
+  arr(p, 145, 132, 145, 176);
+  box(p, 20, 180, 600, 196, {w: 4}); code(p, 36, 208, 'nito-zenin/web/server.py  create_app(dist)', {bold: true, size: 17}); mark(p, 610, 190, 2);
+  const eps = ['GET  /api/cities', 'GET  /api/{city}/network', 'POST /api/{city}/plan', 'POST /api/{city}/collect  (local, header)', 'GET  /api/{city}/base', 'POST /api/coordination/allocate', 'GET  /api/coordination/replay'];
+  eps.forEach((e, i) => code(p, 36 + (i > 3 ? 300 : 0) - (i > 3 ? 0 : 0), 236 + (i > 3 ? (i - 4) : i) * 26, e, {size: 14}));
+  code(p, 36, 360, 'GZip; no rider ids; no trip storage', {size: 14, fill: '#444'});
+  box(p, 20, 410, 290, 120); code(p, 36, 438, 'service/app.py', {bold: true, size: 17}); code(p, 36, 462, 'POST /v1/forecast', {size: 15}); code(p, 36, 484, 'GET /v1/models, /healthz', {size: 15}); code(p, 36, 506, 'ONNX runtime, 30/min', {size: 15}); mark(p, 300, 420, 3);
+  box(p, 330, 410, 290, 120, {dash: '9 7'}); code(p, 346, 438, 'Koa on Bun (planned)', {bold: true, size: 17}); code(p, 346, 462, 'static pages + proxy', {size: 15}); code(p, 346, 484, 'to the Python service', {size: 15}); code(p, 346, 506, 'not deployed', {size: 15}); mark(p, 610, 420, 4);
+}, 311);
+
 
 console.log('diagrams written to', out);

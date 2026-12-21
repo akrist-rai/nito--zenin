@@ -370,6 +370,41 @@ def sim():
                                                                         "In-process FastAPI TestClient on the repo's test fixture (three links, not a real city). No network.")))
 
 
+# ------------------------------------------------------------------------------------------ status
+def status(archive):
+    """Collection timeline from the archive's history file names (source timestamps only; nothing else is read)."""
+    from datetime import datetime, timedelta, timezone
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    t0 = datetime(2026, 12, 17, tzinfo=ist).timestamp()
+    lanes, total = [], 0
+    for city in sorted(p.name for p in archive.iterdir() if (p / "history").is_dir()):
+        stamps = sorted(int(f.stem) for f in (archive / city / "history").glob("*.json"))
+        if not stamps:
+            continue
+        total += len(stamps)
+        runs, start, prev, n = [], stamps[0], stamps[0], 1
+        for t in stamps[1:]:
+            if t - prev > 4800:
+                runs.append((start, prev, n))
+                start, n = t, 0
+            prev, n = t, n + 1
+        runs.append((start, prev, n))
+        spans = [{"from": r((a - t0) / 86400, 3), "to": r((max(b, a + 1800) - t0) / 86400, 3),
+                  "label": f"{k} snapshot{'s' if k > 1 else ''}", "tone": "main"} for a, b, k in runs]
+        gaps = [{"at": r((b - t0) / 86400 + (c - b) / 172800, 3), "label": f"{(c - b) / 3600:.1f} h"}
+                for (_, b, _), (c, _, _) in zip(runs, runs[1:]) if c - b >= 8 * 3600]
+        lanes.append({"label": f"{city.capitalize()} ({len(stamps)} snapshots)", "spans": spans, "marks": gaps})
+    end = max(sp["to"] for l in lanes for sp in l["spans"])
+    dump(CHARTS / "collection-timeline.json", {
+        "type": "timeline", "title": "When each city was actually collected",
+        "desc": f"One lane per city from 17 December 2026 00:00 IST. A blue span is a run of snapshots no more than 80 minutes apart; a mark labels each gap of eight hours or more (the nights, when the laptop collector was off). {total} snapshots in all, read from the archive's file names (source timestamps) at export time.",
+        "status": "measured", "source": {"label": "archive history file names", "href": "/docs/how-we-collect-city-data/#timeline"},
+        "start": 0, "end": r(max(5, end), 2), "unit": "days from 17 Dec", "lanes": lanes,
+        "provenance": prov("status", ["india/pipeline.py archive layout", "archive <city>/history/*.json file names"]),
+    })
+
+
 # ------------------------------------------------------------------------------------------ eval
 def eval_curves(eval_dir, cache):
     import numpy as np
@@ -508,12 +543,15 @@ def eval_curves(eval_dir, cache):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("what", choices=["sim", "eval"])
+    ap.add_argument("what", choices=["sim", "eval", "status"])
+    ap.add_argument("--archive", type=Path, default=REPO / "output/india")
     ap.add_argument("--eval-dir", type=Path, default=REPO / "research/2026-12-20/eval")
     ap.add_argument("--cache", type=Path)
     a = ap.parse_args()
     if a.what == "sim":
         sim()
+    elif a.what == "status":
+        status(a.archive.resolve())
     else:
         if not a.cache:
             ap.error("eval needs --cache")

@@ -726,6 +726,14 @@
    ]
   },
   {
+   "chart": "collection-timeline",
+   "command": "nito-zenin/tools/export_technical_data.py status",
+   "inputs": [
+    "india/status_snapshot.py",
+    "archive history (counts only)"
+   ]
+  },
+  {
    "chart": "cusum-delay-ecdf",
    "command": "nito-zenin/tools/export_technical_data.py sim",
    "inputs": [
