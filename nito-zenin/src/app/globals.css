@@ -286,6 +286,13 @@ main {display:block;margin-top:2.9rem}
 .wt-item > span:last-child {min-width:0;overflow-wrap:anywhere}
 .wt-n {flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:50%;background:#111;color:#fff;font:700 .95rem/1 var(--mono);margin-top:.05rem}
 .walk figcaption {font:500 .95rem/1.45 var(--mono);margin-top:.5rem}
+/* wide screens: diagram left, its numbered list right (same numbers); the diagram stays in view while the list scrolls */
+@media (min-width:1000px) {
+  .post figure.walk {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(17rem,1fr);grid-template-rows:auto 1fr;column-gap:2rem;align-items:start}
+  .post figure.walk > .walk-fig {grid-column:1;grid-row:1;position:sticky;top:1rem}
+  .post figure.walk > figcaption {grid-column:1;grid-row:2}
+  .post figure.walk > ol.walk-list {grid-column:2;grid-row:1 / span 2;margin:0;grid-template-columns:1fr;gap:.7rem}
+}
 /* keyboard focus is always visible */
 a:focus-visible, summary:focus-visible, pre:focus-visible, [tabindex]:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
 @media (max-width:40rem) {
