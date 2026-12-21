@@ -1,40 +1,75 @@
 ---
-title: Plan a trip with Nito Zenin
-date: Dec 20, 2026
-description: How long will the bus really take if we leave in an hour? In this guide, we’ll pick two stops, compare routes on measured bus speeds, and check the next hour against a typical day before we leave. Start with [the trip planner](/docs/trip-planner/) or skip to [troubleshooting](/docs/errors/).
-group: Getting started
+title: Nito Zenin: what has been shown, and what has not
+date: Dec 21, 2026
+description: Nito Zenin asks whether ride and navigation apps that coordinate their route advice could reduce city traffic. Here we say plainly what is measured, what is only simulated, and what is not built. Start with [what we found](/docs/findings/) or go straight to the [evidence table](/docs/evidence/).
+group: Start here
 order: 0
 ---
 
-Most travel apps hand you one number for the whole city: traffic is “moderate”, the trip takes forty minutes. A bus doesn’t live on the average, though. It lives on one particular string of roads, and a single bad junction can eat ten minutes while everything else flows freely. Nito Zenin looks at the city **link by link**, where a link is the stretch of road between two consecutive bus stops, in one direction.
+## The short version
+
+- Coordinating routes cuts total travel time by **9.09%** in a simulation, against riders who all take the single fastest route. {tag:simulated}
+- Against riders who choose a route with a bit of randomness, the saving is **0.18%**, and coordination won in 35 of 40 runs. {tag:simulated} The randomness (a "softmax" with a 30 second temperature) is our assumption and has not been checked against real riders. {tag:assumed}
+- Nobody has shown that the model learns traffic-signal timing from rider behaviour. The code that does it is a supervised fit on synthetic data. {tag:unproven}
+- No app (Ola, Uber, Rapido, Google Maps) is connected. There is no field evidence of any city-wide effect. {tag:not-built}
+- The Indian bus-speed data are real, but thin: after about four days of collecting, each of five cities has 15 to 19 usable hourly pairs against the 72 needed to train the adaptive forecasting models. {tag:measured}
+
+Every number on this site has its scope next to it: whether it is simulated or real, which data, how many runs, which assumption. If you find one without, that is a bug in the site.
+
+## What this project is
+
+Two things share one repository.
+
+1. **A coordination experiment.** If many drivers get route advice from different apps, they can all be sent to the same "best" road and jam it. A coordinator that knows how many people are going where could spread them out. We built a small allocator and a synthetic test network, and we are measuring honestly how much that helps.
+2. **A bus-corridor trip planner.** It reads saved, real bus speeds for five Indian cities, finds routes between bus stops and shows how the time changes through the day. It is useful by itself and does not depend on the experiment.
 
 ::diagram city-vs-link
 
-The speeds come from measured bus movements, reported as a median over the preceding hour. A seven-day profile gives each link its own **typical** speed, so we can tell a road that is slow every evening from one that is slow *today*. On top of that, a forecast guesses what the next hour will look like.
+## What you can do on this website
 
-We’ll build up the picture one page at a time, and every page is short enough to read standing at a bus stop.
+This site is documentation. It is a static page set: it has no map, no planner and no data. The [planner and the Route lab]({{planner}}) are separate programs that run on your own computer from the repository, so those links only work if you have started them. The [Route lab guide](/docs/route-lab/) describes what the lab shows and gives its numbers, so you can read it without running anything.
 
-## What the numbers mean
+## Where to start
 
-The map combines observed speeds, typical values and estimates. Check the selected period before reading a colour. A link only has a speed when buses actually drove it, so some roads are simply blank, and we’d rather show a gap than guess.[^1] Bus times include the time spent stopping to let people on and off. They leave out timetables, walking to the stop, real transfers, and whether a turn is legal.
+- **If you are an engineer**, read [what we found](/docs/findings/), then the [evidence table](/docs/evidence/), then the [proposed architecture](/docs/architecture/), which is a design and not built.
+- **If you work on city transport**, read [what we found](/docs/findings/) first, then [data status](/docs/data-status/) to see what real data exist, and [export and privacy](/docs/privacy/).
+- **If you are a student**, read the [glossary](/docs/glossary/), then the [Route lab](/docs/route-lab/): the herding problem is the interesting part.
+- **If you want to use the planner**, start with [planning your first trip](/docs/trip-planner/).
 
-[^1]: Coverage changes from city to city and from hour to hour. Traffic on roads without buses stays unknown.
+## Every page
 
-:::aside
-The planner reads saved city observations on your computer. The Route lab can run without them.
+**Start here**
 
-Please don’t expose that server directly to the public internet. The documentation you’re reading is a static export and needs no data at all.
-:::
+- [What we found](/docs/findings/): the review verdict in plain language.
+- [Evidence](/docs/evidence/): every claim with its status, number and scope.
 
-## Where to go next
+**The idea and the evidence**
 
-If you’re new, read these in order. If you’re stuck, jump to the last one.
+- [Route lab](/docs/route-lab/): the coordination simulation, against two baselines.
+- [Data status](/docs/data-status/): how much real Indian data we have, per city, with a date.
+- [Proposed architecture](/docs/architecture/): the design we would build next. Not built.
+- [Decision log](/docs/decision-log/): every decision, when, why and what it costs if wrong.
 
-- [Planning your first trip](/docs/trip-planner/): find covered stops, or tap two points on the map.
+**Using the planner**
+
+- [Planning your first trip](/docs/trip-planner/): pick two stops, or tap two points on the map.
 - [Comparing routes](/docs/routes/): time, distance and petrol cost across departure hours.
-- [Route lab](/docs/route-lab/) lets you test what happens when two groups share a junction.
 - [Reading the traffic map](/docs/explorer/): what the colours and the street details are telling us.
-- [Signals and bumps](/docs/signals/): explore a junction and the bus readings near it.
-- [Understanding forecasts](/docs/forecasts/): what is typical, and when to expect an unusual slowdown.
-- [Export and privacy](/docs/privacy/): save a path and check where coordinates are shared.
+- [Signals and bumps](/docs/signals/): the junction and speed-hump layers, and why they are hints.
+- [Understanding forecasts](/docs/forecasts/): typical speed, the next hour, and what is not yet running.
+
+**Help**
+
+- [Export and privacy](/docs/privacy/): where coordinates go, and the design intent for rider data.
 - [Troubleshooting](/docs/errors/): missing stops, broken connections and old readings.
+- [Glossary](/docs/glossary/): each term defined once.
+
+## How to read the status labels
+
+- {tag:measured} was measured on real data.
+- {tag:simulated} was produced by a simulation we wrote.
+- {tag:assumed} is an input we chose, not something measured.
+- {tag:unproven} is claimed or hoped for, with no valid test yet.
+- {tag:not-built} does not exist.
+
+The words carry the meaning. The outlines only make them easier to spot.

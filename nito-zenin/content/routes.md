@@ -1,9 +1,9 @@
 ---
 title: Comparing routes
-date: Dec 20, 2026
+date: Dec 21, 2026
 description: Is the fastest route also the shortest, and is either of them cheap to drive? In this guide, we’ll compare three goals on the same pair of stops and watch how the answer changes through the day.
-group: Getting started
-order: 2
+group: Using the planner
+order: 8
 ---
 
 ## Three goals, one graph
@@ -18,7 +18,7 @@ It’s worth being clear about what these numbers are. Travel times use bus spee
 
 The same route can be scored against three different pictures of the city, and the planner lets us flip between them.
 
-**Observed hour** uses the trailing median at the time displayed on the map. **Next hour** uses the selected forecast for each link. **Typical hour** uses the matching seven-day median. If a link is missing a reading for the hour we asked about, it drops out of that comparison altogether, rather than being filled in with a guess.
+**Observed hour** uses the trailing median at the time displayed on the map. **Next hour** uses the selected forecast for each link. **Typical hour** uses the matching median over the days collected so far: about four days at the moment, so it is not yet a weekly pattern. If a link is missing a reading for the hour we asked about, it drops out of that comparison altogether, rather than being filled in with a guess.
 
 ## Trying every hour
 
@@ -40,9 +40,9 @@ Open **fuel** and try changing only the price per litre. The rupee totals change
 
 ## Sending a group
 
-Open **What if 36 trips leave together?** The planner combines identical paths and gives each link an assumed budget of 24 extra trips. Two paths that share a link draw on the same budget. If every option uses one path, 12 of the 36 trips exceed the budget even after coordination.
+Open **What if 36 trips leave together?** This is a {tag:simulated} stress test with {tag:assumed} numbers. The planner combines identical paths and gives each link an invented budget of 24 extra trips. Two paths that share a link draw on the same budget. If every option uses one path, 12 of the 36 trips exceed the budget even after coordination.
 
-The totals count vehicle-minutes for the extra trips. Actual spare capacity is unknown. The [Route lab](/docs/route-lab/) adds background traffic and a second group so you can see who else is affected.
+The totals count vehicle-minutes for the extra trips. Actual spare capacity is unknown, and the comparison is only against everyone taking the fastest path. Riders who choose for themselves would use less time than that baseline, so the gap overstates the benefit. The [Route lab](/docs/route-lab/) adds background traffic, a second group and a second baseline so you can see how much the answer depends on who you compare with.
 
 ## Getting street directions
 

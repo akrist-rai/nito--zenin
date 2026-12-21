@@ -1,9 +1,9 @@
 ---
 title: Troubleshooting
-date: Dec 20, 2026
+date: Dec 21, 2026
 description: Why did the planner say no, or show an old reading? In this guide, we’ll walk through the usual suspects: missing stops, one-way trouble, stale snapshots and flaky connections.
 group: Help
-order: 8
+order: 13
 ---
 
 ## Quick answers
@@ -12,6 +12,7 @@ Most problems come down to one of a handful of causes. Start here, and read on i
 
 | Symptom | Likely cause | Try |
 |---|---|---|
+| The planner or lab link on this site does not open | The planner runs on your own computer, not on this site | Start both sites from the repository, see [Starting both sites](/docs/trip-planner/#starting-both-sites) |
 | A stop is missing | The city has no collected observations yet | Collect a snapshot, then refresh |
 | Pune shows nothing | It needs a sufficiently fresh feed | Wait for a newer reading |
 | No route found | The pair is disconnected | Try the pair the other way round |
@@ -20,7 +21,7 @@ Most problems come down to one of a handful of causes. Start here, and read on i
 
 ## The stop isn’t there
 
-With an empty archive, the city menu offers every configured city for a first collection. Once data exists, reopening the map lists cities with saved observations. Within a city, the search lists starting and ending stops separately. A link needs a valid reference speed to support a route. The first five-city study covers Bengaluru, Chennai, Delhi, Hyderabad and Mumbai. Pune needs a feed that is fresh enough. And traffic on roads without observed buses simply stays unknown, so a stop with no readings can’t be planned through.
+With an empty archive, the city menu offers every configured city for a first collection. Once data exists, reopening the map lists cities with saved observations. Within a city, the search lists starting and ending stops separately. A link needs a valid reference speed to support a route. The first five-city study covers Bengaluru, Chennai, Delhi, Hyderabad and Mumbai. Pune is not part of the five-city study because its feed was not fresh enough. And traffic on roads without observed buses simply stays unknown, so a stop with no readings can’t be planned through.
 
 ## The route won’t connect
 

@@ -1,10 +1,14 @@
 ---
 title: Planning your first trip
-date: Dec 20, 2026
+date: Dec 21, 2026
 description: Which stops can we actually plan between, and how do we choose them? In this guide, we’ll open the planner, pick a start and a destination, and see what happens when there is no route. Skip to [comparing routes](/docs/routes/) if you already have one on screen.
-group: Getting started
-order: 1
+group: Using the planner
+order: 7
 ---
+
+## What you need first
+
+The planner is a program that runs on your own computer, next to the saved city data. This documentation site is only a guide to it: there is nothing to plan with on this page. If you are reading the published guide, the planner links below point to your own machine and only work after you start it (see [Starting both sites](#starting-both-sites)). The route times are real observed bus speeds for covered stop pairs, {tag:measured} but they are not timetables and the group test at the bottom of the planner is a simulation. {tag:simulated}
 
 ## Opening the planner
 
@@ -57,4 +61,4 @@ Sometimes the stops we pick simply aren’t connected by any link we can measure
 
 ::diagram no-road
 
-Once a pair connects, head to [comparing routes](/docs/routes/) to see what fastest, shortest and cheapest really mean.
+Once a pair connects, head to [comparing routes](/docs/routes/) to see what fastest, shortest and cheapest really mean. Terms such as *link* and *support* are in the [glossary](/docs/glossary/).

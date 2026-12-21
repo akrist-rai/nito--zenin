@@ -1,9 +1,9 @@
 ---
 title: Signals and bumps
-date: Dec 20, 2026
+date: Dec 21, 2026
 description: Does this route have a lot of traffic lights? In this guide, we’ll switch on the signals and bumps layers and see why those dots are hints rather than a count of how often a bus stops.
-group: Traffic map
-order: 5
+group: Using the planner
+order: 10
 ---
 
 ## Two extra layers
@@ -23,6 +23,8 @@ A flyover can also pass within the search radius of a signal that sits on the ro
 The best use of these layers is as a question, not an answer. If a link is flagged as slow, and a signal sits right at its end, that’s a plausible story. Missing dots can also reflect incomplete mapping. A nearby market, a bottleneck or an incident could explain a delay. Because bus times already include stopping, we never need to add the signals back on top.
 
 Map points are © OpenStreetMap contributors.
+
+These layers are separate from the project's idea that a model might learn signal timing from rider behaviour. That idea is {tag:unproven}: the signal layer only shows where OpenStreetMap says lights are, and the bus feed is too coarse (one speed per link per hour) to see a signal cycle. See [what we found](/docs/findings/#signals).
 
 ## Finding a specific signal
 

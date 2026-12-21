@@ -1,0 +1,70 @@
+---
+title: Evidence: every claim, its status and its scope
+date: Dec 21, 2026
+description: A claims ledger. For each thing the project says or hopes, the table gives a status (measured, simulated, assumed, unproven, not built), the number with its scope, and where it comes from.
+group: Start here
+order: 2
+---
+
+## How to read this table
+
+Status words, from strongest to weakest evidence:
+
+- {tag:measured} was measured on real data.
+- {tag:simulated} came out of a simulation we wrote, so it tells us how the model behaves, not how a city behaves.
+- {tag:assumed} is an input we chose.
+- {tag:unproven} is claimed, with no valid test yet.
+- {tag:not-built} does not exist.
+
+"Seeds 100 to 139" means 40 repeated simulated runs, each with a different random draw, using the same seeds for every policy so the comparison is paired. All simulated figures use the Route lab's network (five routes, one shared junction), 36 opted-in trips per 30 second window unless stated. Report numbers refer to files in the repository's `research/2026-12-20/` folder.
+
+## Coordination
+
+| Claim | Status | Number and scope | Where it comes from |
+|---|---|---|---|
+| Coordination cuts total travel time against riders who all take the fastest route | {tag:simulated} | 9.09% fewer vehicle-minutes on average, better in 40 of 40 runs. Delay scenario, seeds 100 to 139. | `controllers/replay.py`; decision D09 |
+| It still does against riders who choose by a softmax on travel time | {tag:simulated} {tag:assumed} | 0.18% in the delay scenario (better in 35 of 40 runs), 0.84% with no delay, 1.38% when riders avoid a clear road (40 of 40 each). Temperature 30 s is assumed, uncalibrated, with no sensitivity sweep. | `controllers/replay.py`; D09 |
+| The saving grows when the junction is overloaded | {tag:simulated} | Against softmax riders: 0.5%, 0.3%, 0.2%, 1.0%, 7.0%, 8.6% at 12, 24, 36, 60, 90, 120 trips per window. Delay scenario, seeds 100 to 139. | Re-run on the base commit for this site: `python -m controllers.replay --demand N --seeds 40 --start-seed 100` |
+| Splitting by capacity gives most of the 9.09% | {tag:simulated} | True against the fastest-route herd (8.42 of 9.09 points). False against softmax riders: splitting alone used 6,302 vehicle-minutes against 6,267. | Report 02; D09 |
+| Several uncoordinated apps herd | {tag:simulated} | Toy seven-link network: 8 apps each optimising alone, 6,747 vehicle-minutes; one central allocator, 6,065 (+11%). | Report 09 (experiment B). Not re-run for this site. |
+| A shared record of expected load removes most of that herding | {tag:simulated} {tag:not-built} | Toy only: 6,092 (+0.4% over the central allocator). The protocol is a proposal. | Report 09 |
+| A per-request classifier cannot split traffic | {tag:simulated} | Toy: identical requests get identical advice, so the split is all-or-nothing. The same model scored 0.986 on ROC area offline and 0.004 after riders followed it (80% adoption). | Report 13 |
+| A real city would see any of this | {tag:unproven} | No field evidence. The literature is mixed: shared routing advice can lower average time and also push traffic onto neighbouring streets, and high adoption can reduce efficiency. | Reports 01 and 13 |
+
+## Learning from behaviour
+
+| Claim | Status | Number and scope | Where it comes from |
+|---|---|---|---|
+| The model learns signal timing implicitly | {tag:unproven} | The code fits a repeating pattern to labelled (arrival, wait) pairs on synthetic data. True cycle 85 s sits inside the 40 to 150 s search range. It failed on 87 s and on cycles above 150 s (3 of 3 runs each). | Reports 02, 06 |
+| Signal timing can be learned from the Indian feed | {tag:not-built} | The feed has one speed per link per hour. A signal cycle lasts 1 to 3 minutes, so it is not visible. | Reports 01, 09 |
+| A real-junction test of any of this | {tag:not-built} | Planned order: simulator with known plans, then a stopwatch on one junction. | Report 09 |
+| A fast detector of sudden route avoidance | {tag:unproven} | A fixed-threshold monitor exists and is being replaced by a sequential (CUSUM) detector. The comparison is not final, so no delay, miss or false-alarm figure is given here. | Report 06; detector note pending |
+
+## Forecasting and data
+
+| Claim | Status | Number and scope | Where it comes from |
+|---|---|---|---|
+| A deep forecaster beats "last reading carries on" | {tag:measured} | METR-LA (Los Angeles, 207 sensors, 2012), validation block of 13 days, one training run: 2.816 mph error against 3.850 mph. The test block is sealed. | Repository `README.md`; report 14 reproduced 2.816 with its own harness |
+| A model selector improves forecasts a lot | {tag:measured} | No. Perfect-oracle ceiling is about 1.5% (two models) to 3% (six models). The learned gate never beat always using ST-Mamba. Same data and caveats as above. | Report 14 |
+| Slow-speed alerts are reliable | {tag:measured} | ROC area 0.97 to 0.99, same METR-LA validation block. Jam onset: 0.93 to 0.95 but precision is low because onsets are rare. | Report 14 |
+| Indian bus-speed forecasts are better than the provider's typical day | {tag:unproven} | Adaptive models are locked. Five cities have 15 to 19 usable hourly pairs each against 72 needed. A small shrinkage model beat the typical profile in 11 to 15 of 12 to 16 windows, but the windows span about half the day and none from 01:00 to 10:00. | Report 07; [data status](/docs/data-status/) |
+| The public forecast service uses real-trained weights | {tag:not-built} | It serves a model trained on synthetic data. | `README.md`; report 02 |
+| The Indian archive covers the whole day | {tag:measured} | No. Night hours (00:00 to 06:00 IST) have zero usable pairs in all five cities. | [Data status](/docs/data-status/) |
+| Planner routes reflect real bus speeds | {tag:measured} | Real observed bus speeds, rolling median over the preceding hour, for covered stop pairs only. Not general traffic or car routes. | The planner; [comparing routes](/docs/routes/) |
+| The planner's 36-trip group test shows real capacity | {tag:assumed} | Every link is given an invented budget of 24 extra trips. | `nito-zenin/web/coordination.py` |
+
+## Integration and privacy
+
+| Claim | Status | Number and scope | Where it comes from |
+|---|---|---|---|
+| Live integration with ride-hailing or navigation apps | {tag:not-built} | None exists. | Repository `README.md` |
+| Riders opt in and only aggregate counts are used | {tag:assumed} | Design intent. The current code takes counts per route and stores no rider identifiers, but there is no pilot and no audit. India's DPDP Act points are not legal advice. | `nito-zenin/web/coordination.py`; [privacy](/docs/privacy/) |
+| Randomised holdout to measure cause and effect | {tag:not-built} | Proposed. Needed because advice changes the outcomes it predicts. | Reports 06, 13 |
+
+:::aside
+Run the replay yourself: `python -m controllers.replay --start-seed 100 --seeds 40`. It prints the means and the win counts for both baselines in each scenario. Add `--demand 90` for heavier load.
+:::
+
+## When this table changes
+
+Every row that depends on an unfinished report is marked in the [decision log](/docs/decision-log/). The detector row waits for the detector comparison. The forecasting rows wait for the final evaluation report (which will add curves and a held-out test). Rows move from {tag:unproven} to {tag:measured} or {tag:simulated} only when a test with a stated protocol has been run.
