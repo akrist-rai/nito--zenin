@@ -219,7 +219,7 @@ machine restart; the GRU used 16 epochs and had plateaued), seed 42, CPU only.
 
 **GPU route:** use [the current Kaggle guide](docs/learning/kaggle-training.md) and
 `notebooks/kaggle_research.ipynb`. Upload the generated local source bundle, attach trusted METR-LA files,
-then start **Save Version → Save & Run All**. The older `nito_zenin_real_metr_la.ipynb` is retained as
+then start **Save Version → Save & Run All**. The older [`archive/notebooks/nito_zenin_real_metr_la.ipynb`](archive/notebooks/nito_zenin_real_metr_la.ipynb) is retained as
 exploratory history. The sensor graph is not validated for routing.
 
 **Manual route:**
