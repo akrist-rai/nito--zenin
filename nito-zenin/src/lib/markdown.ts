@@ -14,7 +14,13 @@
 //   :::compare Title ... :::    two or more panels, each starting "### Panel title", separated by a "+++" line
 //   :::steps Title ... :::      a numbered pipeline strip, one step per line: title | text | optional status
 //   :::matrix Caption ... :::   a table whose cells that start with a status word are coloured by that status
+// Technical blocks:
+//   :::math Caption ... :::     one TeX-subset formula per line (optional " ;; note"), rendered as MathML (src/lib/math.ts)
+//   \( ... \)                   an inline formula inside any text
+//   :::walkthrough diagram | alt text | caption ... :::   a diagram with numbered markers and a numbered list below it;
+//                               every marker in the SVG needs a list item with the same number and vice versa
 import {highlight} from './highlight';
+import {texToMathML} from './math';
 
 export const TAGS: Record<string, string> = {
   measured: 'measured on real data',
@@ -29,6 +35,8 @@ export type RenderOptions = {
   href: (url: string) => string;
   decisions?: () => string;
   chart?: (name: string, caption: string) => string;
+  // Raw SVG of a hand-drawn diagram (src/diagrams/<name>.svg), for ::walkthrough.
+  diagramSvg?: (name: string) => string;
   // Called with every number shown in a ::metrics card; throws when the number is not in the pinned registry.
   checkNumber?: (value: string, where: string) => void;
 };
@@ -59,6 +67,10 @@ export function inline(src: string, o: RenderOptions, notes?: string[]): string 
   const codes: string[] = [];
   let s = src.replace(/`([^`]+)`/g, (_, c) => {
     codes.push(`<code>${esc(c)}</code>`);
+    return `\u0000${codes.length - 1}\u0000`;
+  });
+  s = s.replace(/\\\((.+?)\\\)/g, (_, t) => {
+    codes.push(texToMathML(t, false));
     return `\u0000${codes.length - 1}\u0000`;
   });
   s = esc(s);
@@ -224,6 +236,44 @@ export function render(md: string, o: RenderOptions): string {
     }
     if (/^:::matrix/.test(line)) throw new Error('A matrix needs a caption: ' + line);
 
+    const math = line.match(/^:::math\s*(?:\|?\s*(.+))?$/);
+    if (math) {
+      const {chunk, next} = block(body, i + 1, line, 'math block');
+      i = next;
+      const rows = chunk.map((r) => {
+        const at = r.indexOf(' ;; ');
+        const tex = at < 0 ? r : r.slice(0, at), note = at < 0 ? '' : r.slice(at + 4).trim();
+        return `<div class="f-row">${texToMathML(tex, true)}${note ? `<span class="f-note">${inline(note, o)}</span>` : ''}</div>`;
+      });
+      const label = math[1] ? inline(math[1].trim(), o) : '';
+      html.push(`<figure class="formula" tabindex="0" role="group"${label ? ` aria-label="${esc(math[1].trim().replace(/[`*]/g, '')).replaceAll('"', '&quot;')}"` : ''}>${rows.join('')}${label ? `<figcaption>${label}</figcaption>` : ''}</figure>`);
+      continue;
+    }
+
+    const walk = line.match(/^:::walkthrough\s+([\w-]+)\s*\|\s*([^|]+?)\s*(?:\|\s*(.*))?$/);
+    if (walk) {
+      if (!o.diagramSvg) throw new Error('No diagram loader supplied for ::walkthrough');
+      const [, name, alt, caption = ''] = walk;
+      if (alt.trim().length < 12) throw new Error('A walkthrough needs real alt text: ' + line);
+      const {chunk, next} = block(body, i + 1, line, 'walkthrough block');
+      i = next;
+      const items = chunk.map((r) => {
+        const m = r.match(/^\s*(\d+)\.\s+(.+)$/);
+        if (!m) throw new Error(`Walkthrough ${name}: every line must be "N. text": ${r}`);
+        return {n: Number(m[1]), text: m[2]};
+      });
+      let svg = o.diagramSvg(name);
+      const marks = [...svg.matchAll(/data-step="(\d+)"/g)].map((m) => Number(m[1]));
+      const want = items.map((x) => x.n);
+      const missing = want.filter((n) => !marks.includes(n)), extra = marks.filter((n) => !want.includes(n));
+      if (missing.length || extra.length || new Set(want).size !== want.length) throw new Error(`Walkthrough ${name}: markers ${JSON.stringify(marks)} and list ${JSON.stringify(want)} must match one to one`);
+      const label = esc(alt).replaceAll('"', '&quot;');
+      svg = /<svg\b[^>]*\baria-label="/.test(svg) ? svg.replace(/(<svg\b[^>]*?\s)aria-label="[^"]*"/, `$1aria-label="${label}"`) : svg.replace('<svg', `<svg role="img" aria-label="${label}"`);
+      const list = items.sort((a, b) => a.n - b.n).map((x) => `<li class="wt-item" value="${x.n}"><span class="wt-n" aria-hidden="true">${x.n}</span><span>${inline(x.text, o)}</span></li>`);
+      html.push(`<figure class="walk"><div class="walk-fig diagram">${svg}</div>${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}<ol class="walk-list">${list.join('')}</ol></figure>`);
+      continue;
+    }
+    if (/^:::walkthrough/.test(line)) throw new Error('A walkthrough needs a diagram name and alt text: ' + line);
     const callout = line.match(/^:::callout\s+([\w-]+)\s*(?:\|\s*(.+))?$/);
     if (callout) {
       const tone = callout[1];

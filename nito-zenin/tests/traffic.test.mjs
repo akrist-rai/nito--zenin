@@ -83,7 +83,7 @@ test('Only the listed guides, their generated inputs and public assets ship',()=
   // data/ and generated/ hold the inputs of the generated pages (see src/lib/generated.ts).
   assert.deepEqual(readdirSync('content').sort(),[...guides,'data','generated'].sort());
   assert.deepEqual(readdirSync('content/generated'),['decision.md']);
-  assert.deepEqual(readdirSync('content/data').sort(),['charts','data-status.json','decision-themes.json','numbers.json']);
+  assert.deepEqual(readdirSync('content/data').sort(),['charts','data-status.json','decision-themes.json','numbers.json','technical']);
   assert.ok(readdirSync('content/data/charts').every(f=>f.endsWith('.json')));
   assert.equal(existsSync('public/learning'),false);
   // The earlier rule kept all research and architecture talk out of the guide. The guide now carries the

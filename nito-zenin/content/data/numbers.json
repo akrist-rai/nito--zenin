@@ -700,5 +700,137 @@
     "\"days\": 5"
    ]
   }
+ ],
+ "generated": [
+  {
+   "chart": "allocator-trace",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/coordination.py",
+    "experiments/herding_providers.py"
+   ],
+   "checks": [
+    {
+     "source": "research/2026-12-20/21-herding-providers.md",
+     "needles": [
+      "33"
+     ]
+    }
+   ]
+  },
+  {
+   "chart": "auc-dumbbell",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/results/metrla_eval.json"
+   ]
+  },
+  {
+   "chart": "cusum-delay-ecdf",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/patterns.py",
+    "experiments/detector_compare.py"
+   ],
+   "checks": [
+    {
+     "source": "research/2026-12-20/11-detector-comparison.md",
+     "needles": [
+      "| 20 | 0.40->0.24 | ShareMonitor | 8 | 34.5% | 0.35 |",
+      "| 20 | 0.40->0.24 | ShareCusum | 7 | 0.0% | 0.26 |"
+     ]
+    }
+   ]
+  },
+  {
+   "chart": "cusum-sweep",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/patterns.py",
+    "experiments/detector_compare.py"
+   ],
+   "checks": [
+    {
+     "source": "research/2026-12-20/11-detector-comparison.md",
+     "needles": [
+      "| 20 | 7 | 18 | 20.7 | 1,931 | 6 | 0 |",
+      "| 20 | **8 (pinned default)** | 9 | 10.6 | 3,784 | 7 | 0 |",
+      "| 20 | 9 | 3 | 6.1 | 6,512 | 8 | 0 |"
+     ]
+    }
+   ]
+  },
+  {
+   "chart": "cusum-trace",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/patterns.py",
+    "experiments/detector_compare.py"
+   ]
+  },
+  {
+   "chart": "gate-features",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/results/metrla_mlp_vs_stmamba_gate.json"
+   ]
+  },
+  {
+   "chart": "mae-horizon-band",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/results/metrla_eval.json"
+   ]
+  },
+  {
+   "chart": "pr-all",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "pr-onset",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "reliability",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "roc-all",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "roc-onset",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  }
  ]
 }

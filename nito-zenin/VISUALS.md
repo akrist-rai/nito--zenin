@@ -48,10 +48,26 @@ Per type:
 | `line` | `x: [labels]`, `series: [{name, values, tone?}]`, `ymin?`, `ymax?`, `ylabel?`, `sparkline?: true` | change across a sweep or horizon (at most four series) |
 | `dotci` | `rows: [{label, value, lo, hi, tone?}]`, `ref?: {value, label}` | estimates with intervals |
 | `multiples` | `panels: [{title, rows}]`, `max?`, `scale?: "shared" \| "panel"` | the same comparison in several settings |
-| `heat` | `cols: [labels]`, `heat: [{label, values}]`, `zeroLabel?` | a grid of counts; zeros are hatched |
+| `heat` | `cols: [labels]`, `heat: [{label, values}]`, `zeroLabel?`, `diverging?: true`, `rowsTitle?`, `colsTitle?` | a grid of counts (zeros hatched), or signed values on an orange/blue diverging scale |
+| `xy` | `series: [{name, tone?, points: [[x, y]], band?: [[x, lo, hi]]}]`, `xlabel`, `ylabel`, `xmin?`, `xmax?`, `ymin?`, `ymax?`, `xlog?`, `ylog?`, `step?`, `dots?`, `diagonal?`, `hlines?: [{y, label}]`, `vlines?: [{x, label}]` | numeric curves: ROC, PR, reliability, error against horizon with a band, ECDF (`step`), a detector trace with threshold and event lines |
+| `scatter` | `points: [{x, y, label, tone?, alone?}]`, `xlabel`, `ylabel`, axis limits, `path?` (joins the points without `alone` in order) | labelled points, a threshold sweep (Pareto); labels avoid each other and get a leader line when crowded |
+| `dumbbell` | `rows: [{label, a, b, tone?}]`, `aLabel`, `bLabel`, `min?`, `max?` | the same items in two conditions (open circle `a`, filled dot `b`) |
+| `bars` | `cats: [labels]`, `series: [{name, values, tone?}]`, `mode: "group" \| "stack"`, `max?` | grouped or stacked horizontal bars |
+| `timeline` | `start`, `end`, `unit?`, `lanes: [{label, spans?: [{from, to, label, tone?}], marks?: [{at, label}]}]` | an annotated strip: phases as spans, events as marks |
 
 `tone`: `accent` (what the page is about), `muted` (a baseline, dashed in lines), `second` (a second plain series, dotted in lines), or default. Lines also get a legend row with each series' last value, so identity never rests on colour alone. Colours are CSS roles in
 `src/app/globals.css` (`--viz-main`, `--viz-accent`, `--viz-muted`, `--viz-*`), never in the JSON.
+
+Numeric types draw a legend row (the swatch repeats the dash pattern), arrowed axis titles, a clipped plot area and
+log-decade ticks. Their table view lists every point. Every `y` (and band, line, point, span and mark value) of a
+hand-written spec must be pinned in `numbers.json`.
+
+Generated specs: `nito-zenin/tools/export_technical_data.py sim` (repo code: CUSUM trace, delay ECDF, threshold sweep,
+allocator trace, worked examples, model facts, API examples) and `... eval --cache <dir>` (the eval harness caches:
+ROC, PR, reliability, error against horizon, AUROC dumbbell, gate features) write specs with a
+`provenance: {generated_by, inputs, generated}` block. Such a spec must be listed in `numbers.json` under
+`"generated"` with the same command; its numbers are pinned by the generated file, and the tests re-check the listed
+`checks` needles (for example the CUSUM sweep against report 11). Never hand-edit a generated spec: re-run the tool.
 
 Data binding: `"from": "data-status", "field": "usable_pairs"` (hbar with the 72-pair target) or
 `"field": "pairs_by_day_part"` (heat) fills the rows from `content/data/data-status.json`; bound numbers are pinned by
@@ -92,6 +108,40 @@ Next step | text
 
 A cell that starts with a status word (`measured`, `simulated`, `assumed`, `unproven`, `not-built`) is coloured and
 labelled with the word; other cells are ordinary markdown.
+
+### `:::math` — formulas as MathML
+
+```
+:::math Caption
+m_r(x) = (b_r + x + 1)\,t_r(x+1) - (b_r + x)\,t_r(x) ;; marginal cost of one more trip on route r
+S_t = \max(0, S_{t-1} + \ell_t)
+:::
+```
+
+One formula per line in a TeX subset (`src/lib/math.ts`: `\frac`, `\sqrt`, `_`, `^`, `\sum`, `\max`, `\ln`, Greek,
+`\text{}`, `\mathrm{}`, `\hat{}`, `\le`, `\cdot` ...); an optional ` ;; note` is shown beside it. The output is
+native MathML with the TeX in `alttext`; no script, font or request. An unknown command fails the build. Inline:
+`\( p_1 = 0.6\,p_0 \)` inside any text.
+
+### `:::walkthrough` — a diagram explained by numbers
+
+```
+:::walkthrough allocator-steps | Alt text of at least 12 characters | Optional caption
+1. `Link.marginal(added)` prices one more trip on each route.
+2. ...
+:::
+```
+
+The diagram (`src/diagrams/<name>.svg`) carries numbered markers, drawn by `p.marker(x, y, n)` in
+`scripts/make-diagrams.mjs` (each is a `<g data-step="n">`). The list below it uses the same numbers. The build fails
+unless the markers and the list items match one to one, so the text explains the diagram and the diagram shows what the
+text claims.
+
+### The text-light rule
+
+`proseRuns(html)` in `src/lib/content.ts` counts words of consecutive paragraphs and lists between two visual blocks;
+`tests/technical.test.mjs` keeps every run at or under `PROSE_LIMIT` (120) on every page. Replace a long paragraph with
+a figure, a walkthrough, a matrix or a chart.
 
 ### Existing blocks (unchanged)
 

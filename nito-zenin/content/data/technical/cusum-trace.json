@@ -1,0 +1,553 @@
+{
+ "rows": [
+  {
+   "t": 1,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 2,
+   "chosen": 7,
+   "share": 0.35,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 3,
+   "chosen": 10,
+   "share": 0.5,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 4,
+   "chosen": 5,
+   "share": 0.25,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 5,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 6,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 7,
+   "chosen": 7,
+   "share": 0.35,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 8,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 9,
+   "chosen": 10,
+   "share": 0.5,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 10,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 11,
+   "chosen": 6,
+   "share": 0.3,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 12,
+   "chosen": 10,
+   "share": 0.5,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 13,
+   "chosen": 11,
+   "share": 0.55,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 14,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 15,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 16,
+   "chosen": 12,
+   "share": 0.6,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 17,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 18,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 19,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": null
+  },
+  {
+   "t": 20,
+   "chosen": 13,
+   "share": 0.65,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 21,
+   "chosen": 10,
+   "share": 0.5,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 22,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 23,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 24,
+   "chosen": 7,
+   "share": 0.35,
+   "score": 0.009,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 25,
+   "chosen": 7,
+   "share": 0.35,
+   "score": 0.017,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 26,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 27,
+   "chosen": 6,
+   "share": 0.3,
+   "score": 0.795,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 28,
+   "chosen": 10,
+   "share": 0.5,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 29,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 30,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 31,
+   "chosen": 9,
+   "share": 0.45,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 32,
+   "chosen": 11,
+   "share": 0.55,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 33,
+   "chosen": 14,
+   "share": 0.7,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 34,
+   "chosen": 11,
+   "share": 0.55,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 35,
+   "chosen": 7,
+   "share": 0.35,
+   "score": 0.009,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 36,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 37,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.0,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 38,
+   "chosen": 6,
+   "share": 0.3,
+   "score": 0.795,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 39,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 0.017,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 40,
+   "chosen": 5,
+   "share": 0.25,
+   "score": 1.599,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 41,
+   "chosen": 3,
+   "share": 0.15,
+   "score": 4.754,
+   "cusum": false,
+   "monitor": false,
+   "reference": 0.443
+  },
+  {
+   "t": 42,
+   "chosen": 3,
+   "share": 0.15,
+   "score": 7.909,
+   "cusum": false,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 43,
+   "chosen": 5,
+   "share": 0.25,
+   "score": 9.491,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 44,
+   "chosen": 5,
+   "share": 0.25,
+   "score": 11.072,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 45,
+   "chosen": 4,
+   "share": 0.2,
+   "score": 13.441,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 46,
+   "chosen": 4,
+   "share": 0.2,
+   "score": 15.809,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 47,
+   "chosen": 5,
+   "share": 0.25,
+   "score": 17.391,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 48,
+   "chosen": 2,
+   "share": 0.1,
+   "score": 21.332,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 49,
+   "chosen": 3,
+   "share": 0.15,
+   "score": 24.487,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 50,
+   "chosen": 3,
+   "share": 0.15,
+   "score": 27.642,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 51,
+   "chosen": 1,
+   "share": 0.05,
+   "score": 32.37,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 52,
+   "chosen": 6,
+   "share": 0.3,
+   "score": 33.165,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 53,
+   "chosen": 3,
+   "share": 0.15,
+   "score": 36.32,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 54,
+   "chosen": 4,
+   "share": 0.2,
+   "score": 38.689,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 55,
+   "chosen": 3,
+   "share": 0.15,
+   "score": 41.844,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 56,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 41.066,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 57,
+   "chosen": 4,
+   "share": 0.2,
+   "score": 43.434,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 58,
+   "chosen": 8,
+   "share": 0.4,
+   "score": 42.656,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 59,
+   "chosen": 2,
+   "share": 0.1,
+   "score": 46.598,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  },
+  {
+   "t": 60,
+   "chosen": 6,
+   "share": 0.3,
+   "score": 47.393,
+   "cusum": true,
+   "monitor": true,
+   "reference": 0.443
+  }
+ ],
+ "first_alarm": 43,
+ "monitor_first_alarm": 42,
+ "provenance": {
+  "generated_by": "nito-zenin/tools/export_technical_data.py sim",
+  "inputs": [
+   "controllers/patterns.py"
+  ],
+  "generated": "2026-12-21"
+ }
+}

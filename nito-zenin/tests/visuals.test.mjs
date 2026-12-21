@@ -21,6 +21,11 @@ const specs = {
   dotci: {...base, type: 'dotci', rows: [{label: 'a', value: 1, lo: 0.5, hi: 1.5}], ref: {value: 0, label: 'zero'}},
   multiples: {...base, type: 'multiples', panels: [{title: 'P1', rows: [{label: 'a', value: 1}]}, {title: 'P2', rows: [{label: 'b', value: 2}]}]},
   heat: {...base, type: 'heat', cols: ['c1', 'c2'], heat: [{label: 'r1', values: [0, 4]}]},
+  xy: {...base, type: 'xy', xlabel: 'x axis', ylabel: 'y axis', series: [{name: 's1', points: [[1, 2], [2, 3]], band: [[1, 1.5, 2.5], [2, 2.5, 3.5]], tone: 'accent'}], hlines: [{y: 2.5, label: 'ref'}], vlines: [{x: 1.5, label: 'event'}]},
+  scatter: {...base, type: 'scatter', xlabel: 'x axis', ylabel: 'y axis', path: true, points: [{x: 1, y: 2, label: 'p1'}, {x: 2, y: 1, label: 'p2', tone: 'accent'}]},
+  dumbbell: {...base, type: 'dumbbell', aLabel: 'before', bLabel: 'after', rows: [{label: 'r1', a: 0.9, b: 0.7}]},
+  bars: {...base, type: 'bars', mode: 'stack', cats: ['c1', 'c2'], series: [{name: 's1', values: [1, 2]}, {name: 's2', values: [3, 1], tone: 'accent'}]},
+  timeline: {...base, type: 'timeline', start: 0, end: 10, unit: 'h', lanes: [{label: 'lane', spans: [{from: 1, to: 4, label: 'span'}], marks: [{at: 6, label: 'mark'}]}]},
 };
 
 test('::metrics renders stat cards with a status word, a source link and a signed delta, and refuses bad rows', () => {

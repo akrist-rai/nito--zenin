@@ -1,0 +1,448 @@
+{
+ "cities": {
+  "method": "GET",
+  "path": "/api/cities",
+  "status": 200,
+  "request": null,
+  "headers": null,
+  "response": [
+   "bengaluru"
+  ]
+ },
+ "network": {
+  "method": "GET",
+  "path": "/api/bengaluru/network",
+  "status": 200,
+  "request": null,
+  "headers": null,
+  "response": {
+   "schema": 1,
+   "city": "bengaluru",
+   "source_updated": 900,
+   "rows": [
+    {
+     "id": "bengaluru:a|b",
+     "length_m": 1000,
+     "speed": 30,
+     "next_hour_kmh": 15,
+     "free": 50,
+     "profile": [
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      null,
+      null,
+      null
+     ],
+     "signal": [
+      [
+       31,
+       5.5
+      ]
+     ],
+     "bump": [],
+     "seconds": 120.0,
+     "delay_s": 48.0,
+     "tti": 1.6666666666666667,
+     "congestion": 40.0,
+     "loss_vs_typical": -0.5,
+     "pattern": "recurring slowdown"
+    }
+   ],
+   "ist": "2026-12-17T15:36:48+05:30",
+   "controls": [],
+   "center": [
+    77.5,
+    13,
+    4000
+   ],
+   "places": []
+  }
+ },
+ "plan": {
+  "method": "POST",
+  "path": "/api/bengaluru/plan",
+  "status": 200,
+  "request": {
+   "origin": "a",
+   "destination": "c",
+   "stamp": 900
+  },
+  "headers": null,
+  "response": {
+   "origin": "a",
+   "destination": "c",
+   "paths": {
+    "time": {
+     "links": [
+      "bengaluru:a|b",
+      "bengaluru:b|c"
+     ],
+     "seconds": 240.0,
+     "metres": 2000.0,
+     "litres": 0.0782443500905797,
+     "inr": 7.82443500905797,
+     "delay": 96.0,
+     "observed_seconds": 240.0,
+     "forecast_seconds": 600.0,
+     "loss": 40.0,
+     "signal": 1,
+     "bump": 0,
+     "covered": 2,
+     "profile": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      null,
+      null,
+      null
+     ]
+    },
+    "distance": {
+     "links": [
+      "bengaluru:a|c"
+     ],
+     "seconds": 720.0,
+     "metres": 1000.0,
+     "litres": 0.09205124066754501,
+     "inr": 9.205124066754502,
+     "delay": 648.0,
+     "observed_seconds": 720.0,
+     "forecast_seconds": 90.0,
+     "loss": 90.0,
+     "signal": 1,
+     "bump": 0,
+     "covered": 1,
+     "profile": [
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      180.0,
+      null,
+      null,
+      null
+     ]
+    },
+    "fuel": {
+     "links": [
+      "bengaluru:a|b",
+      "bengaluru:b|c"
+     ],
+     "seconds": 240.0,
+     "metres": 2000.0,
+     "litres": 0.0782443500905797,
+     "inr": 7.82443500905797,
+     "delay": 96.0,
+     "observed_seconds": 240.0,
+     "forecast_seconds": 600.0,
+     "loss": 40.0,
+     "signal": 1,
+     "bump": 0,
+     "covered": 2,
+     "profile": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "coordination": {
+    "scope": "hypothetical additional trips",
+    "trips": 36,
+    "capacity": 24,
+    "counts": {
+     "time": 36,
+     "distance": 0
+    },
+    "overflow_trips": 12,
+    "fastest_minutes": 257.4,
+    "coordinated_minutes": 257.4
+   },
+   "assumptions": {
+    "mass_kg": 1200,
+    "drag_area": 0.65,
+    "rolling": 0.012,
+    "efficiency": 0.23,
+    "idle_lph": 0.8,
+    "price_inr": 100,
+    "stops_per_km": 1,
+    "idle_share": 0.5
+   },
+   "as_of": "2026-12-17T15:36:48+05:30",
+   "period": "observed",
+   "scope": "bus corridor scenario"
+  }
+ },
+ "plan_stale": {
+  "method": "POST",
+  "path": "/api/bengaluru/plan",
+  "status": 409,
+  "request": {
+   "origin": "a",
+   "destination": "c",
+   "stamp": 30
+  },
+  "headers": null,
+  "response": {
+   "detail": "New observations available. Reload the map."
+  }
+ },
+ "collect_refused": {
+  "method": "POST",
+  "path": "/api/bengaluru/collect",
+  "status": 403,
+  "request": null,
+  "headers": null,
+  "response": {
+   "detail": "Use the refresh button on this server"
+  }
+ },
+ "allocate": {
+  "method": "POST",
+  "path": "/api/coordination/allocate",
+  "status": 200,
+  "request": {
+   "links": {
+    "fast": {
+     "seconds": 600,
+     "capacity": 30
+    },
+    "slow": {
+     "seconds": 780,
+     "capacity": 70
+    }
+   },
+   "batches": [
+    {
+     "trips": 100,
+     "routes": {
+      "fast": [
+       "fast"
+      ],
+      "slow": [
+       "slow"
+      ]
+     }
+    }
+   ]
+  },
+  "headers": null,
+  "response": {
+   "scope": "simulation",
+   "counts": {
+    "fast": 33,
+    "slow": 67
+   },
+   "loads": {
+    "fast": 33,
+    "slow": 67
+   },
+   "overflow_trips": 3,
+   "network_seconds": 97202.09571428572
+  }
+ },
+ "replay": {
+  "method": "GET",
+  "path": "/api/coordination/replay?demand=36&event=delay&seed=7",
+  "status": 200,
+  "request": null,
+  "headers": null,
+  "response": {
+   "scope": "synthetic",
+   "seed": 7,
+   "demand": 36,
+   "event": "delay",
+   "window_s": 30,
+   "detection_s": 60,
+   "false_alert_windows": 0,
+   "windows": "36 windows (first shown)",
+   "first_window": {
+    "elapsed_s": 30,
+    "event": false,
+    "background": {
+     "B": 19,
+     "A": 11,
+     "C": 10,
+     "D": 6,
+     "E": 8,
+     "J": 17
+    },
+    "share": 0.475,
+    "reference": 0.475,
+    "alert": false,
+    "wait_s": 37,
+    "predicted_s": 35.86450988482183,
+    "incident_s": 0
+   },
+   "policies": {
+    "fastest": {
+     "minutes": 6917.9,
+     "peak": 1.816,
+     "counts": {
+      "B": 432,
+      "D": 432,
+      "A": 408,
+      "C": 24
+     }
+    },
+    "logit": {
+     "minutes": 6262.6,
+     "peak": 1.21,
+     "counts": {
+      "A": 384,
+      "B": 275,
+      "C": 205,
+      "D": 261,
+      "E": 171
+     }
+    },
+    "split": {
+     "minutes": 6303.1,
+     "peak": 1.0,
+     "counts": {
+      "A": 366,
+      "B": 288,
+      "C": 210,
+      "D": 252,
+      "E": 180
+     }
+    },
+    "periodic": {
+     "minutes": 6276.6,
+     "peak": 1.0,
+     "counts": {
+      "A": 391,
+      "B": 245,
+      "C": 228,
+      "D": 251,
+      "E": 181
+     }
+    },
+    "coordinated": {
+     "minutes": 6258.4,
+     "peak": 1.0,
+     "counts": {
+      "A": 397,
+      "B": 236,
+      "C": 231,
+      "D": 251,
+      "E": 181
+     }
+    }
+   }
+  }
+ },
+ "bad_replay": {
+  "method": "GET",
+  "path": "/api/coordination/replay?demand=121",
+  "status": 422,
+  "request": null,
+  "headers": null,
+  "response": {
+   "detail": [
+    {
+     "type": "less_than_equal",
+     "loc": [
+      "query",
+      "demand"
+     ],
+     "msg": "Input should be less than or equal to 120",
+     "input": "121",
+     "ctx": {
+      "le": 120
+     }
+    }
+   ]
+  }
+ },
+ "base": {
+  "method": "GET",
+  "path": "/api/bengaluru/base",
+  "status": null,
+  "response": "image/webp file from the map folder (not called: the fixture has no image)"
+ },
+ "provenance": {
+  "generated_by": "nito-zenin/tools/export_technical_data.py sim",
+  "inputs": [
+   "nito-zenin/web/server.py",
+   "nito-zenin/web/coordination.py",
+   "tests/test_map_application.py"
+  ],
+  "generated": "2026-12-21",
+  "note": "In-process FastAPI TestClient on the repo's test fixture (three links, not a real city). No network."
+ }
+}

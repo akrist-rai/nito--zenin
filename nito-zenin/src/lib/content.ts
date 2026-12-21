@@ -29,6 +29,10 @@ const decisionSource = (): string => {
 // that reports it and the exact text it appears in (tests/visuals.test.mjs checks each entry against its source).
 export type PinnedEntry = {id: string; values: string[]; source: string; needles: string[]; untracked?: boolean};
 export const pinnedEntries = (): PinnedEntry[] => JSON.parse(fs.readFileSync(NUMBERS, 'utf8')).numbers;
+// Chart specs written by tools/export_technical_data.py from the repo's own code or the eval harness. Their numbers
+// are pinned by the generated file itself; the registry lists each file with the command and inputs that made it.
+export type GeneratedEntry = {chart: string; command: string; inputs: string[]; checks?: {source: string; needles: string[]}[]};
+export const generatedEntries = (): GeneratedEntry[] => JSON.parse(fs.readFileSync(NUMBERS, 'utf8')).generated ?? [];
 let pinnedCache: Set<number> | null = null;
 const pinned = () => (pinnedCache ??= new Set(pinnedEntries().flatMap((e) => e.values.map((v) => Number(v.split('=')[0].replace(/[,%+]/g, '').replace('−', '-'))))));
 export const numbersIn = (text: string): number[] => [...text.matchAll(/[-−]?\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, '').replace('−', '-')));
@@ -56,6 +60,11 @@ export function loadChart(name: string): {spec: ChartSpec; bound: boolean} {
   if (!fs.existsSync(file)) throw new Error(`Unknown chart "${name}": no content/data/charts/${name}.json`);
   const b = bindChart(JSON.parse(fs.readFileSync(file, 'utf8')));
   validateChart(name, b.spec);
+  if (b.spec.provenance) {
+    const g = generatedEntries().find((e) => e.chart === name);
+    if (!g || g.command !== b.spec.provenance.generated_by) throw new Error(`Chart ${name}: generated spec is not listed in numbers.json "generated" with its command`);
+    return {spec: b.spec, bound: true};
+  }
   if (!b.bound) for (const n of chartNumbers(b.spec)) checkNumber(String(n), `Chart ${name}`);
   return b;
 }
@@ -68,6 +77,11 @@ const options: RenderOptions = {
     if (url === '{{planner}}') return PLANNER + '/';
     if (url === '{{lab}}') return PLANNER + '/lab.html';
     return url.startsWith('/') && !url.startsWith('//') ? BASE + url : url;
+  },
+  diagramSvg: (name) => {
+    const file = path.join(DIAGRAMS, name + '.svg');
+    if (!fs.existsSync(file)) throw new Error(`Unknown diagram "${name}": no src/diagrams/${name}.svg`);
+    return fs.readFileSync(file, 'utf8').trim();
   },
   diagram: (name, caption) => {
     const svg = fs.readFileSync(path.join(DIAGRAMS, name + '.svg'), 'utf8').trim();
@@ -173,3 +187,22 @@ export function getHome(): Page {
 }
 
 export const GROUPS = ['Start here', 'Essays', 'The idea and the evidence', 'Using the planner', 'Help'];
+
+// The text-light rule: words of consecutive prose (paragraphs and lists) between two visual blocks. Tests keep every
+// run at or under PROSE_LIMIT words, so the text explains the figures instead of replacing them.
+export const PROSE_LIMIT = 120;
+const VISUAL = /^<(figure|div class="(metrics-wrap|compare-wrap|steps-wrap|callout|aside|diagram)|table|svg|pre|details)/;
+export function proseRuns(html: string): number[] {
+  const runs: number[] = [];
+  let cur = 0;
+  // top-level blocks are joined by newlines in render(); a nested render stays on one line
+  for (const blockHtml of html.split('\n')) {
+    const b = blockHtml.trim();
+    if (!b) continue;
+    if (VISUAL.test(b) || /^<h[23]\b/.test(b)) { if (cur) runs.push(cur); cur = 0; continue; }
+    const text = b.replace(/<math\b[\s\S]*?<\/math>/g, ' x ').replace(/<[^>]+>/g, ' ');
+    cur += (text.match(/[A-Za-z0-9][\w'’.,%-]*/g) || []).length;
+  }
+  if (cur) runs.push(cur);
+  return runs;
+}
