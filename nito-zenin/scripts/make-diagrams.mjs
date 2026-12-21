@@ -190,16 +190,16 @@ svg('forecast-strip', 640, 330, 'A strip of the last readings, 24, 22, 19 and 12
 }, 72);
 
 // 8. Who sees what.
-svg('who-sees-what', 640, 320, 'Your browser asks OpenStreetMap only for the visible map tiles. It contacts the OSRM demo server only if you confirm a driving route.', (p) => {
+svg('who-sees-what', 640, 320, 'Your browser sends only the city and the selected stops to our own planner service, and asks OpenStreetMap only for the visible map tiles. There is no in-page driving route; directions open on OpenStreetMap in a new tab only if you click.', (p) => {
   p.rect(24, 112, 170, 92, {w: 3.6});
   p.text(109, 150, 'your', {size: 32, anchor: 'middle'}); p.text(109, 186, 'browser', {size: 32, anchor: 'middle'});
-  p.rect(430, 22, 190, 70, {w: 3.2}); p.text(525, 66, 'OpenStreetMap', {size: 30, anchor: 'middle'});
-  p.rect(430, 226, 190, 70, {w: 3.2, dash: '9 7'}); p.text(525, 270, 'OSRM demo', {size: 30, anchor: 'middle'});
-  p.arrow(198, 130, 424, 66, {w: 3.2});
-  p.text(268, 70, 'visible tiles only', {size: 26, rot: -9});
-  p.arrow(198, 188, 424, 258, {w: 3, dash: '9 8'});
-  p.text(196, 292, 'only after you say yes', {size: 25, rot: 4});
-  p.text(109, 238, 'routes and', {size: 24, anchor: 'middle'}); p.text(109, 264, 'exports stay here', {size: 24, anchor: 'middle'});
+  p.rect(420, 14, 200, 64, {w: 3.2}); p.text(520, 54, 'OpenStreetMap tiles', {size: 24, anchor: 'middle'});
+  p.rect(420, 126, 200, 64, {w: 3.2}); p.text(520, 166, 'our planner service', {size: 24, anchor: 'middle'});
+  p.rect(420, 238, 200, 64, {w: 3.2, dash: '9 7'}); p.text(520, 268, 'OSM directions', {size: 24, anchor: 'middle'}); p.text(520, 292, 'in a new tab', {size: 20, anchor: 'middle'});
+  p.arrow(198, 128, 414, 50, {w: 3.2}); p.text(250, 70, 'visible tiles only', {size: 22, rot: -18});
+  p.arrow(198, 158, 414, 158, {w: 3.2}); p.text(300, 148, 'city + selected stops', {size: 20, anchor: 'middle'});
+  p.arrow(198, 190, 414, 268, {w: 3, dash: '9 8'}); p.text(268, 262, 'only if you click', {size: 22, rot: 19});
+  p.text(109, 238, 'routes and', {size: 22, anchor: 'middle'}); p.text(109, 262, 'exports stay here', {size: 22, anchor: 'middle'});
 }, 83);
 
 // 9. No road, no route.
@@ -677,7 +677,7 @@ svg('snapshot-schema', 640, 722, 'The snapshot record. A snapshot has schema 1, 
 // T11. Serving: what runs where, and what reaches the network.
 svg('serving', 640, 560, 'Serving. The guide is static HTML built from markdown. The planner page is a static build served by nito-zenin/web/server.py, which also answers the same-origin API: cities, network, plan, collect (local and opt-in only), base map image, and the coordination allocate and replay endpoints. The browser fetches map tiles from OpenStreetMap. The forecast service, service/app.py, is a separate FastAPI app with POST /v1/forecast. No rider identifier is stored anywhere. A Koa and Bun front end that proxies to the Python service is planned, not deployed.', (p) => {
   box(p, 20, 20, 250, 110); hand(p, 36, 54, 'browser', {size: 26}); code(p, 36, 84, 'guide: static HTML', {size: 15}); code(p, 36, 106, 'planner: web/main.js', {size: 15}); mark(p, 260, 30, 1);
-  box(p, 360, 20, 260, 110, {dash: '9 7'}); hand(p, 376, 54, 'map services', {size: 24}); code(p, 376, 84, 'OpenStreetMap tiles', {size: 15}); code(p, 376, 106, 'OSRM only if confirmed', {size: 15}); arr(p, 272, 75, 356, 75);
+  box(p, 360, 20, 260, 110, {dash: '9 7'}); hand(p, 376, 54, 'map services', {size: 24}); code(p, 376, 84, 'OpenStreetMap tiles', {size: 15}); code(p, 376, 106, 'directions: on click', {size: 15}); arr(p, 272, 75, 356, 75);
   arr(p, 145, 132, 145, 176);
   box(p, 20, 180, 600, 196, {w: 4}); code(p, 36, 208, 'nito-zenin/web/server.py  create_app(dist)', {bold: true, size: 17}); mark(p, 610, 190, 2);
   const eps = ['GET  /api/cities', 'GET  /api/{city}/network', 'POST /api/{city}/plan', 'POST /api/{city}/collect  (local, header)', 'GET  /api/{city}/base', 'POST /api/coordination/allocate', 'GET  /api/coordination/replay'];

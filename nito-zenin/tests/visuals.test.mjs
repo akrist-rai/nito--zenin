@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {render} from '../src/lib/markdown.ts';
 import {chartHtml, chartNumbers, validateChart, CHART_TYPES} from '../src/lib/charts.ts';
-import {getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber} from '../src/lib/content.ts';
+import {getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber, SLUGS} from '../src/lib/content.ts';
 
 const here = resolve(fileURLToPath(import.meta.url), '../..');
 const repo = resolve(here, '..');
@@ -212,4 +212,13 @@ test('The cloud schedule is described as a request, with what GitHub actually fi
   assert.match(collect, /if it fired on time, not what it delivered/);
   assert.match(getPage('why-we-built-it').body, /about 16 pairs a day if it fires on time/);
   assert.doesNotMatch(diagrams, /scheduled every 36 min|visits every', '36 minutes|every 36 min', \{size: 15, bold/);
+});
+
+test('No page promises the removed in-page driving route, the OSRM demo server or a GitHub account link', () => {
+  const old = /OSRM|Load driving route|select an alternative|focus a turn|street service time|demo server|github\.com\/|GitHub (account|profile|link)/i;
+  for (const slug of SLUGS) assert.doesNotMatch(getPage(slug).body, old, slug);
+  assert.doesNotMatch(read('scripts/make-diagrams.mjs'), /OSRM/);
+  const privacy = getPage('privacy').body;
+  assert.match(privacy, /only the city and the selected stops to our own service/);
+  assert.match(privacy, /in a new tab only if you click/);
 });
