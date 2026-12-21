@@ -78,13 +78,18 @@ test('The saved forecast is ordered and the published example is reproducible',(
   assert.equal(data.point[5][22],37.87);
   assert.equal(data.point[0][0],43.97);
 });
-test('Only traveller guides and public assets ship',()=>{
-  const guides=['index','trip-planner','routes','route-lab','explorer','signals','forecasts','privacy','errors'].map(s=>s+'.md');
-  assert.deepEqual(readdirSync('content').sort(),guides.sort());
+test('Only the listed guides, their generated inputs and public assets ship',()=>{
+  const guides=['index','findings','evidence','route-lab','data-status','architecture','decision-log','trip-planner','routes','explorer','signals','forecasts','privacy','errors','glossary'].map(s=>s+'.md');
+  // data/ and generated/ hold the inputs of the generated pages (see src/lib/generated.ts).
+  assert.deepEqual(readdirSync('content').sort(),[...guides,'data','generated'].sort());
+  assert.deepEqual(readdirSync('content/generated'),['decision.md']);
+  assert.deepEqual(readdirSync('content/data'),['data-status.json']);
   assert.equal(existsSync('public/learning'),false);
+  // The earlier rule kept all research and architecture talk out of the guide. The guide now carries the
+  // evidence on purpose (see decision log), but still ships no training-infrastructure or API-reference pages.
   for(const file of [...guides.map(name=>'content/'+name),'src/app/page.tsx','src/components/Shell.tsx']){
     const src=readFileSync(file,'utf8');
-    assert.doesNotMatch(src,/system design|architecture|Kaggle|benchmark|API reference|ST-Mamba|learning\//i);
+    assert.doesNotMatch(src,/Kaggle|API reference|learning\//i);
     for(const [,slug] of src.matchAll(/\/docs\/([\w-]+)/g))assert.ok(guides.includes(slug+'.md'),slug);
   }
 });

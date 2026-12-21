@@ -1,7 +1,16 @@
 // Small purpose-built markdown renderer for the docs (no dependencies).
 // Supported: ## / ### headings, paragraphs, **bold**, *italic*, `code`, [links](url), - and 1. lists,
-// | tables |, ``` fences, :::aside boxes, ::diagram name | caption, and [^n] footnotes.
+// | tables |, ``` fences, :::aside boxes, ::diagram name | caption, ::frame /path | title, [^n] footnotes,
+// `## Heading {#anchor}` custom anchors, and {tag:measured} status labels.
 import {highlight} from './highlight';
+
+export const TAGS: Record<string, string> = {
+  measured: 'measured on real data',
+  simulated: 'simulated',
+  assumed: 'assumed',
+  unproven: 'unproven',
+  'not-built': 'not built',
+};
 
 export type RenderOptions = {
   diagram: (name: string, caption: string) => string;
@@ -27,6 +36,10 @@ export function inline(src: string, o: RenderOptions, notes?: string[]): string 
     const href = o.href(url.replace(/&amp;/g, '&'));
     if (!/^(?:https?:\/\/|\/(?!\/)|#)/.test(href)) throw new Error('Invalid article link: ' + href);
     return `<a href="${esc(href).replaceAll('"', '&quot;')}">${text}</a>`;
+  });
+  s = s.replace(/\{tag:([a-z-]+)\}/g, (_, t) => {
+    if (!TAGS[t]) throw new Error('Unknown status tag: ' + t);
+    return `<span class="tag tag-${t}">${TAGS[t]}</span>`;
   });
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<em>$2</em>');
@@ -83,10 +96,20 @@ export function render(md: string, o: RenderOptions): string {
     const dia = line.match(/^::diagram\s+([\w-]+)\s*(?:\|\s*(.*))?$/);
     if (dia) { html.push(o.diagram(dia[1], dia[2] ?? '')); i++; continue; }
 
+    const frame = line.match(/^::frame\s+(\S+)\s*\|\s*(.+)$/);
+    if (frame) {
+      const src = o.href(frame[1]);
+      if (!/^(?:\/(?!\/)|https?:\/\/)/.test(src)) throw new Error('Invalid frame source: ' + src);
+      html.push(`<figure class="frame"><iframe src="${esc(src)}" title="${esc(frame[2].trim())}" loading="lazy"></iframe><figcaption>${inline(frame[2].trim(), o)} <a href="${esc(src)}">Open full page</a></figcaption></figure>`);
+      i++; continue;
+    }
+
     const h = line.match(/^(#{2,3})\s+(.*)$/);
     if (h) {
-      const text = h[2].trim();
-      const id = text.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
+      let text = h[2].trim();
+      const custom = text.match(/^(.*?)\s*\{#([\w-]+)\}$/);
+      if (custom) text = custom[1];
+      const id = custom ? custom[2] : text.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
       html.push(`<h${h[1].length} id="${id}">${inline(text, o)}</h${h[1].length}>`);
       i++; continue;
     }
@@ -96,7 +119,7 @@ export function render(md: string, o: RenderOptions): string {
       i += 2;
       const rows: string[][] = [];
       while (i < body.length && /^\|.*\|\s*$/.test(body[i])) rows.push(cells(body[i++]));
-      html.push(`<table><thead><tr>${head.map((c) => `<th>${inline(c, o)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c, o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      html.push(`<table><thead><tr>${head.map((c) => `<th scope="col">${inline(c, o)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c, o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
       continue;
     }
     const list = line.match(/^(\s*)([-*]|\d+\.)\s+/);
@@ -117,7 +140,7 @@ export function render(md: string, o: RenderOptions): string {
     }
     // paragraph
     const para: string[] = [];
-    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
+    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
     if (!para.length) throw new Error('Unrecognised Markdown block: ' + line);
     const {out, local} = track(para.join(' '));
     html.push(`<p>${out}</p>`);

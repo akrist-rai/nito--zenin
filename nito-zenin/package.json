@@ -10,7 +10,10 @@
     "theme": "astryx theme build src/themes/nito/nitoTheme.ts",
     "build:all": "npm run build && npm --prefix web run build",
     "test:all": "npm test && npm --prefix web test",
-    "preview": "cd .. && python -m scripts.preview_sites --site-root nito-zenin"
+    "preview": "cd .. && python -m scripts.preview_sites --site-root nito-zenin",
+    "sync": "node tools/sync-decision-log.mjs",
+    "prebuild": "node tools/sync-decision-log.mjs",
+    "pretest": "node tools/sync-decision-log.mjs"
   },
   "author": "",
   "license": "ISC",

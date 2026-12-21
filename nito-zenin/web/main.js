@@ -189,7 +189,7 @@ function showSplit(result){
  <p>${alternatives.length===1?'All three choices use the same path. ':''}Total trip minutes, rounded to the nearest minute</p>
  <div class="row">All on fastest <b>${Math.round(fastest_minutes)}</b></div>
  <div class="row">Coordinated <b>${Math.round(coordinated_minutes)}</b></div>
- <p>Assumed budget of ${capacity} extra trips per link. ${overflow_trips} trips exceed at least one budget. Actual capacity is unknown.</p>
+ <p>Assumed budget of ${capacity} extra trips per link. ${overflow_trips} trips exceed at least one budget. Actual capacity is unknown. This is a hypothetical stress test, and it is compared only with everyone taking the fastest path. Riders who choose for themselves would do better than that baseline, so the gap overstates the benefit.</p>
  <a href="/lab.html">Test two groups at a shared junction →</a>`
 }
 function choose(key){
