@@ -15,6 +15,9 @@ import {join} from 'node:path';
 //   - a page that has client code also gets `style-src-attr 'unsafe-inline'`: SvelteKit's client runtime creates its
 //     screen-reader announcer with a style attribute, which a hash cannot allow. Style attributes only; <style>
 //     elements and scripts stay strict, and pages without client code do not get it.
+//   - `tiles` (the planner only): the map's raster tiles come from one host, added to that page's img-src. Nothing else
+//     is opened: connect-src stays 'self' (the planner and lab fetch only their own /api/*), and the tile host is
+//     withheld from a page whose inline script is not hashed, so the two rulings stand or fall together.
 //   - `inlineStyles` (the standalone architecture diagram, a generated 1.2 MB page with its own <style> blocks and
 //     style attributes and fonts embedded as data: URLs, no user input) gets `style-src 'self' 'unsafe-inline'` and
 //     `font-src 'self' data:`.
@@ -24,6 +27,7 @@ const DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self'",
   "img-src 'self' data: blob:",
+  "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -38,21 +42,35 @@ export const INLINE_SCRIPT_ALLOWLIST: Record<string, {scripts: number; reason: s
     scripts: 1,
     reason: 'the single SvelteKit bootstrap script of the one page with client code (the theme filter buttons); every other guide page is built with csr=false and has none',
   },
+  'planner/index.html': {
+    scripts: 1,
+    reason: 'the single SvelteKit bootstrap script of the trip planner, which needs client code (Leaflet map, fetches to /api/*); nothing else on the page is inline',
+  },
+  'lab/index.html': {
+    scripts: 1,
+    reason: 'the single SvelteKit bootstrap script of the Route lab, which needs client code (the replay form and its fetch to /api/coordination/replay); nothing else on the page is inline',
+  },
   'architecture/target-architecture.html': {
     scripts: 2,
     reason: 'the standalone generated architecture diagram: two inline scripts (its viewer logic and its bundled library); its other script tags are JSON data blocks that are never executed',
   },
 };
 
+/** The one host the planner's map tiles come from, and the one page that may load them. */
+export const TILE_HOSTS = ['https://tile.openstreetmap.org'];
+export const TILE_PAGES = new Set(['planner/index.html']);
+export const allowsTiles = (relPath: string): boolean => TILE_PAGES.has(relPath);
+
 /** Built documents the guide embeds in an iframe; only these may be framed (by this site). */
 export const FRAMED_DOCUMENTS = new Set(['architecture/target-architecture.html']);
 export const isFramedDocument = (relPath: string): boolean => FRAMED_DOCUMENTS.has(relPath);
 
 /** The policy for one page: the base policy plus the hashes of that page's inline scripts (see the rulings above). */
-export function cspFor(hashes: readonly string[] = [], opts: {inlineStyles?: boolean; framed?: boolean} = {}): string {
+export function cspFor(hashes: readonly string[] = [], opts: {inlineStyles?: boolean; framed?: boolean; tiles?: boolean} = {}): string {
   const out = DIRECTIVES.map((d) => {
     if (d.startsWith('script-src ') && hashes.length) return `${d} ${hashes.join(' ')}`;
     if (d.startsWith('frame-ancestors ') && opts.framed) return "frame-ancestors 'self'";
+    if (d.startsWith('img-src ') && opts.tiles && hashes.length) return `${d} ${TILE_HOSTS.join(' ')}`;
     return d;
   });
   if (opts.inlineStyles) out.push("style-src 'self' 'unsafe-inline'", "font-src 'self' data:");

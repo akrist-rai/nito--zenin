@@ -161,7 +161,7 @@ describe('static files', () => {
     expect(home.headers.get('cache-control')).toBe('no-cache');
     expect(await home.text()).toContain('<title>home</title>');
 
-    for (const p of ['/index.html', '/about', '/about.html', '/docs/guide', '/docs/guide/']) {
+    for (const p of ['/about', '/about.html', '/docs/guide', '/docs/guide/']) {
       const r = await fetch(`${main.url}${p}`);
       expect(r.status).toBe(200);
       expect(r.headers.get('cache-control')).toBe('no-cache');
@@ -187,6 +187,23 @@ describe('static files', () => {
     const plain = await fetch(`${main.url}/favicon.svg`);
     expect(plain.status).toBe(200);
     expect(plain.headers.get('cache-control')).not.toContain('immutable');
+  });
+
+  test('the old planner and lab URLs redirect permanently to the new routes, keeping the query', async () => {
+    for (const [from, to] of [['/index.html', '/planner/'], ['/lab.html', '/lab/'], ['/lab.html?event=shift&seed=3&demand=40&step=9', '/lab/?event=shift&seed=3&demand=40&step=9'], ['/index.html?x=1', '/planner/?x=1']]) {
+      for (const method of ['GET', 'HEAD']) {
+        const r = await fetch(`${main.url}${from}`, {method, redirect: 'manual'});
+        expect(r.status, `${method} ${from}`).toBe(301);
+        expect(r.headers.get('location'), from).toBe(to);
+        expect(r.headers.get('content-security-policy')).toContain("default-src 'self'");
+      }
+    }
+    const before = seen.length;
+    const post = await fetch(`${main.url}/index.html`, {method: 'POST', body: 'x'});
+    expect(post.status).toBe(405);
+    expect(seen.length).toBe(before);
+    // nothing else is redirected: index.html under a directory is an ordinary file
+    expect((await fetch(`${main.url}/docs/guide/index.html`, {redirect: 'manual'})).status).toBe(200);
   });
 
   test('HEAD is supported and POST outside /api is refused without touching the upstream', async () => {

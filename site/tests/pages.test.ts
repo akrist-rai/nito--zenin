@@ -74,15 +74,17 @@ describe('inline scripts, per file (BASE_PATH build)', () => {
   const htmlFiles = (dir: string, prefix = ''): string[] =>
     readdirSync(dir, {withFileTypes: true}).flatMap((e) => (e.isDirectory() ? htmlFiles(join(dir, e.name), prefix + e.name + '/') : /\.html?$/.test(e.name) ? [prefix + e.name] : []));
 
-  test('the decision log has exactly one inline script, the architecture document its pinned count, every other file none', () => {
+  test('the decision log, the planner and the lab have exactly one inline script each, the architecture document its pinned count, every other file none', () => {
     const counts = Object.fromEntries(htmlFiles(based.dir).map((f) => [f, inlineScripts(readFileSync(join(based.dir, f), 'utf8')).length]));
     const expected: Record<string, number> = {};
     for (const f of Object.keys(counts)) expected[f] = INLINE_SCRIPT_ALLOWLIST[f]?.scripts ?? 0;
     expect(counts['docs/decision-log/index.html']).toBe(1);
+    expect(counts['planner/index.html']).toBe(1);
+    expect(counts['lab/index.html']).toBe(1);
     expect(counts['architecture/target-architecture.html']).toBe(INLINE_SCRIPT_ALLOWLIST['architecture/target-architecture.html'].scripts);
     expect(Object.keys(counts).length).toBeGreaterThanOrEqual(29);
     expect(counts).toEqual(expected);
-    expect(Object.entries(counts).filter(([, n]) => n > 0).map(([f]) => f).sort()).toEqual(['architecture/target-architecture.html', 'docs/decision-log/index.html']);
+    expect(Object.entries(counts).filter(([, n]) => n > 0).map(([f]) => f).sort()).toEqual(['architecture/target-architecture.html', 'docs/decision-log/index.html', 'lab/index.html', 'planner/index.html']);
   });
 
   test('the server audit of both real builds finds nothing to warn about', () => {
@@ -148,6 +150,113 @@ describe('the base path', () => {
 
   test('without a base the same output uses root-relative paths', () => {
     expect(htmlOf(plain, 'index')).toMatch(/href="\/_app\/immutable\/assets\/[^"]+\.css"/);
+  });
+});
+
+const appHtml = (b: Built, name: 'planner' | 'lab') => readFileSync(join(b.dir, name, 'index.html'), 'utf8');
+
+describe('the planner and the Route lab', () => {
+  test('both are prerendered, with one h1 and the page title, and nothing is loaded from another origin', () => {
+    for (const name of ['planner', 'lab'] as const) {
+      for (const b of [plain, based]) {
+        const html = appHtml(b, name);
+        expect(count(html, /<h1[\s>]/g), name).toBe(1);
+        expect(html).toMatch(/<html lang="en"/);
+        expect(html).toMatch(/<title>/);
+        for (const [, url] of html.matchAll(/\b(?:src|action)="(https?:[^"]*)"/g)) throw new Error(`${name} loads ${url}`);
+        for (const [, url] of html.matchAll(/<link\b[^>]*\bhref="(https?:[^"]*)"/g)) throw new Error(`${name} links ${url}`);
+      }
+    }
+  });
+
+  test('without JavaScript each says so and still explains itself', () => {
+    const planner = appHtml(plain, 'planner');
+    expect(planner).toMatch(/<noscript>[\s\S]*The planner needs JavaScript[\s\S]*<\/noscript>/);
+    expect(planner).toMatch(/fastest, shortest and lowest fuel/);
+    const lab = appHtml(plain, 'lab');
+    expect(lab).toMatch(/<noscript>[\s\S]*needs JavaScript to run a replay[\s\S]*<\/noscript>/);
+    // the controls are disabled until the page has hydrated, so a reader without scripts is not offered a dead form
+    expect(lab).toMatch(/<select id="event"[^>]*disabled/);
+  });
+
+  test('the lab names both baselines, keeps the simulated notice and the assumed 30 s, and states 9.09% only against the fastest baseline', () => {
+    const text = appHtml(plain, 'lab').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\s+/g, ' ');
+    expect(text).toMatch(/Simulated\.\s*One five-route network with invented capacities/);
+    expect(text).toMatch(/assumed 30 s(econd)?/);
+    expect(text).toMatch(/not real traffic/);
+    expect(text).toMatch(/essentially tied/);
+    expect(text).toMatch(/does not support a trend/);
+    expect(text).toContain('everyone taking the fastest route');
+    expect(text).toContain('softmax');
+    // the 9.09% sits next to the softmax figure, in the same two-card block
+    const block = text.slice(text.indexOf('Two baselines, two answers'), text.indexOf('The softmax comparison depends'));
+    expect(block).toMatch(/9\.09%[\s\S]*fastest route[\s\S]*0\.18%[\s\S]*softmax[\s\S]*assumed 30 s/);
+    expect(block).toMatch(/40 of 40 seeds/);
+    expect(block).toMatch(/35 of 40 seeds/);
+    // every 9.09% in the page is in a sentence that names the fastest baseline
+    for (const m of text.matchAll(/9\.09%/g)) expect(text.slice(m.index!, m.index! + 160), 'a bare 9.09%').toMatch(/fastest|herd/);
+  });
+
+  test('the lab shows the six-temperature table with the figures tests/test_site_numbers.py pins', () => {
+    const html = appHtml(plain, 'lab').replace(/<!--[\s\S]*?-->/g, '');
+    const table = html.match(/<table class="sweep">([\s\S]*?)<\/table>/)![1];
+    const rows = [...table.matchAll(/<tr[^>]*>\s*<th scope="row">([^<]+)<\/th>([\s\S]*?)<\/tr>/g)].map((m) => [m[1].trim(), ...[...m[2].matchAll(/<td>([^<]+)<\/td>/g)].map((c) => c[1])]);
+    expect(rows).toEqual([
+      ['5 s', '+5.22%', '40 of 40', '+3.44%', '+2.49%'],
+      ['10 s', '+2.76%', '40 of 40', '+1.79%', '+1.32%'],
+      ['30 s (assumed)', '+0.18%', '35 of 40', '+0.84%', '+1.38%'],
+      ['60 s', '-0.05%', '15 of 40', '+0.87%', '+1.84%'],
+      ['120 s', '+0.06%', '24 of 40', '+1.04%', '+2.34%'],
+      ['300 s', '+0.16%', '32 of 40', '+1.13%', '+2.49%'],
+    ]);
+  });
+
+  test('the old lab.html is a static meta-refresh page that honours BASE_PATH', () => {
+    const plainRefresh = readFileSync(join(plain.dir, 'lab.html'), 'utf8');
+    expect(plainRefresh).toContain('<meta http-equiv="refresh" content="0; url=/lab/"');
+    expect(readFileSync(join(based.dir, 'lab.html'), 'utf8')).toContain(`<meta http-equiv="refresh" content="0; url=${BASE}/lab/"`);
+    expect(inlineScripts(plainRefresh)).toEqual([]);
+  });
+
+  test('under BASE_PATH every link, script and import of both pages is under the base', () => {
+    const bad: string[] = [];
+    for (const name of ['planner', 'lab'] as const) {
+      const html = appHtml(based, name);
+      for (const [, url] of html.matchAll(/\b(?:href|src|action)="([^"]*)"/g)) {
+        if (url.startsWith('/') && !url.startsWith('//') && url !== BASE && !url.startsWith(BASE + '/')) bad.push(`${name}: ${url}`);
+      }
+      for (const [, url] of html.matchAll(/import\("([^"]+)"\)/g)) if (!url.startsWith(BASE + '/')) bad.push(`${name}: import ${url}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('served by Koa: each page gets exactly its own hash, only the planner gets the tile host, and the old URLs redirect', async () => {
+    const app = createApp({buildDir: plain.dir, pythonUrl: 'http://127.0.0.1:1', decisionFile: join(repo, 'decision.md'), statusFile: join(plain.root, 'none.json')});
+    const server = http.createServer(app.callback());
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    const url = `http://127.0.0.1:${(server.address() as {port: number}).port}`;
+    try {
+      const planner = await fetch(`${url}/planner/`);
+      const pcsp = planner.headers.get('content-security-policy')!;
+      expect(pcsp).toBe(cspFor(inlineScriptHashes(await planner.text()), {tiles: true}));
+      expect(pcsp).toContain("img-src 'self' data: blob: https://tile.openstreetmap.org;");
+      const lab = await fetch(`${url}/lab/`);
+      const lcsp = lab.headers.get('content-security-policy')!;
+      expect(lcsp).toBe(cspFor(inlineScriptHashes(await lab.text())));
+      expect(lcsp).not.toContain('openstreetmap');
+      for (const csp of [pcsp, lcsp]) {
+        expect(csp).toMatch(/script-src 'self' 'sha256-[^']+';/);
+        expect(csp).toContain("connect-src 'self'");
+        expect(csp).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline|default-src[^;]*https?:/);
+      }
+      const old = await fetch(`${url}/lab.html?seed=3`, {redirect: 'manual'});
+      expect([old.status, old.headers.get('location')]).toEqual([301, '/lab/?seed=3']);
+      const idx = await fetch(`${url}/index.html`, {redirect: 'manual'});
+      expect([idx.status, idx.headers.get('location')]).toEqual([301, '/planner/']);
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((ok) => server.close(() => ok()));
+    }
   });
 });
 

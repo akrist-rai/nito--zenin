@@ -68,8 +68,8 @@ const makeCtx = (contentDir: string, o: LoadOptions = {}): Ctx => {
     chart: (name, caption) => chartHtml(name, loadChartIn(ctx, name).spec, caption, ctx.options.href),
     decisions: () => decisionListHtml(decisionSource(ctx), ctx.options, themeTable(ctx)),
     href: (url) => {
-      if (url === '{{planner}}') return ctx.planner + '/';
-      if (url === '{{lab}}') return ctx.planner + '/lab.html';
+      if (url === '{{planner}}') return ctx.planner + '/planner/';
+      if (url === '{{lab}}') return ctx.planner + '/lab/';
       return url.startsWith('/') && !url.startsWith('//') ? ctx.base + url : url;
     },
     diagram: (name, caption) => {

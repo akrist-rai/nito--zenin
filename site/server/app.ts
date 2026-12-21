@@ -5,7 +5,7 @@ import Koa, {type Context, type Middleware} from 'koa';
 import compress from 'koa-compress';
 import send from 'koa-send';
 import Router from '@koa/router';
-import {allowsInlineStyles, auditBuild, BASE_CSP, cspFor, hashesOfFile, isFramedDocument} from './csp';
+import {allowsInlineStyles, allowsTiles, auditBuild, BASE_CSP, cspFor, hashesOfFile, isFramedDocument} from './csp';
 import {parseDecisions} from './decisions';
 import {createProxy} from './proxy';
 import {cachedFile, statusReader} from './status';
@@ -107,7 +107,7 @@ function staticMiddleware(buildDir: string): Middleware {
       const page = await fileOf('404.html');
       if (page) {
         await send(ctx, page, {root, hidden: false, index: false});
-        ctx.set('Content-Security-Policy', cspFor(await hashesOfFile(join(root, page), page), {inlineStyles: allowsInlineStyles(page), framed: isFramedDocument(page)}));
+        ctx.set('Content-Security-Policy', cspFor(await hashesOfFile(join(root, page), page), {inlineStyles: allowsInlineStyles(page), framed: isFramedDocument(page), tiles: allowsTiles(page)}));
         ctx.status = 404;
         ctx.set('Cache-Control', CACHE_HTML);
       } else {
@@ -143,7 +143,7 @@ function staticMiddleware(buildDir: string): Middleware {
         index: false,
         setHeaders: (res) => {
           res.setHeader('Cache-Control', html ? CACHE_HTML : isHashed(found) ? CACHE_HASHED : CACHE_OTHER);
-          if (html) res.setHeader('Content-Security-Policy', cspFor(hashes, {inlineStyles: allowsInlineStyles(found), framed: isFramedDocument(found)}));
+          if (html) res.setHeader('Content-Security-Policy', cspFor(hashes, {inlineStyles: allowsInlineStyles(found), framed: isFramedDocument(found), tiles: allowsTiles(found)}));
         },
       });
       return;
@@ -168,6 +168,17 @@ export function createApp(opts: AppOptions): Koa {
     ctx.set('Allow', 'GET, HEAD');
     json(ctx, 405, {error: 'method not allowed'});
   });
+
+  // The old Python planner served /index.html and /lab.html; those links live on in bookmarks and old guide builds.
+  // Only these two exact paths (GET and HEAD) redirect, and the query string (a lab replay link) travels along.
+  for (const [from, to] of [['/index.html', '/planner/'], ['/lab.html', '/lab/']] as const) {
+    router.get(from, (ctx) => {
+      ctx.status = 301;
+      ctx.set('Location', to + (ctx.querystring ? `?${ctx.querystring}` : ''));
+      ctx.set('Cache-Control', 'public, max-age=3600');
+      ctx.body = '';
+    });
+  }
 
   // Fail closed and say so: inline scripts the CSP will not hash are named once, at start.
   const warn = opts.warn ?? ((m: string) => console.warn(m));

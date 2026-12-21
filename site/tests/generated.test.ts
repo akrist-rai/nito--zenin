@@ -143,8 +143,9 @@ test('The softmax saving is shown as a temperature sweep, with the 0.18% placed 
   }
   for (const needle of ['-0.05%', '5.22%', 'essentially tied']) expect(getPage('evidence')!.body.includes(needle), 'evidence lacks ' + needle).toBe(true);
   expect(getHome().body.includes('essentially tied')).toBe(true);
-  const lab = readFileSync(legacy('web/lab.html'), 'utf8');
-  for (const needle of ['assumed 30 s', 'essentially tied', '-0.05%', '5.22%']) expect(lab.includes(needle), 'lab.html lacks ' + needle).toBe(true);
+  // The Route lab page (Svelte source; tests/pages.test.ts checks the same needles in the built /lab/ page).
+  const lab = readFileSync(resolve(site, 'src/routes/lab/+page.svelte'), 'utf8');
+  for (const needle of ['assumed 30 s', 'essentially tied', '-0.05%', '5.22%']) expect(lab.includes(needle), 'lab page lacks ' + needle).toBe(true);
   // No page may still say a sweep was not run.
   for (const p of [getHome(), ...getPages()]) {
     if (p.slug !== 'decision-log') expect(p.body, p.slug).not.toMatch(/not run a sensitivity sweep|have not tried other temperatures|no sensitivity sweep/i);

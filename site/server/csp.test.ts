@@ -5,7 +5,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createApp} from './app';
-import {allowsInlineStyles, auditBuild, BASE_CSP, cspFor, INLINE_SCRIPT_ALLOWLIST, inlineScriptHashes, inlineScripts, isFramedDocument} from './csp';
+import {allowsInlineStyles, allowsTiles, auditBuild, BASE_CSP, cspFor, TILE_HOSTS, INLINE_SCRIPT_ALLOWLIST, inlineScriptHashes, inlineScripts, isFramedDocument} from './csp';
 
 const sha = (s: string) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 const LOG = 'docs/decision-log/index.html';
@@ -75,10 +75,44 @@ describe('cspFor', () => {
   });
 });
 
+describe('the planner and the lab (client code, a map, same-origin fetches)', () => {
+  const h = sha('boot');
+  test('the base policy states connect-src and loosens nothing', () => {
+    expect(BASE_CSP).toContain("connect-src 'self'");
+    expect(BASE_CSP).toContain("img-src 'self' data: blob:");
+    expect(BASE_CSP).not.toMatch(/https?:|\*/);
+  });
+
+  test('only the planner map gets the one tile host in img-src, and that is the only difference', () => {
+    expect(TILE_HOSTS).toEqual(['https://tile.openstreetmap.org']);
+    const plain = cspFor([h]);
+    const tiles = cspFor([h], {tiles: true});
+    expect(tiles).toContain("img-src 'self' data: blob: https://tile.openstreetmap.org;");
+    expect(tiles.replace(' https://tile.openstreetmap.org', '')).toBe(plain);
+    expect(tiles).toContain("connect-src 'self'");
+    expect(tiles).not.toMatch(/connect-src[^;]*https?:/);
+    expect(tiles).not.toMatch(/script-src[^;]*unsafe-|default-src[^;]*https?:|unsafe-eval|\*/);
+    expect(tiles.match(/unsafe-inline/g)?.length).toBe(1); // style-src-attr only, as for every page with client code
+    expect(allowsTiles('planner/index.html')).toBe(true);
+    for (const p of ['lab/index.html', 'index.html', LOG, 'planner/other.html', 'docs/planner/index.html']) expect(allowsTiles(p), p).toBe(false);
+  });
+
+  test('without a verified inline script there is no tile host either', () => {
+    expect(cspFor([], {tiles: true})).toBe(BASE_CSP);
+  });
+
+  test('a page that is not the planner never gets the tile host, even with client code', () => {
+    expect(cspFor([h])).not.toContain('tile.openstreetmap.org');
+    expect(cspFor([h], {framed: true})).not.toContain('tile.openstreetmap.org');
+  });
+});
+
 describe('the script allowlist fails closed', () => {
-  test('lists only the decision log and the standalone architecture document, each with a reason and a pinned count', () => {
-    expect(Object.keys(INLINE_SCRIPT_ALLOWLIST).sort()).toEqual(['architecture/target-architecture.html', LOG]);
+  test('lists only the decision log, the planner, the lab and the standalone architecture document, each with a reason and a pinned count', () => {
+    expect(Object.keys(INLINE_SCRIPT_ALLOWLIST).sort()).toEqual(['architecture/target-architecture.html', LOG, 'lab/index.html', 'planner/index.html']);
     expect(INLINE_SCRIPT_ALLOWLIST[LOG].scripts).toBe(1);
+    expect(INLINE_SCRIPT_ALLOWLIST['planner/index.html'].scripts).toBe(1);
+    expect(INLINE_SCRIPT_ALLOWLIST['lab/index.html'].scripts).toBe(1);
     for (const [path, e] of Object.entries(INLINE_SCRIPT_ALLOWLIST)) {
       expect(e.reason.length, path).toBeGreaterThan(30);
       expect(e.scripts, path).toBeGreaterThan(0);
@@ -186,5 +220,53 @@ describe('the server sends a page-specific script-src for built HTML', () => {
     const res = await fetch(`${url}/nope`);
     expect(res.status).toBe(404);
     expect(res.headers.get('content-security-policy')).toBe(BASE_CSP);
+  });
+});
+
+describe('the server sends the planner and lab policies', () => {
+  const root = mkdtempSync(join(tmpdir(), 'nito-csp-apps-'));
+  const planner = 'window.boot("planner")', lab = 'window.boot("lab")';
+  let url = '';
+  let server: http.Server;
+  beforeAll(async () => {
+    for (const d of ['planner', 'lab', 'other']) mkdirSync(join(root, d), {recursive: true});
+    writeFileSync(join(root, 'planner', 'index.html'), `<html><head><script>${planner}</script></head></html>`);
+    writeFileSync(join(root, 'lab', 'index.html'), `<html><head><script>${lab}</script></head></html>`);
+    writeFileSync(join(root, 'other', 'index.html'), `<html><head><script>${planner}</script></head></html>`);
+    const app = createApp({buildDir: root, pythonUrl: 'http://127.0.0.1:1', decisionFile: join(root, 'd.md'), statusFile: join(root, 's.json'), warn: () => {}});
+    server = http.createServer(app.callback());
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    url = `http://127.0.0.1:${(server.address() as {port: number}).port}`;
+  });
+  afterAll(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((ok) => server.close(() => ok()));
+    rmSync(root, {recursive: true, force: true});
+  });
+
+  test('/planner/ gets its own hash and the tile host; /lab/ gets its hash and no tile host', async () => {
+    const p = (await fetch(`${url}/planner/`)).headers.get('content-security-policy');
+    expect(p).toBe(cspFor([sha(planner)], {tiles: true}));
+    expect(p).toContain('https://tile.openstreetmap.org');
+    const l = (await fetch(`${url}/lab/`)).headers.get('content-security-policy');
+    expect(l).toBe(cspFor([sha(lab)]));
+    expect(l).not.toContain('tile.openstreetmap.org');
+    expect(l).toContain("connect-src 'self'");
+  });
+
+  test('the same script anywhere else is not hashed and gets no tile host', async () => {
+    const o = (await fetch(`${url}/other/`)).headers.get('content-security-policy');
+    expect(o).toBe(BASE_CSP);
+    expect(o).not.toContain('sha256');
+    expect(o).not.toContain('tile.openstreetmap.org');
+  });
+
+  test('a second inline script in the planner page is dropped (fails closed) and the tile host goes with the hash', async () => {
+    await Bun.sleep(20);
+    writeFileSync(join(root, 'planner', 'index.html'), `<script>${planner}</script><script>injected()</script>`);
+    const p = (await fetch(`${url}/planner/`)).headers.get('content-security-policy');
+    expect(p).not.toContain('sha256');
+    expect(p).not.toContain('tile.openstreetmap.org');
+    expect(p).toBe(BASE_CSP);
   });
 });

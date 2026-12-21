@@ -1,7 +1,7 @@
 <script lang="ts">
-  import '../app.css';
-  import '../styles/visuals.css';
-  import '../styles/dark.css';
+  import '../../app.css';
+  import '../../styles/visuals.css';
+  import '../../styles/dark.css';
   import Nav from '#lib/components/Nav.svelte';
   import Footer from '#lib/components/Footer.svelte';
   let {data, children} = $props();
