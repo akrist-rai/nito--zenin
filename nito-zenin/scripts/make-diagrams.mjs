@@ -215,4 +215,147 @@ svg('no-road', 640, 240, 'Two groups of stops with no road between them. The pla
   p.text(315, 226, 'so no shortcut', {size: 28, anchor: 'middle'});
 }, 94);
 
+// ---------------------------------------------------------------------------------------------
+// Essay figures (all schematic or drawn from numbers quoted on the site; each caption says which).
+
+const white = (p, x, y, w, h) => p.raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`);
+const dot = (p, x, y, r, w = 3.4) => { p.raw(`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`); p.circle(x, y, r, {w}); };
+
+// 10. Everyone takes the fastest route, versus riders spread across routes.
+svg('herd-vs-spread', 640, 330, 'Two panels, each with a start, an end and two roads, route B on top and route C below. Left: every car is on route B and route C is empty. Right: the cars are shared between the two roads.', (p) => {
+  const panel = (x0, line1, line2, top, bottom, foot) => {
+    p.text(x0 + 140, 34, line1, {size: 30, anchor: 'middle'});
+    p.text(x0 + 140, 66, line2, {size: 30, anchor: 'middle'});
+    const S = [x0 + 22, 190], T = [x0 + 270, 190];
+    p.poly([S, [x0 + 62, 122], [x0 + 232, 122], T], {w: 4.6});
+    p.poly([S, [x0 + 62, 258], [x0 + 232, 258], T], {w: 4.6});
+    dot(p, ...S, 13); dot(p, ...T, 13);
+    p.text(x0 + 147, 158, 'route B', {size: 26, anchor: 'middle'});
+    p.text(x0 + 147, 238, 'route C', {size: 26, anchor: 'middle'});
+    for (let i = 0; i < top; i++) { white(p, x0 + 66 + i * 21, 108, 17, 15); p.rect(x0 + 66 + i * 21, 108, 17, 15, {w: 2.4}); }
+    for (let i = 0; i < bottom; i++) { white(p, x0 + 66 + i * 21, 244, 17, 15); p.rect(x0 + 66 + i * 21, 244, 17, 15, {w: 2.4}); }
+    p.text(x0 + 140, 306, foot, {size: 28, anchor: 'middle'});
+  };
+  panel(10, 'everyone takes', 'the fastest route', 8, 0, 'one road jams');
+  panel(330, 'riders are spread', 'across the routes', 5, 3, 'the load is shared');
+}, 101);
+
+// 11. Riders become route shares (a real draw of controllers.splitting.assign_riders).
+svg('share-strip', 640, 330, 'A strip of ten riders, r1 to r10, becomes a strip of routes: B, A, B, B, B, A, B, A, B, B. That is seven riders on route B and three on route A, from planned shares of 70 and 30 percent.', (p) => {
+  const riders = Array.from({length: 10}, (_, i) => 'r' + (i + 1));
+  const routes = 'BABBBABABB'.split('');
+  const x0 = 150, w = 470;
+  p.text(20, 100, 'riders:', {size: 34});
+  p.rect(x0, 62, w, 60, {w: 3.4});
+  riders.forEach((r, i) => { if (i) p.line(x0 + i * 47, 64, x0 + i * 47 + p.j(2), 120, {w: 2.2}); p.text(x0 + i * 47 + 23.5, 102, r, {size: 26, anchor: 'middle'}); });
+  p.arrow(385, 140, 385, 214, {w: 3.6, head: 16});
+  p.text(368, 168, 'assign_riders', {size: 28, anchor: 'end'});
+  p.text(368, 198, 'shares A 0.3, B 0.7 · seed 7', {size: 24, anchor: 'end'});
+  p.text(20, 262, 'routes:', {size: 34});
+  p.rect(x0, 224, w, 60, {w: 3.4});
+  routes.forEach((r, i) => { if (i) p.line(x0 + i * 47, 226, x0 + i * 47 + p.j(2), 282, {w: 2.2}); if (r === 'A') p.hatch(x0 + i * 47 + 3, 228, 42, 52, 9); p.text(x0 + i * 47 + 23.5, 264, r, {size: 34, anchor: 'middle'}); });
+  p.text(385, 318, '7 of 10 on B (planned 70%) · one real draw', {size: 26, anchor: 'middle'});
+}, 111);
+
+// 12. What a sudden drop in the share on route B looks like, and when a CUSUM alarm fires. Schematic.
+svg('detector-schematic', 640, 380, 'Schematic, not data. Top: the share of riders choosing route B hovers near its usual level, then drops suddenly and stays lower. Bottom: a running score stays near zero, then climbs after the drop and crosses a threshold line, which raises the alarm a few windows after the drop.', (p) => {
+  p.text(626, 24, 'schematic, not data', {size: 28, anchor: 'end', rot: 0});
+  // top panel
+  p.line(70, 40, 70, 176, {w: 3}); p.line(70, 176, 620, 176, {w: 3});
+  p.text(30, 110, 'share on B', {size: 24, anchor: 'middle', rot: -90});
+  p.line(72, 80, 618, 80, {w: 2, dash: '9 9'});
+  p.text(612, 70, 'usual share', {size: 22, anchor: 'end'});
+  const pts = [];
+  for (let x = 80; x <= 610; x += 15) pts.push([x, (x < 330 ? 80 : 128) + p.j(11)]);
+  p.poly(pts, {w: 3.4});
+  p.line(330, 44, 330, 176, {w: 2.4, dash: '3 7'});
+  p.text(322, 56, 'sudden drop', {size: 24, anchor: 'end'});
+  // bottom panel
+  p.line(70, 214, 70, 330, {w: 3}); p.line(70, 330, 620, 330, {w: 3});
+  p.text(30, 270, 'running score', {size: 24, anchor: 'middle', rot: -90});
+  const sc = [];
+  for (let x = 80; x <= 330; x += 15) sc.push([x, 322 - Math.abs(p.j(9))]);
+  for (let x = 345, k = 0; x <= 610; x += 15, k++) sc.push([x, Math.max(226, 318 - k * 7.4 + p.j(5))]);
+  p.poly(sc, {w: 3.4});
+  p.line(72, 244, 618, 244, {w: 2.4, dash: '9 9'});
+  p.text(80, 236, 'threshold', {size: 22});
+  p.line(330, 214, 330, 330, {w: 2.4, dash: '3 7'});
+  const ax = 330 + 11 * 15;
+  p.arrow(ax, 296, ax, 252, {w: 3.4, head: 14}); p.text(ax + 8, 306, 'alarm', {size: 28});
+  p.line(330, 346, ax, 346, {w: 3}); p.line(330, 338, 330, 354, {w: 3}); p.line(ax, 338, ax, 354, {w: 3});
+  p.text((330 + ax) / 2, 372, 'delay', {size: 26, anchor: 'middle'});
+  p.text(612, 372, 'time (windows)', {size: 22, anchor: 'end'});
+}, 121);
+
+// 13. The proposed layered stack. Only the allocator exists.
+svg('layered-stack', 640, 450, 'A stack of layers. From the top: safety and evaluation, proposed; splitter, the allocator, which is built; routes and ETA correction, proposed; combiner, proposed; at the bottom, forecasters and a risk head, both proposed. Only the allocator exists.', (p) => {
+  const row = (y, name, built, tag) => {
+    p.rect(30, y, 580, 54, built ? {w: 5.4} : {w: 3, dash: '11 8'});
+    p.text(48, y + 37, name, {size: 29});
+    p.text(594, y + 35, tag, {size: 22, anchor: 'end'});
+  };
+  row(20, 'Safety and evaluation', false, 'proposed, not built');
+  row(98, 'Splitter: the allocator', true, 'built');
+  row(176, 'Routes and ETA correction', false, 'proposed, not built');
+  row(254, 'Combiner: a soft blend', false, 'proposed, not built');
+  p.rect(30, 344, 280, 62, {w: 3, dash: '11 8'}); p.text(46, 382, 'Forecasters', {size: 28}); p.text(296, 396, 'proposed', {size: 20, anchor: 'end'});
+  p.rect(330, 344, 280, 62, {w: 3, dash: '11 8'}); p.text(346, 382, 'Risk head', {size: 28}); p.text(596, 396, 'proposed', {size: 20, anchor: 'end'});
+  for (const y of [98, 176, 254]) p.arrow(320, y - 4, 320, y - 20, {w: 2.8, head: 9});
+  p.arrow(170, 338, 250, 316, {w: 2.8, head: 10}); p.arrow(470, 338, 390, 316, {w: 2.8, head: 10});
+  p.text(320, 436, 'each layer uses what the one below produces', {size: 22, anchor: 'middle'});
+}, 131);
+
+// 14. The saving by assumed rider temperature, drawn to scale from the numbers in the sweep table.
+const SWEEP = [['5 s', 5.22], ['10 s', 2.76], ['30 s', 0.18], ['60 s', -0.05], ['120 s', 0.06], ['300 s', 0.16]];
+svg('baseline-bars', 640, 390, 'Bar chart drawn to scale. One tall bar: 9.09 percent saved against riders who all take the fastest route. Six bars for softmax riders by assumed temperature: 5.22 percent at 5 seconds, 2.76 at 10, 0.18 at 30, minus 0.05 at 60, 0.06 at 120 and 0.16 at 300 seconds. Beyond 10 seconds the savings are almost invisible.', (p) => {
+  const base = 300, k = 24; // pixels per percentage point
+  p.line(80, 52, 80, base + 6, {w: 3.2}); p.line(80, base, 624, base, {w: 3.2});
+  p.text(34, 176, '% saved', {size: 26, anchor: 'middle', rot: -90});
+  const bar = (x, w, v, label, note) => {
+    const h = Math.abs(v) * k, y = v >= 0 ? base - h : base;
+    if (h > 3) { white(p, x, y, w, h); p.rect(x, y, w, h, {w: 3}); p.hatch(x, y, w, h); } else p.line(x, y, x + w, y, {w: 5});
+    p.text(x + w / 2, (v >= 0 ? y - 10 : base - 12), v.toFixed(2), {size: 24, anchor: 'middle'});
+    p.text(x + w / 2, base + 44, label, {size: 24, anchor: 'middle'});
+    if (note) p.text(x + w / 2, base + 72, note, {size: 22, anchor: 'middle'});
+  };
+  bar(98, 70, 9.09, 'fastest', 'vs everyone');
+  p.line(190, 70, 190, base + 60, {w: 2, dash: '4 9'});
+  SWEEP.forEach(([lab, v], i) => bar(214 + i * 66, 50, v, lab, ''));
+  p.text(417, base + 72, 'vs softmax riders, by assumed temperature', {size: 22, anchor: 'middle'});
+  p.arrow(470, 112, 376, 268, {w: 2.8, head: 13});
+  p.text(626, 96, 'the 0.18% we first quoted', {size: 24, anchor: 'end'});
+}, 141);
+
+// 15. From the public feed to the models.
+svg('collection-pipeline', 640, 330, 'Four boxes joined by arrows: the public bus-speed feed, which refreshes about every 10 minutes; a collector that visits every 36 minutes; saved snapshots; and usable pairs, two snapshots 60 to 80 minutes apart. Below, a wide box: 72 pairs per city are needed before the adaptive forecasting models are allowed to run.', (p) => {
+  const box = (x, lines) => { p.rect(x, 28, 140, 150, {w: 3.4}); lines.forEach((t, i) => p.text(x + 70, 64 + i * 28, t, {size: i ? 22 : 28, anchor: 'middle'})); };
+  box(12, ['public feed', 'bus speeds,', 'new data about', 'every 10 min']);
+  box(172, ['collector', 'visits every', '36 minutes']);
+  box(332, ['snapshots', 'one saved', 'reading per', 'city per visit']);
+  box(492, ['usable pairs', 'two snapshots', '60–80 min', 'apart']);
+  [152, 312, 472].forEach((x) => p.arrow(x + 2, 102, x + 18, 102, {w: 3, head: 10}));
+  p.arrow(562, 188, 562, 232, {w: 3.4, head: 14});
+  p.rect(60, 242, 520, 74, {w: 3.4, dash: '12 8'});
+  p.text(320, 276, '72 pairs per city, day and night,', {size: 28, anchor: 'middle'});
+  p.text(320, 306, 'before the adaptive models switch on', {size: 28, anchor: 'middle'});
+}, 151);
+
+// 16. Pairs by part of the day for one city, from the committed data-status snapshot.
+const PARTS = ['00–06', '06–11', '11–16', '16–21', '21–24'], BLR = [0, 3, 3, 3, 6];
+svg('day-parts', 640, 340, 'Bar chart of usable hourly pairs for Bengaluru by part of the Indian day: 0 pairs from midnight to 6 a.m., 3 from 6 to 11, 3 from 11 to 16, 3 from 16 to 21 and 6 from 21 to 24. The night bar is empty.', (p) => {
+  p.text(320, 32, 'Bengaluru: usable hourly pairs by time of day', {size: 28, anchor: 'middle'});
+  p.text(320, 60, '(snapshot of 21 Dec 2026, 08:56 IST)', {size: 22, anchor: 'middle'});
+  const base = 262, k = 22;
+  p.line(60, 86, 60, base + 4, {w: 3.2}); p.line(60, base, 620, base, {w: 3.2});
+  BLR.forEach((v, i) => {
+    const x = 90 + i * 106, h = v * k;
+    if (v) { white(p, x, base - h, 70, h); p.rect(x, base - h, 70, h, {w: 3}); p.hatch(x, base - h, 70, h); } else p.rect(x, base - 14, 70, 14, {w: 2.6, dash: '5 7'});
+    p.text(x + 35, base - h - 12, String(v), {size: 28, anchor: 'middle'});
+    p.text(x + 35, base + 34, PARTS[i], {size: 24, anchor: 'middle'});
+  });
+  p.arrow(180, 134, 128, 236, {w: 2.8, head: 13});
+  p.text(196, 122, 'night: no pairs at all', {size: 26});
+  p.text(320, 326, 'India clock time of the earlier snapshot in each pair', {size: 22, anchor: 'middle'});
+}, 161);
+
 console.log('diagrams written to', out);
