@@ -16,6 +16,15 @@ if (!existsSync(source)) {
   process.exit(0);
 }
 const next = readFileSync(source, 'utf8');
+// Decision numbers must be unique and ascending (two agents once both wrote D33). Fail before copying.
+let previous = 0;
+for (const [, id] of next.matchAll(/^## D(\d{2,}) ·/gm)) {
+  if (Number(id) <= previous) {
+    console.error(`sync-decision-log: D${id} is ${Number(id) === previous ? 'a duplicate' : 'out of order'} in ${source}; numbers must be unique and ascending.`);
+    process.exit(1);
+  }
+  previous = Number(id);
+}
 const same = existsSync(target) && readFileSync(target, 'utf8') === next;
 if (process.argv.includes('--check')) {
   console.log(same ? 'decision log copy is current' : 'decision log copy is STALE: run npm run sync');

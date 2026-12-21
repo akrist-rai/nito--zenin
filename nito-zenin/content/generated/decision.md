@@ -222,3 +222,9 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** Decision D36 and note 22: the single number was the lowest point of a curve that changes sign. I re-ran the sweep on the site's own code (patching the temperature default) and got every cell of the note, including the win counts (40, 40, 35, 15, 24, 32 of 40), so the table is verified here, not copied.
 **Considered.** Keeping 0.18% with a footnote (rejected, as in D36); putting the bootstrap intervals in the table (rejected: they cover seed variation only and would suggest more certainty than the assumptions allow, so the text says what they cover); moving the table to its own page (rejected: it is the answer to the page's headline question).
 **Cost if wrong.** If real riders are close to indifferent between routes, the table understates how little coordination adds in an incident; if they are very sharp, it understates the gain. Either way the real temperature is unmeasured and the site says so.
+
+## D38 · 2026-12-21 09:58 · Report the cloud schedule as unproven until a scheduled run appears
+**Decision.** State plainly that the cloud collector has been proven only through manual runs. No scheduled run had started 54 minutes after the schedule was pushed, although two slots had passed. The ETAs that rely on the cloud collector are conditional on it.
+**Why.** GitHub documents that scheduled runs can be delayed or dropped, and a new schedule often waits before its first run, but a claim of "collecting every 36 minutes" should wait for evidence. The local collector keeps running meanwhile, so no collection is lost by waiting.
+**Considered.** Adding a second trigger or a loop from the laptop to force runs (not done: it would change the design on a guess; the owner can decide after checking the Actions tab).
+**Cost if wrong.** If the schedule never fires, the night day-part stays uncovered until the owner switches to a manual or alternative trigger.

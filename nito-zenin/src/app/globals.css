@@ -83,13 +83,34 @@ main {display:block;margin-top:2.9rem}
 /* code blocks */
 .post pre {background:var(--code-bg);color:#f8f8f2;padding:20px;overflow-x:auto;font:400 1.25rem/1.4 var(--code);tab-size:4;margin:0 0 1em}
 .post pre code {background:none;padding:0;font:inherit;display:block}
-.tk-c {color:#75715e}.tk-s {color:#e6db74}.tk-n {color:#ae81ff}.tk-k {color:#66d9ef}.tk-g {color:#a6e22e}.tk-o {color:#f92672}.tk-d {color:#75715e}
+.tk-c {color:#a8a38a}.tk-s {color:#e6db74}.tk-n {color:#ae81ff}.tk-k {color:#66d9ef}.tk-g {color:#a6e22e}.tk-o {color:#f92672}.tk-d {color:#a8a38a}
 
 /* blue notice boxes */
 .aside {background:var(--blue);color:#fff;padding:20px;margin:2em 0;font:400 1.25rem/1.77 var(--mono)}
 .aside p {margin:0 0 1.77em}
 .aside p:last-child {margin-bottom:0}
 .aside a {color:#fff;text-decoration-color:#fff;text-decoration-thickness:3px;text-underline-offset:.2em}
+
+/* callouts: full-width solid boxes; the title says what kind of aside it is, so colour is never the only signal */
+.callout {color:#fff;padding:20px;margin:2em 0;font:400 1.25rem/1.65 var(--mono);overflow-wrap:anywhere}
+.callout-note {background:#0000ff}
+.callout-warning {background:#8a1c1c}
+.callout-pointer {background:#0b5d3b}
+.callout-claim {background:#232333}
+.callout .callout-title {font-weight:700;margin:0 0 .7em}
+.callout .callout-title::before {content:'▍';margin-right:.4em}
+.post .callout p {margin:0 0 1em}
+.post .callout p:last-child, .post .callout ul:last-child {margin-bottom:0}
+.callout ul, .callout ol {margin:0 0 1em;padding-left:1.4em}
+.callout a {color:#fff;text-decoration-color:#fff;text-decoration-thickness:3px;text-underline-offset:.2em}
+.post .callout code {background:rgba(255,255,255,.2);color:#fff}
+.callout .tag {color:inherit;background:transparent;border-color:#fff}
+
+/* annotated artefacts: real data with grey plain-language notes beside the fields */
+.post figure.annotated {margin:1.4em 0}
+.post figure.annotated figcaption.acap {margin:0;padding:.5rem 20px;background:#111;color:#e8e8e0;font:500 1rem/1.4 var(--mono)}
+.post figure.annotated pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.anote {color:#c4c0a8;font-style:italic}
 
 /* diagrams */
 .post figure.diagram {margin:1.4em 0 1.1em;line-height:0}
@@ -111,6 +132,7 @@ main {display:block;margin-top:2.9rem}
 @media (max-width:40rem) {
   /* wide tables become one block per row, each cell labelled by its column */
   .post table, .post tbody, .post tr, .post td {display:block;overflow:visible}
+  .post .dec-table {width:auto}
   .post thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .post tr {border-bottom:2px solid var(--ink);padding:.6rem 0}
   .post td {border:0;padding:.2rem 0}
@@ -120,7 +142,35 @@ main {display:block;margin-top:2.9rem}
   body {font-size:1.2rem}
   .site-header .home {font-size:1.5rem}
   .site-header nav {font-size:1rem}
-  .tldr, .aside, .post pre {font-size:1rem}
+  .tldr, .aside, .callout, .post pre {font-size:1rem}
   .post-title, .post h2 {font-size:1.3rem}
 }
+/* decision table */
+.declog {margin:1em 0 2em}
+.dec-filter {border:0;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.5rem .6rem;font:400 1rem/1.3 var(--mono)}
+.dec-filter legend {padding:0;margin-bottom:.5rem;color:var(--muted)}
+.dec-opt input {position:absolute;opacity:0;width:1px;height:1px}
+.dec-opt label {display:inline-block;padding:.35rem .7rem;border:2px solid var(--ink);cursor:pointer;background:#fff}
+.dec-opt input:checked + label {background:var(--ink);color:#fff}
+.dec-opt input:focus-visible + label {outline:3px solid var(--blue);outline-offset:2px}
+.post .dec-table {display:table;width:100%;table-layout:fixed}
+.dec-table th:first-child {width:9.5rem}
+.dec-table th:last-child {width:30%}
+.dec-table td {overflow-wrap:anywhere}
+.dec-id {font-weight:700}
+.dec-title {font-weight:500}
+.dec-sum {font:400 1rem/1.5 var(--sans);color:#3a3a4a}
+.dec-chips {margin:.35rem 0}
+.dec-theme {display:inline-block;font:400 .8rem/1.3 var(--mono);border:1px solid var(--ink);padding:0 .4rem;margin-right:.3rem}
+.dec details {margin-top:.4rem;font:400 1rem/1.55 var(--sans)}
+.dec details summary {cursor:pointer;font:400 .9rem/1.4 var(--mono);color:var(--blue);text-decoration:underline}
+.dec details p {margin:.5rem 0 0}
+.post tr.dec:target {background:#fff8d6}
+.declog:has(#dec-data:checked) tr.dec:not([data-themes~="data"]),
+.declog:has(#dec-detector:checked) tr.dec:not([data-themes~="detector"]),
+.declog:has(#dec-routing:checked) tr.dec:not([data-themes~="routing"]),
+.declog:has(#dec-forecasting:checked) tr.dec:not([data-themes~="forecasting"]),
+.declog:has(#dec-site:checked) tr.dec:not([data-themes~="site"]),
+.declog:has(#dec-process:checked) tr.dec:not([data-themes~="process"]) {display:none}
+
 @media print {.site-header nav, .post-nav {display:none}}

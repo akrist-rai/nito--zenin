@@ -10,6 +10,7 @@ export function Shell({children}: {children: React.ReactNode}) {
         <nav aria-label="Primary">
           <Link href="/docs/findings">findings</Link>{' '}
           <Link href="/docs/evidence">evidence</Link>{' '}
+          <Link href="/docs/essays">essays</Link>{' '}
           <Link href="/docs/route-lab">route lab</Link>{' '}
           <Link href="/docs/decision-log">decisions</Link>{' '}
           <Link href="/docs/trip-planner">planner</Link>

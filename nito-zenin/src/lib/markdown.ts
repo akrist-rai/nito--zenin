@@ -2,6 +2,12 @@
 // Supported: ## / ### headings, paragraphs, **bold**, *italic*, `code`, [links](url), - and 1. lists,
 // | tables |, ``` fences, :::aside boxes, ::diagram name | caption, ::frame /path | title, ::image /path | alt text | caption, [^n] footnotes,
 // `## Heading {#anchor}` custom anchors, and {tag:measured} status labels.
+// Essay blocks:
+//   ::tldr text                                  the monospace summary paragraph
+//   :::callout note|warning|pointer|claim | Title  ... :::      a full-width solid box (title optional)
+//   ::figure diagram-name-or-/path | alt text | caption       alt text is required; a diagram name loads src/diagrams
+//   :::annotated Title | json|python  ... :::      code lines with a trailing `;; note` shown grey beside each
+//   ::decisionlog                                the filterable decision table (decision log page only)
 import {highlight} from './highlight';
 
 export const TAGS: Record<string, string> = {
@@ -13,10 +19,17 @@ export const TAGS: Record<string, string> = {
 };
 
 export type RenderOptions = {
-  diagram: (name: string, caption: string) => string;
+  diagram?: (name: string, caption: string) => string;
   href: (url: string) => string;
+  decisions?: () => string;
 };
 
+export const CALLOUT_TONES: Record<string, string> = {note: 'Note', warning: 'Warning', pointer: 'Pointer', claim: 'What we are not claiming'};
+
+const needDiagram = (o: RenderOptions) => {
+  if (!o.diagram) throw new Error('No diagram loader supplied');
+  return o.diagram;
+};
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const MARKS = ['*', '†', '‡', '§'];
 
@@ -81,7 +94,7 @@ export function render(md: string, o: RenderOptions): string {
       i++;
       while (i < body.length && !/^```\s*$/.test(body[i])) code.push(body[i++]);
       i++;
-      html.push(`<pre><code>${highlight(code.join('\n'), fence[1])}</code></pre>`);
+      html.push(`<pre tabindex="0" role="region" aria-label="Code example"><code>${highlight(code.join('\n'), fence[1])}</code></pre>`);
       continue;
     }
     if (/^:::aside\s*$/.test(line)) {
@@ -94,7 +107,70 @@ export function render(md: string, o: RenderOptions): string {
       continue;
     }
     const dia = line.match(/^::diagram\s+([\w-]+)\s*(?:\|\s*(.*))?$/);
-    if (dia) { html.push(o.diagram(dia[1], dia[2] ?? '')); i++; continue; }
+    if (dia) { html.push(needDiagram(o)(dia[1], dia[2] ?? '')); i++; continue; }
+
+    const tldr = line.match(/^::tldr\s+(.+)$/);
+    if (tldr) { html.push(`<p class="tldr"><strong>tl;dr:</strong> ${inline(tldr[1].trim(), o)}</p>`); i++; continue; }
+    if (/^::tldr/.test(line)) throw new Error('::tldr needs text: ' + line);
+
+    if (/^::decisionlog\s*$/.test(line)) {
+      if (!o.decisions) throw new Error('::decisionlog is only available on the decision log page');
+      html.push(o.decisions()); i++; continue;
+    }
+
+    const callout = line.match(/^:::callout\s+([\w-]+)\s*(?:\|\s*(.+))?$/);
+    if (callout) {
+      const tone = callout[1];
+      if (!CALLOUT_TONES[tone]) throw new Error('Unknown callout tone: ' + tone + ' (use ' + Object.keys(CALLOUT_TONES).join(', ') + ')');
+      const chunk: string[] = [];
+      i++;
+      while (i < body.length && !/^:::\s*$/.test(body[i])) chunk.push(body[i++]);
+      if (i >= body.length) throw new Error('A callout is missing its closing ::: line');
+      i++;
+      if (!chunk.join('').trim()) throw new Error('An empty callout: ' + line);
+      const title = callout[2]?.trim() || CALLOUT_TONES[tone];
+      html.push(`<div class="callout callout-${tone}" role="note"><p class="callout-title">${inline(title, o)}</p>${render(chunk.join('\n'), o)}</div>`);
+      continue;
+    }
+    if (/^:::callout/.test(line)) throw new Error('A callout needs a tone: ' + line);
+
+    const annotated = line.match(/^:::annotated\s+(.+?)(?:\s*\|\s*(\w+))?\s*$/);
+    if (annotated) {
+      const lang = annotated[2] ?? 'json';
+      const rows: string[] = [];
+      i++;
+      while (i < body.length && !/^:::\s*$/.test(body[i])) rows.push(body[i++]);
+      if (i >= body.length) throw new Error('An annotated block is missing its closing ::: line');
+      i++;
+      const lines = rows.map((r) => {
+        const at = r.indexOf(' ;; ');
+        const code = at < 0 ? r : r.slice(0, at);
+        const note = at < 0 ? '' : r.slice(at + 4).trim();
+        return `<span class="aline"><span class="acode">${highlight(code, lang)}</span>${note ? `<span class="anote"> (${esc(note)})</span>` : ''}</span>`;
+      });
+      if (!rows.some((r) => r.includes(' ;; '))) throw new Error('An annotated block needs at least one ";; note": ' + line);
+      html.push(`<figure class="annotated"><figcaption class="acap">${inline(annotated[1].trim(), o)}</figcaption><pre tabindex="0" role="region" aria-label="${esc(annotated[1].trim()).replaceAll('"', '&quot;')}"><code>${lines.join('\n')}</code></pre></figure>`);
+      continue;
+    }
+    if (/^:::annotated/.test(line)) throw new Error('An annotated block needs a title: ' + line);
+
+    const figure = line.match(/^::figure\s+(\S+)\s*\|\s*([^|]+?)\s*(?:\|\s*([^|]*))?$/);
+    if (figure) {
+      const [, name, alt, caption = ''] = figure;
+      if (alt.trim().length < 12) throw new Error('A figure needs real alt text (at least 12 characters): ' + line);
+      if (name.startsWith('/')) {
+        const src = o.href(name);
+        if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid figure source: ' + src);
+        html.push(`<figure class="plot"><img src="${esc(src)}" alt="${esc(alt).replaceAll('"', '&quot;')}" loading="lazy">${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}</figure>`);
+      } else {
+        let svg = needDiagram(o)(name, caption.trim() ? inline(caption.trim(), o) : '');
+        const label = esc(alt).replaceAll('"', '&quot;');
+        svg = /<svg\b[^>]*\baria-label="/.test(svg) ? svg.replace(/(<svg\b[^>]*?\s)aria-label="[^"]*"/, `$1aria-label="${label}"`) : svg.replace('<svg', `<svg role="img" aria-label="${label}"`);
+        html.push(svg);
+      }
+      i++; continue;
+    }
+    if (/^::figure/.test(line)) throw new Error('A figure needs a source, alt text and optionally a caption: ' + line);
 
     const frame = line.match(/^::frame\s+(\S+)\s*\|\s*(.+)$/);
     if (frame) {
@@ -149,7 +225,7 @@ export function render(md: string, o: RenderOptions): string {
     }
     // paragraph
     const para: string[] = [];
-    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|::image|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
+    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|::image|::tldr|::figure|::decisionlog|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
     if (!para.length) throw new Error('Unrecognised Markdown block: ' + line);
     const {out, local} = track(para.join(' '));
     html.push(`<p>${out}</p>`);
