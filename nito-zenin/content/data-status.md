@@ -3,7 +3,7 @@ title: Data status
 date: Dec 21, 2026
 description: How much real Indian bus-speed data do we have? A per-city table of snapshots, usable hourly pairs and which hours of the day are covered, from a dated snapshot of the saved archive.
 group: The idea and the evidence
-order: 4
+order: 6
 ---
 
 ## Why this page exists

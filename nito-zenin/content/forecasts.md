@@ -3,7 +3,7 @@ title: Understanding forecasts
 date: Dec 21, 2026
 description: What does the planner's "next hour" actually rest on today? For Indian cities, mostly the typical day. A learned model is locked until a city has 72 hourly pairs, and none has. Here is what is running, what is locked, and what the real-data tests on Los Angeles show.
 group: Using the planner
-order: 11
+order: 13
 ---
 
 ## What is running today
@@ -36,7 +36,8 @@ A **pair** connects one snapshot to another whose source time is 60 to 80 minute
 The one place where learned forecasters have been tested on real traffic is METR-LA: 207 road sensors in Los Angeles in 2012, which is not India and not buses.
 
 - ST-Mamba reached a **validation error of 2.816 mph**, against 3.850 mph for "the speed stays what it is now". {tag:measured} It is one training run, scored on one 13-day validation window. The final test block has not been opened.
-- A selector that chooses between forecasters can gain at most about **1.5 to 3%** of the error even with a perfect oracle, and the learned selector never beat always using ST-Mamba. {tag:measured} That is the evidence against expecting a lot from model selection. (The model selector existed to save compute. It does not improve accuracy.)
+- A selector that chooses between forecasters can gain at most about **1.5 to 3%** of the error even with a perfect oracle, and the learned selector never beat always using ST-Mamba. {tag:measured} It is mostly a clock: time of day alone does as well as 13 features. Its value is saving compute, not accuracy.
+- The full results, with caveats and plots, are on the [forecasting evidence page](/docs/forecasting-evidence/).
 - A boosted-tree model on 12 recent lags is already a strong control for slow-speed alerts. Slow-speed alerts and jam-onset alerts are separate problems: the first is easy (ROC area 0.97 to 0.99), the second is hard because onsets are rare.
 
 The public forecast service serves a model trained on synthetic data, not on either of these datasets. This means no real-data model is deployed. {tag:not-built}

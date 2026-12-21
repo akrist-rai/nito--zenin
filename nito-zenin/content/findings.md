@@ -14,7 +14,7 @@ The idea is sound and the code is carefully written. The **claims were ahead of 
 |---|---|
 | Nudge riders so total traffic falls | Plausible, {tag:simulated}, not shown on real roads |
 | Learn signal timing from behaviour, without being told | {tag:unproven}: the code does not do this |
-| Catch "everyone is avoiding route B" faster than usual methods | Partly done, and the detector is being replaced |
+| Catch "everyone is avoiding route B" faster than usual methods | A faster detector exists and wins in a simulation ({tag:simulated}); it is not in the lab and not tested on real riders |
 | Pick a bottleneck without sending everyone to the new best route | Partly: solved within one call, not across apps or across time |
 | Use real data | Real bus-speed data exist. Real data on rider choices and junction waits do not |
 
@@ -54,11 +54,15 @@ So "learns signal timing implicitly" is {tag:unproven}. A fair test would use a 
 
 The coordinator watches what share of independent riders choose a given route. If that share drops sharply, something may be wrong with the route, and the coordinator can steer other riders away before slow speed reports arrive.
 
-The monitor in the code is a simple fixed rule. The review found it works for very large drops, can miss moderate ones, and goes blind when few choices arrive in each time window. We are replacing it with a sequential detector (a cumulative-sum test, CUSUM) whose false-alarm rate is stated up front. Its results are still being settled, so **this site gives no detection-speed, miss or false-alarm figures yet**. They will be added when the comparison is final.
+The monitor in the Route lab is a fixed threshold rule. A sequential detector (a cumulative-sum test, CUSUM) was written to replace it and compared head to head in a **simulation** where each rider chooses the route independently with a fixed probability. {tag:simulated} Details and tables are on the [detector page](/docs/detector/). In short:
 
-What we can say now: acting on a warning when the road was actually clear made total travel time slightly worse in simulation. The warning cannot tell a real problem from a change of mind.
+- At 20 choices per window and a drop from 40% to 24%, the old rule missed **34.5%** of drops (median delay 8 windows) and the CUSUM detector missed **0%** (median delay 7 windows). At 40 choices per window the old rule missed **75.5%**. With 15 choices per window the old rule cannot raise any alert, and the new detector missed none.
+- At 20 choices per window the new detector raised fewer false alarms: 10.6 against 13.9 alert onsets per block of 40,000 windows. That gap is within block-to-block noise, so we do not call the two matched.
+- The new detector's threshold was set by **false-alarm rate**, not by speed. An earlier threshold of 7 looked fine on one block and **failed out of sample** (a false alarm about every 1,930 windows, under the target of 2,000), so it was raised to 8 at the cost of one more window of delay.
 
-*Source: report 06. Detector comparison: pending.*
+This is a simple controlled case: a step change in an otherwise constant share, with independent riders. It does not show how the detector behaves on real riders, and the new detector is on a review branch and **not yet in the Route lab**. {tag:unproven} The detector also cannot tell a real problem from a change of mind: acting on a warning when the road was actually clear made total travel time slightly worse in simulation.
+
+*Sources: report 06 and the detector comparison note (`11-detector-comparison.md`).*
 
 ## 4. Many apps at once can herd {#herding}
 
@@ -70,15 +74,18 @@ This is the most realistic version of the problem, and it is a design we have no
 
 ## 5. Forecasting: real results, on another city's data {#forecasting}
 
-The forecasting work has real-data evidence, but it is on Los Angeles, not India.
+The forecasting work has real-data evidence, but it is on Los Angeles (and San Francisco), not India. The full write-up with plots is on the [forecasting evidence page](/docs/forecasting-evidence/). {tag:measured}
 
-- On the METR-LA sensor data (207 sensors, 2012), a state-space model called ST-Mamba reached a validation error of **2.816 mph**, against 3.850 mph for "assume the last reading carries on". {tag:measured} It is one training run, validated on one 13-day window. The final test block has not been opened.
-- A "model selector" that chooses between forecasters could improve accuracy by at most about 1.5 to 3%, even with a perfect oracle, and the learned selector never beat always using ST-Mamba. {tag:measured}
-- Alerts for "speed will be below 35 mph" work well on that data: a dedicated risk head scores between 0.97 and 0.99 on the area under the ROC curve (a score of 1 is perfect, 0.5 is a coin flip), depending on how far ahead it looks. {tag:measured} Alerts for the *onset* of a jam, when speed is still high, are much harder: the same kind of score is 0.93 to 0.95 but precision stays low because such onsets are rare.
+- On the METR-LA sensor data (207 sensors, 2012), ST-Mamba is the **best single model**: a validation error of **2.816 mph**, against 3.850 mph for "assume the last reading carries on" (3.84 in the evaluation harness, which defines persistence slightly differently). The lead over a small neural network is 0.135 mph, about 4.6%.
+- A **risk head** gives the best alert that speed will fall below 35 mph: area under the ROC curve 0.97 to 0.99, and the best calibration of any model. Alerts for the *onset* of a jam are much harder: the score is still 0.93 to 0.95, but precision stays low because such onsets are rare.
+- A learned **model selector is mostly a clock** (time of day and weekend alone give almost the same score as 13 features), cannot gain more than about 1.5 to 3% even with a perfect oracle, and never beat always using ST-Mamba. **Blending** two models beats switching between them, but a fixed 80/20 blend does as well as learned weights. A learned **residual correction** helps a little overall and makes recovery worse at 30 minutes.
+- The classical-model findings repeat on a second dataset (PEMS-BAY).
+
+The limits are on the evidence page and they matter: one 13-day validation window, one training run, optimistic confidence intervals, and a sealed test block that has not been opened.
 
 Nothing like this exists for India yet, and the public forecast service serves a model trained on synthetic data. For India the adaptive models are locked until enough hours of data exist. See [data status](/docs/data-status/) and [understanding forecasts](/docs/forecasts/).
 
-*Sources: reports 12, 13 and 14, which this site summarises only for the validation block.*
+*Sources: reports 12, 13, 14 and 18.*
 
 ## 6. The real data are thin, and collection was losing time {#data}
 
@@ -101,6 +108,7 @@ The main reason was not the feed, which refreshes every 10 minutes. It was the l
 2. **A randomised holdout** in any real pilot, so effects can be measured, not guessed.
 3. **A junction test** for the signal-timing claim, starting in a simulator.
 4. **More days of data**, including night hours, before anyone trusts a learned forecast for India.
+5. **One run on the sealed test block** with a frozen recipe, before any forecasting number here is relied on.
 
 :::aside
 This page is a summary of a review, not legal or investment advice, and nothing here has been checked by an outside expert. Data-protection points (India's DPDP Act) are in [export and privacy](/docs/privacy/) and are not legal advice.

@@ -71,7 +71,7 @@ You can reproduce these with `python -m controllers.replay --start-seed 100 --se
 
 Choose **Riders avoid a clear road**, keep the seed and demand fixed and select **Run replay**. Between minutes 6 and 12, riders stop choosing B for no reason: B has no extra 90 second delay. The monitor watches the share of independent choices in each window. If that share drops sharply it raises a warning, and the coordinator temporarily adds 20 seconds to B's estimated cost while real delay reports, assumed to arrive four windows late, catch up.
 
-People can change their minds even on a clear road, so a warning sometimes costs a little rather than helping. The monitor in the lab is a simple threshold rule that is being replaced by a sequential detector. We therefore make no claim here about how fast or how reliably it detects. See [what we found](/docs/findings/#detector).
+People can change their minds even on a clear road, so a warning sometimes costs a little rather than helping. The monitor in the lab is the older threshold rule. A sequential (CUSUM) detector beat it in a separate simulation (fewer misses, a shorter delay, no more false alarms at 20 choices per window), but it is not in this lab and has not been tested on real riders. Numbers and caveats are on the [detector page](/docs/detector/).
 
 ## Test the limits
 

@@ -11,6 +11,8 @@ order: 0
 - Coordinating routes cuts total travel time by **9.09%** in a simulation, against riders who all take the single fastest route. {tag:simulated}
 - Against riders who choose a route with a bit of randomness, the saving is **0.18%**, and coordination won in 35 of 40 runs. {tag:simulated} The randomness (a "softmax" with a 30 second temperature) is our assumption and has not been checked against real riders. {tag:assumed}
 - Nobody has shown that the model learns traffic-signal timing from rider behaviour. The code that does it is a supervised fit on synthetic data. {tag:unproven}
+- A sequential detector for sudden route avoidance beats the old rule in a binomial simulation (it missed 0% of drops against 34.5% for the old rule at 20 choices per window), but it has not met real riders. {tag:simulated}
+- On real Los Angeles traffic, ST-Mamba is the best single forecaster (2.816 mph error against 3.850 for persistence), but one 13-day window and one training run support that, and a learned "model chooser" adds almost nothing. {tag:measured}
 - No app (Ola, Uber, Rapido, Google Maps) is connected. There is no field evidence of any city-wide effect. {tag:not-built}
 - The Indian bus-speed data are real, but thin: after about four days of collecting, each of five cities has 15 to 19 usable hourly pairs against the 72 needed to train the adaptive forecasting models. {tag:measured}
 
@@ -31,7 +33,7 @@ This site is documentation. It is a static page set: it has no map, no planner a
 
 ## Where to start
 
-- **If you are an engineer**, read [what we found](/docs/findings/), then the [evidence table](/docs/evidence/), then the [proposed architecture](/docs/architecture/), which is a design and not built.
+- **If you are an engineer**, read [what we found](/docs/findings/), then the [evidence table](/docs/evidence/), the [forecasting evidence](/docs/forecasting-evidence/), the [detector comparison](/docs/detector/) and the [proposed architecture](/docs/architecture/), which is a design and not built.
 - **If you work on city transport**, read [what we found](/docs/findings/) first, then [data status](/docs/data-status/) to see what real data exist, and [export and privacy](/docs/privacy/).
 - **If you are a student**, read the [glossary](/docs/glossary/), then the [Route lab](/docs/route-lab/): the herding problem is the interesting part.
 - **If you want to use the planner**, start with [planning your first trip](/docs/trip-planner/).
@@ -46,6 +48,8 @@ This site is documentation. It is a static page set: it has no map, no planner a
 **The idea and the evidence**
 
 - [Route lab](/docs/route-lab/): the coordination simulation, against two baselines.
+- [Catching sudden avoidance](/docs/detector/): the new detector against the old rule, in simulation.
+- [Forecasting evidence](/docs/forecasting-evidence/): what was measured on real Los Angeles traffic, with plots.
 - [Data status](/docs/data-status/): how much real Indian data we have, per city, with a date.
 - [Proposed architecture](/docs/architecture/): the design we would build next. Not built.
 - [Decision log](/docs/decision-log/): every decision, when, why and what it costs if wrong.

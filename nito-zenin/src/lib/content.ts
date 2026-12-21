@@ -68,7 +68,7 @@ function parse(file: string): Page {
 
 export const SLUGS = [
   'findings', 'evidence',
-  'route-lab', 'data-status', 'architecture', 'decision-log',
+  'route-lab', 'detector', 'forecasting-evidence', 'data-status', 'architecture', 'decision-log',
   'trip-planner', 'routes', 'explorer', 'signals', 'forecasts',
   'privacy', 'errors', 'glossary',
 ];

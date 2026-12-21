@@ -3,7 +3,7 @@ title: Troubleshooting
 date: Dec 21, 2026
 description: Why did the planner say no, or show an old reading? In this guide, we’ll walk through the usual suspects: missing stops, one-way trouble, stale snapshots and flaky connections.
 group: Help
-order: 13
+order: 15
 ---
 
 ## Quick answers

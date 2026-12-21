@@ -78,7 +78,7 @@ test('Headings may carry their own anchor, and frames only load local or https p
   assert.match(render('| A |\n|---|\n| b |', options), /<th scope="col">A<\/th>/);
 });
 
-test('Every page that quotes a coordination number gives both baselines and none gives detector speeds', () => {
+test('Every page that quotes a coordination number gives both baselines, and the old detector framing is gone', () => {
   const all = [getHome(), ...getPages()];
   const text = Object.fromEntries(all.map((p) => [p.slug, p.body]));
   for (const slug of ['findings', 'evidence', 'route-lab']) {
@@ -89,8 +89,47 @@ test('Every page that quotes a coordination number gives both baselines and none
     if (p.slug === 'decision-log') continue; // quotes the log verbatim, including old entries
     // The findings page may name the old figure, once, as history.
     if (p.slug !== 'findings') assert.doesNotMatch(p.body, /9\.1% (fewer|less|saving)/i, p.slug + ' still quotes the old headline');
-    assert.doesNotMatch(p.body, /after one minute|within 60 s|detected in \d|false[- ]alarm rate of \d|\d+% of (drops|misses)/i, p.slug + ' quotes detector figures');
+    assert.doesNotMatch(p.body, /after one minute|within 60 s|81% (vs|against|versus)|\b81% of/i, p.slug + ' repeats the old detector framing');
   }
+});
+
+test('Detector figures on the site match the final comparison note and say what they are', () => {
+  const page = getPage('detector').body;
+  for (const needle of ['34.5%', '75.5%', '10.6', '13.9', '20.7', '1,931', 'threshold of 7', 'failed out of sample', '{tag:simulated}', 'binomial', 'false-alarm rate']) {
+    assert.ok(page.includes(needle), 'detector page lacks ' + needle);
+  }
+  const evidence = getPage('evidence').body;
+  for (const needle of ['34.5%', '10.6', '13.9', '75.5%', 'failed out of sample']) assert.ok(evidence.includes(needle), 'evidence lacks ' + needle);
+  // The lab does not run the new detector, and the page must say so.
+  assert.match(page, /not merged|not in the Route lab/);
+});
+
+test('Forecasting evidence states its limits and uses only the figures that are not cut off', () => {
+  const page = getPage('forecasting-evidence');
+  for (const needle of ['13 calendar days', 'One training run', 'sealed test block', 'optimistic', '2.816', '0.135', '0.837', '0.839', '+0.75']) {
+    assert.ok(page.body.includes(needle), 'forecasting page lacks ' + needle);
+  }
+  const imgs = [...page.html.matchAll(/<img src="([^"]+)" alt="([^"]*)"/g)];
+  assert.equal(imgs.length, 7);
+  for (const [, src, alt] of imgs) {
+    assert.ok(alt.length > 40, 'alt text too short for ' + src);
+    assert.ok(existsSync(new URL('../public' + src.replace(process.env.NEXT_PUBLIC_BASE_PATH || '', ''), import.meta.url)), src);
+    assert.doesNotMatch(src, /d1_gate_roc_pr/); // its title is cut off
+  }
+});
+
+test('Images need alt text and a local path', () => {
+  assert.match(render('::image /a.png | An alt text | A caption', options), /<img src="\/a.png" alt="An alt text"/);
+  assert.throws(() => render('::image /a.png', options), /needs a path, alt text and a caption/);
+  assert.throws(() => render('::image https://example.org/a.png | alt | cap', options), /Invalid image source/);
+});
+
+test('The architecture page labels every flagship layer except the allocator as proposed', () => {
+  const body = getPage('architecture').body;
+  const rows = body.split('\n').filter((l) => /^\| (Data contract|Expert bank|Combiner|Corrections|Route layer|Splitter|Safety and evaluation) \|/.test(l));
+  assert.equal(rows.length, 7);
+  for (const row of rows) assert.match(row, /proposed, not built|the allocator exists/, row.slice(0, 40));
+  assert.match(body, /All of it is proposed, not built/);
 });
 
 test('Every page states its status in words near its numbers: the lab and evidence pages use all five labels or the scope words', () => {

@@ -1,6 +1,6 @@
 // Small purpose-built markdown renderer for the docs (no dependencies).
 // Supported: ## / ### headings, paragraphs, **bold**, *italic*, `code`, [links](url), - and 1. lists,
-// | tables |, ``` fences, :::aside boxes, ::diagram name | caption, ::frame /path | title, [^n] footnotes,
+// | tables |, ``` fences, :::aside boxes, ::diagram name | caption, ::frame /path | title, ::image /path | alt text | caption, [^n] footnotes,
 // `## Heading {#anchor}` custom anchors, and {tag:measured} status labels.
 import {highlight} from './highlight';
 
@@ -104,6 +104,15 @@ export function render(md: string, o: RenderOptions): string {
       i++; continue;
     }
 
+    const image = line.match(/^::image\s+(\S+)\s*\|\s*([^|]+?)\s*\|\s*(.+)$/);
+    if (image) {
+      const src = o.href(image[1]);
+      if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid image source: ' + src);
+      html.push(`<figure class="plot"><img src="${esc(src)}" alt="${esc(image[2]).replaceAll('"', '&quot;')}" loading="lazy"><figcaption>${inline(image[3].trim(), o)}</figcaption></figure>`);
+      i++; continue;
+    }
+    if (/^::image/.test(line)) throw new Error('An image needs a path, alt text and a caption: ' + line);
+
     const h = line.match(/^(#{2,3})\s+(.*)$/);
     if (h) {
       let text = h[2].trim();
@@ -140,7 +149,7 @@ export function render(md: string, o: RenderOptions): string {
     }
     // paragraph
     const para: string[] = [];
-    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
+    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|::image|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
     if (!para.length) throw new Error('Unrecognised Markdown block: ' + line);
     const {out, local} = track(para.join(' '));
     html.push(`<p>${out}</p>`);

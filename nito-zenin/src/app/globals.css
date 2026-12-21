@@ -46,6 +46,10 @@ main {display:block;margin-top:2.9rem}
 .tag-unproven {background:#fff4cc;color:#4a3a00;border-color:#4a3a00}
 .tag-not-built {background:#fff;color:#8a1c1c;border-color:#8a1c1c}
 
+/* measured plots */
+.post figure.plot {margin:1.4em 0;line-height:1.5}
+.post figure.plot img {display:block;max-width:100%;height:auto;border:1px solid #e4e4e4;background:#fff}
+
 /* embedded pages (the proposed-architecture diagram) */
 .post figure.frame {margin:1.4em 0;line-height:1.5}
 .post figure.frame iframe {display:block;width:100%;aspect-ratio:1.9/1;min-height:16rem;border:2px solid var(--ink);background:#fff}

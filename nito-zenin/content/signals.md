@@ -3,7 +3,7 @@ title: Signals and bumps
 date: Dec 21, 2026
 description: Does this route have a lot of traffic lights? In this guide, we’ll switch on the signals and bumps layers and see why those dots are hints rather than a count of how often a bus stops.
 group: Using the planner
-order: 10
+order: 12
 ---
 
 ## Two extra layers

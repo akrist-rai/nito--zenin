@@ -8,6 +8,7 @@ const minutes = v => Math.round(v).toLocaleString('en-IN')
 const names = {fastest:'Fastest (herd)', logit:'Softmax riders', split:'Split', periodic:'Split + learned wait', coordinated:'Coordinated'}
 const guide = (import.meta.env.VITE_GUIDE_URL || 'http://127.0.0.1:8788/').replace(/\/*$/, '/')
 el('guideLink').href = guide + 'docs/evidence/'
+el('detectorLink').href = guide + 'docs/detector/'
 const signed = v => v === null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%'
 let result
 

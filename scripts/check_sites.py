@@ -24,7 +24,7 @@ def check(page, width):
             "(links) => links.map(a=>a.href)"
         )
         links = list(dict.fromkeys(links))  # the home page links some pages twice
-        assert len(links) == 14, links
+        assert len(links) == 16, links
         for url in links:
             assert page.goto(url).ok
             assert page.locator("article h1").count() == 1

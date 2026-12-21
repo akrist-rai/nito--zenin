@@ -38,20 +38,32 @@ Status words, from strongest to weakest evidence:
 | The model learns signal timing implicitly | {tag:unproven} | The code fits a repeating pattern to labelled (arrival, wait) pairs on synthetic data. True cycle 85 s sits inside the 40 to 150 s search range. It failed on 87 s and on cycles above 150 s (3 of 3 runs each). | Reports 02, 06 |
 | Signal timing can be learned from the Indian feed | {tag:not-built} | The feed has one speed per link per hour. A signal cycle lasts 1 to 3 minutes, so it is not visible. | Reports 01, 09 |
 | A real-junction test of any of this | {tag:not-built} | Planned order: simulator with known plans, then a stopwatch on one junction. | Report 09 |
-| A fast detector of sudden route avoidance | {tag:unproven} | A fixed-threshold monitor exists and is being replaced by a sequential (CUSUM) detector. The comparison is not final, so no delay, miss or false-alarm figure is given here. | Report 06; detector note pending |
+| A sequential (CUSUM) detector catches route avoidance better than the old threshold rule | {tag:simulated} | Binomial simulation, riders independent, step change in share, 200 trials per case, threshold 8 set by false-alarm rate. 20 choices per window, 0.40 to 0.24: median delay 7 against 8 windows, missed 0% against 34.5%, false alarms 10.6 against 13.9 onsets per 40,000 windows. 40 choices: old rule misses 75.5%. 15 choices: old rule never alerts. A threshold of 7 failed out of sample. | [Detector page](/docs/detector/); `11-detector-comparison.md`; [D11](/docs/decision-log/#D11) |
+| The detector works on real riders | {tag:unproven} | No real choice data. The detector is on a review branch and not in the Route lab. | [Detector page](/docs/detector/) |
 
 ## Forecasting and data
 
 | Claim | Status | Number and scope | Where it comes from |
 |---|---|---|---|
-| A deep forecaster beats "last reading carries on" | {tag:measured} | METR-LA (Los Angeles, 207 sensors, 2012), validation block of 13 days, one training run: 2.816 mph error against 3.850 mph. The test block is sealed. | Repository `README.md`; report 14 reproduced 2.816 with its own harness |
-| A model selector improves forecasts a lot | {tag:measured} | No. Perfect-oracle ceiling is about 1.5% (two models) to 3% (six models). The learned gate never beat always using ST-Mamba. Same data and caveats as above. | Report 14 |
-| Slow-speed alerts are reliable | {tag:measured} | ROC area 0.97 to 0.99, same METR-LA validation block. Jam onset: 0.93 to 0.95 but precision is low because onsets are rare. | Report 14 |
+| A deep forecaster beats "last reading carries on" | {tag:measured} | METR-LA (Los Angeles, 207 sensors, 2012), validation block of 13 days, one training run: ST-Mamba 2.816 mph error against 3.850 for persistence, and 0.135 mph (4.6%) better than a small neural network on the same windows. Confidence intervals come from 13 day-blocks and are optimistic. The test block is sealed. | [Forecasting evidence](/docs/forecasting-evidence/); repository `README.md`; report 14 |
+| A model selector ("XGBoost chooses which model") improves forecasts a lot | {tag:measured} | No. Perfect-oracle ceiling is about 1.5% (two models) to 3% (six models, per window and horizon). The learned gate scores 0.837 on time of day and weekend alone, 0.839 on all 13 features, and never beat always using ST-Mamba (+0.015 mph at half the windows). Replicated on PEMS-BAY for classical models (under 1%). Same caveats as above. | [Forecasting evidence](/docs/forecasting-evidence/); report 14 |
+| Learned soft combination of forecasters beats a fixed blend | {tag:measured} | No. Soft weights −0.013 mph against always-ST-Mamba, a fixed 80/20 blend −0.012, both with intervals near zero. About 0.4% overall. | Report 14 |
+| A learned residual correction improves the forecast | {tag:measured} | Mixed. About 1.4% better overall at 15 to 30 minutes, not significant at 60, and recovery 0.75 mph worse at +30 minutes. Trained on validation weeks, so an upper bound. | Report 14 |
+| Slow-speed alerts are reliable | {tag:measured} | ROC area 0.97 to 0.99 for the risk head, the best of the models tested and the best calibrated, same METR-LA validation block. Jam onset: 0.93 to 0.95 but precision is low because onsets are rare (average precision 0.2 to 0.5). | [Forecasting evidence](/docs/forecasting-evidence/); report 14 |
 | Indian bus-speed forecasts are better than the provider's typical day | {tag:unproven} | Adaptive models are locked. Five cities have 15 to 19 usable hourly pairs each against 72 needed. A small shrinkage model beat the typical profile in 11 to 15 of 12 to 16 windows, but the windows span about half the day and none from 01:00 to 10:00. | Report 07; [data status](/docs/data-status/) |
 | The public forecast service uses real-trained weights | {tag:not-built} | It serves a model trained on synthetic data. | `README.md`; report 02 |
 | The Indian archive covers the whole day | {tag:measured} | No. Night hours (00:00 to 06:00 IST) have zero usable pairs in all five cities. | [Data status](/docs/data-status/) |
 | Planner routes reflect real bus speeds | {tag:measured} | Real observed bus speeds, rolling median over the preceding hour, for covered stop pairs only. Not general traffic or car routes. | The planner; [comparing routes](/docs/routes/) |
 | The planner's 36-trip group test shows real capacity | {tag:assumed} | Every link is given an invented budget of 24 extra trips. | `nito-zenin/web/coordination.py` |
+
+## The proposed flagship design
+
+| Claim | Status | Number and scope | Where it comes from |
+|---|---|---|---|
+| "XGBoost decides which route each rider takes" works | {tag:unproven} | Replaced in the design: identical requests get identical advice, so it herds. Toy simulation, ROC area 0.986 offline fell to 0.004 after riders followed it. The allocator splits instead. | Reports 13, 18 |
+| The flagship stack (expert bank, soft combiner, risk head, ETA correction, allocator, shared ledger, safety layer) | {tag:not-built} | Proposed design. A combiner is adopted only if it beats the previous step by more than twice the seed spread with an interval excluding zero on both datasets. Only the allocator exists. | [Proposed architecture](/docs/architecture/); report 18 |
+| Vehicle class and road slope improve forecasts | {tag:unproven} | No forecasting evidence found. The Indian feed has bus speed only. | Report 18 |
+| Seeded per-rider assignment, damping, share floor and a herding index | {tag:not-built} | Written and tested on a review branch only. Not used by the allocator endpoint. No result from them yet. | Plan 19 |
 
 ## Integration and privacy
 
@@ -67,4 +79,4 @@ Run the replay yourself: `python -m controllers.replay --start-seed 100 --seeds 
 
 ## When this table changes
 
-Every row that depends on an unfinished report is marked in the [decision log](/docs/decision-log/). The detector row waits for the detector comparison. The forecasting rows wait for the final evaluation report (which will add curves and a held-out test). Rows move from {tag:unproven} to {tag:measured} or {tag:simulated} only when a test with a stated protocol has been run.
+Rows move from {tag:unproven} to {tag:measured} or {tag:simulated} only when a test with a stated protocol has been run. The next ones to move: a run on the sealed test block (forecasting rows), a real-rider or calibrated-simulator test (detector and coordination rows), and the splitting experiments in plan 19. Every change is recorded in the [decision log](/docs/decision-log/).

@@ -3,7 +3,7 @@ title: Reading the traffic map
 date: Dec 21, 2026
 description: What do the colours on the map actually mean? In this guide, we’ll read the traffic overlay, open a single link, and learn what counts as an unusual slowdown.
 group: Using the planner
-order: 9
+order: 11
 ---
 
 ## Colours

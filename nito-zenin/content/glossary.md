@@ -3,7 +3,7 @@ title: Glossary
 date: Dec 21, 2026
 description: Each term the guide uses, defined once, in plain words. Terms are listed alphabetically.
 group: Help
-order: 14
+order: 16
 ---
 
 ## Terms
@@ -18,7 +18,7 @@ order: 14
 
 **Capacity.** How many trips a route can take before it slows sharply. In the lab the capacities are invented. In the planner's group test every link is given the same invented budget.
 
-**CUSUM.** A cumulative-sum test: it adds up small signs of a change over time and warns when the total crosses a threshold. The threshold sets how often it cries wolf. The avoidance detector is being replaced by one.
+**CUSUM.** A cumulative-sum test: it adds up small signs of a change over time and warns when the total crosses a threshold. The threshold sets how often it cries wolf. See the [detector page](/docs/detector/).
 
 **Herding.** Many riders being sent to the same route at once, so the "best" route jams. It happens when everyone receives the same advice, or several apps each advise alone.
 

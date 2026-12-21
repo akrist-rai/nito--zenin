@@ -3,7 +3,7 @@ title: Planning your first trip
 date: Dec 21, 2026
 description: Which stops can we actually plan between, and how do we choose them? In this guide, we’ll open the planner, pick a start and a destination, and see what happens when there is no route. Skip to [comparing routes](/docs/routes/) if you already have one on screen.
 group: Using the planner
-order: 7
+order: 9
 ---
 
 ## What you need first
