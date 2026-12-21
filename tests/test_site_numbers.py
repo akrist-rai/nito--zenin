@@ -59,12 +59,12 @@ TEMPERATURE_SWEEP = {
 }
 
 
-def test_temperature_sweep_quoted_on_the_site(monkeypatch):
-    from controllers import baselines
-
+def test_temperature_sweep_quoted_on_the_site():
     for theta, (delay, delay_wins, none, shift) in TEMPERATURE_SWEEP.items():
-        monkeypatch.setattr(baselines.logit_counts, "__defaults__", (float(theta),))
-        rs = {e: [replay(s, 36, e) for s in SEEDS] for e in ("delay", "none", "shift")}
+        rs = {
+            e: [replay(s, 36, e, theta_s=float(theta)) for s in SEEDS]
+            for e in ("delay", "none", "shift")
+        }
         assert paired_saving(rs["delay"], "logit") == pytest.approx(delay, abs=0.005), theta
         assert wins(rs["delay"]) == delay_wins, theta
         assert paired_saving(rs["none"], "logit") == pytest.approx(none, abs=0.005), theta
