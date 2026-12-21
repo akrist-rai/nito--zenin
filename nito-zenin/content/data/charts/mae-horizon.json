@@ -1,0 +1,55 @@
+{
+ "type": "line",
+ "title": "Forecast error (MAE, mph) by horizon on real METR-LA",
+ "desc": "Line chart of mean absolute error at 15, 30 and 60 minutes ahead. Persistence 3.21, 3.81, 4.79. Boosted trees 2.74, 3.11, 3.52. Directed MLP 2.59, 2.96, 3.51. ST-Mamba 2.53, 2.86, 3.23, lowest at every horizon, with the lead growing at 60 minutes.",
+ "status": "measured",
+ "source": {
+  "label": "report 14, METR-LA validation block",
+  "href": "/docs/model-ladder/"
+ },
+ "ylabel": "MAE, mph",
+ "ymin": 2.4,
+ "ymax": 5,
+ "x": [
+  "+15 min",
+  "+30 min",
+  "+60 min"
+ ],
+ "series": [
+  {
+   "name": "persistence",
+   "values": [
+    3.21,
+    3.81,
+    4.79
+   ],
+   "tone": "muted"
+  },
+  {
+   "name": "trees",
+   "values": [
+    2.74,
+    3.11,
+    3.52
+   ],
+   "tone": "second"
+  },
+  {
+   "name": "MLP",
+   "values": [
+    2.59,
+    2.96,
+    3.51
+   ]
+  },
+  {
+   "name": "ST-Mamba",
+   "values": [
+    2.53,
+    2.86,
+    3.23
+   ],
+   "tone": "accent"
+  }
+ ]
+}

@@ -1,16 +1,29 @@
 ---
 title: Understanding forecasts
 date: Dec 21, 2026
-description: What does the planner's "next hour" actually rest on today? For Indian cities, mostly the typical day. A learned model is locked until a city has 72 hourly pairs, and none has. Here is what is running, what is locked, and what the real-data tests on Los Angeles show.
 group: Using the planner
-order: 18
+order: 23
 ---
+
+::tldr What does the planner's "next hour" actually rest on today? For Indian cities, mostly the typical day. A learned model is locked until a city has 72 hourly pairs, and none has. Here is what is running, what is locked, and what the real-data tests on Los Angeles show.
+
+:::metrics
+16 to 20 | usable hourly pairs per Indian city | measured | /docs/data-status/ | - of 72 needed
+72 | pairs before a learned model may override the profile | measured | #what-is-locked |
+2.816 mph | ST-Mamba error on real Los Angeles sensors | measured | /docs/model-ladder/ | + not India
+:::
+
+:::steps What the next hour rests on, by pairs collected
+Fewer than 24 | The next clock hour's typical profile. All five cities are here. | measured
+24 to 71 | Profile, last observation, or a tree model correcting the profile. | not-built
+72 or more | Graph models and a per-link selector join the comparison. | not-built
+:::
 
 ## What is running today
 
 For every Indian city the planner currently relies on two things.
 
-1. **The hourly profile.** The typical speed of each link at each clock hour: a median over the days collected so far. It is easy to explain, and it is what we fall back on whenever evidence is short. {tag:measured} The archive is about four days old, so "typical" currently means four days, not a full week. A Tuesday and a Sunday are not yet separated.
+1. **The hourly profile.** The typical speed of each link at each clock hour: a median over the days collected so far. It is easy to explain, and it is what we fall back on whenever evidence is short. {tag:measured} The archive covers five days, so "typical" currently means five days, not a full week. A Tuesday and a Sunday are not yet separated.
 2. **The last observation.** The latest speed carried forward. It is a good bet while a disruption lasts.
 
 The profile cannot know that today is a rainy Friday, or that a junction is already backed up. That is the reason to want a learned model, and it is the reason the rest of this page exists.
@@ -19,7 +32,7 @@ The profile cannot know that today is a rainy Friday, or that a junction is alre
 
 The project contains a bank of learned forecasters: a small model that shrinks each link towards its typical value, decision trees, a multilayer perceptron (MLP, a small neural network), a graph network that can see slowdowns upstream, and a spatial state-space model called Mamba. A per-link **selector** would choose among them and the simple guesses.
 
-None of these is allowed to override the profile for an Indian city yet. A city must first have **72 usable hourly pairs**. Today each of the five has 15 to 19, and none has a pair in the hours from midnight to 6 a.m. See [data status](/docs/data-status/).
+None of these is allowed to override the profile for an Indian city yet. A city must first have **72 usable hourly pairs**. Today each of the five has 16 to 20, and none has a pair in the hours from midnight to 6 a.m. See [data status](/docs/data-status/).
 
 | Usable hourly pairs | What the city can use |
 |---|---|

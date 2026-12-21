@@ -1,0 +1,59 @@
+{
+ "type": "line",
+ "title": "Saving over softmax riders across assumed temperatures, three scenarios",
+ "desc": "Line chart. x axis: assumed temperature 5, 10, 30, 60, 120, 300 seconds. Delay scenario falls from 5.22 to near zero from 30 s on. Usual traffic stays between 0.84 and 3.44 percent. Riders avoiding a clear road stays between 1.32 and 2.49 percent. Only the delay line touches zero.",
+ "unit": "%",
+ "status": "simulated",
+ "source": {
+  "label": "research note 22, temperature sweep",
+  "href": "/docs/scoreboard/#sensitivity"
+ },
+ "ylabel": "% saved",
+ "ymin": -0.5,
+ "ymax": 6,
+ "x": [
+  "5 s",
+  "10 s",
+  "30 s",
+  "60 s",
+  "120 s",
+  "300 s"
+ ],
+ "series": [
+  {
+   "name": "delay",
+   "values": [
+    5.22,
+    2.76,
+    0.18,
+    -0.05,
+    0.06,
+    0.16
+   ],
+   "tone": "accent"
+  },
+  {
+   "name": "usual",
+   "values": [
+    3.44,
+    1.79,
+    0.84,
+    0.87,
+    1.04,
+    1.13
+   ]
+  },
+  {
+   "name": "clear road",
+   "values": [
+    2.49,
+    1.32,
+    1.38,
+    1.84,
+    2.34,
+    2.49
+   ],
+   "tone": "muted"
+  }
+ ]
+}

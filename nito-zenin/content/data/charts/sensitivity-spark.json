@@ -1,0 +1,36 @@
+{
+ "type": "line",
+ "sparkline": true,
+ "title": "Sparkline: delay-scenario saving over softmax riders, 5 s to 300 s",
+ "desc": "Sparkline of the saving over softmax riders in the delay scenario as the assumed temperature rises from 5 to 300 seconds: 5.22, 2.76, 0.18, minus 0.05, 0.06, 0.16 percent. It falls fast and then lies flat near zero.",
+ "unit": "%",
+ "status": "simulated",
+ "source": {
+  "label": "research note 22, temperature sweep",
+  "href": "/docs/scoreboard/#sensitivity"
+ },
+ "ymin": -0.5,
+ "ymax": 5.5,
+ "x": [
+  "5 s",
+  "10 s",
+  "30 s",
+  "60 s",
+  "120 s",
+  "300 s"
+ ],
+ "series": [
+  {
+   "name": "delay",
+   "values": [
+    5.22,
+    2.76,
+    0.18,
+    -0.05,
+    0.06,
+    0.16
+   ],
+   "tone": "accent"
+  }
+ ]
+}

@@ -1,10 +1,18 @@
 ---
 title: Troubleshooting
 date: Dec 21, 2026
-description: Why did the planner say no, or show an old reading? In this guide, we’ll walk through the usual suspects: missing stops, one-way trouble, stale snapshots and flaky connections.
 group: Help
-order: 20
+order: 25
 ---
+
+::tldr Why did the planner say no, or show an old reading? In this guide, we’ll walk through the usual suspects: missing stops, one-way trouble, stale snapshots and flaky connections.
+
+:::steps Check in this order
+Is the planner running? | The guide is static; the planner and lab run on your computer.
+Is the city collected? | No observations, no stops.
+Try the other direction | Buses often return on different streets.
+Is the reading old? | The provider may not have published a new hour.
+:::
 
 ## Quick answers
 

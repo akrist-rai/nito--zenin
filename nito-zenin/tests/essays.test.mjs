@@ -132,14 +132,15 @@ test('The temperature bars are drawn from the same numbers as the table', () => 
 test('The Bengaluru record and the day-part bars are the committed data-status record', () => {
   const data = JSON.parse(read('content/data/data-status.json'));
   const city = data.cities.find((c) => c.city === 'bengaluru');
-  assert.deepEqual(city.pairs_by_day_part, [0, 3, 3, 3, 6]);
-  assert.match(read('scripts/make-diagrams.mjs'), /BLR = \[0, 3, 3, 3, 6\]/);
+  assert.deepEqual(city.pairs_by_day_part, [0, 4, 3, 3, 6]);
+  assert.match(read('scripts/make-diagrams.mjs'), /BLR = \[0, 4, 3, 3, 6\]/);
   const body = getPage('how-we-collect-city-data').body;
   const block = body.match(/:::annotated Bengaluru[^\n]*\n([\s\S]*?)\n:::/)[1];
   const json = JSON.parse(block.split('\n').map((l) => l.replace(/ ;; .*$/, '')).join('\n').replace(/,(\s*[}\]])/g, '$1'));
   assert.deepEqual(json, city);
-  assert.equal(data.generated_at, '2026-12-21T08:56+05:30');
-  assert.ok(body.includes('08:56 IST') && body.includes('15 to 19') && body.includes('72'));
+  assert.equal(data.generated_at, '2026-12-21T14:40+05:30');
+  assert.ok(body.includes('14:40 IST') && body.includes('16 to 20') && body.includes('72'));
+  assert.match(read('src/diagrams/day-parts.svg'), /14:40 IST/);
 });
 
 test('The code in the essays is the code in the repository', () => {
@@ -169,7 +170,7 @@ test('Figures quoted in the essays match the notes that report them', () => {
   const detector = getPage('catching-the-sudden-dodge').body;
   for (const v of ['34.5%', '75.5%', '13.9', '10.6', '20.7', '1,931', '3,784', '100%']) assert.ok(detector.includes(v), 'detector essay lacks ' + v);
   const data = getPage('how-we-collect-city-data').body;
-  for (const v of ['15 to 19', '72', '36 minutes', '1,216', '2,000', '60 to 80']) assert.ok(data.includes(v), 'collection essay lacks ' + v);
+  for (const v of ['16 to 20', '72', '36 minutes', '1,216', '2,000', '60 to 80']) assert.ok(data.includes(v), 'collection essay lacks ' + v);
   const first = getPage('why-the-first-number-was-too-good').body;
   for (const v of ['9.09%', '0.18%', '35 of 40', '6,302', '6,267', '6.96%', '8.55%']) assert.ok(first.includes(v), 'first-number essay lacks ' + v);
 });

@@ -1,0 +1,42 @@
+{
+ "type": "vbar",
+ "title": "Median windows from the drop to the alarm (0.40 to 0.24)",
+ "desc": "Vertical bars of median detection delay in windows. 20 choices per window: old rule 8, CUSUM 7. 40 choices: old rule 5, CUSUM 4. At 15 choices the old rule never alerts and CUSUM takes 8.",
+ "status": "simulated",
+ "source": {
+  "label": "detector comparison note 11",
+  "href": "/docs/detector/#results"
+ },
+ "rows": [
+  {
+   "label": "old rule",
+   "sub": "20 choices",
+   "value": 8,
+   "tone": "muted"
+  },
+  {
+   "label": "CUSUM",
+   "sub": "20 choices",
+   "value": 7,
+   "tone": "accent"
+  },
+  {
+   "label": "old rule",
+   "sub": "40 choices",
+   "value": 5,
+   "tone": "muted"
+  },
+  {
+   "label": "CUSUM",
+   "sub": "40 choices",
+   "value": 4,
+   "tone": "accent"
+  },
+  {
+   "label": "CUSUM",
+   "sub": "15 choices",
+   "value": 8,
+   "tone": "accent"
+  }
+ ]
+}

@@ -1,10 +1,19 @@
 ---
 title: Signals and bumps
 date: Dec 21, 2026
-description: Does this route have a lot of traffic lights? In this guide, we’ll switch on the signals and bumps layers and see why those dots are hints rather than a count of how often a bus stops.
 group: Using the planner
-order: 17
+order: 22
 ---
+
+::tldr Does this route have a lot of traffic lights? In this guide, we’ll switch on the signals and bumps layers and see why those dots are hints rather than a count of how often a bus stops.
+
+:::compare A dot on the map is a hint, not a stop
+### What the layer shows
+OpenStreetMap points tagged as traffic signals or bumps near a bus link. One junction can be four dots.
++++
+### What it does not show {tag:unproven}
+How often a bus stopped, how long the light is red, or anything learned about signal timing. The bus feed is one speed per link per hour.
+:::
 
 ## Two extra layers
 

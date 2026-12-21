@@ -2,6 +2,10 @@
 
 Project-specific guidance for AI coding agents.
 
+## Guide content
+
+The guide's pages are markdown in `content/*.md` with framework-neutral directives (`:::metrics`, `::chart`, `:::compare`, `:::steps`, `:::matrix`, plus the essay blocks). Read `VISUALS.md` before writing or changing a page: it lists every directive's syntax, the chart spec format and the pinned-numbers registry (`content/data/numbers.json`) that every charted or carded number must be listed in.
+
 <!-- ASTRYX:START -->
 Astryx v0.7.23 · 178 components
 CLI: run every command as `npx astryx <cmd>` (shown below as `astryx ...`).

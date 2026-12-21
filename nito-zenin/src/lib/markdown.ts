@@ -8,6 +8,12 @@
 //   ::figure diagram-name-or-/path | alt text | caption       alt text is required; a diagram name loads src/diagrams
 //   :::annotated Title | json|python  ... :::      code lines with a trailing `;; note` shown grey beside each
 //   ::decisionlog                                the filterable decision table (decision log page only)
+// Visual blocks (see VISUALS.md for the full syntax):
+//   :::metrics ... :::          stat cards, one per line: value | label | status | source link | optional ±delta text
+//   ::chart name | caption      a build-time SVG chart from content/data/charts/<name>.json (src/lib/charts.ts)
+//   :::compare Title ... :::    two or more panels, each starting "### Panel title", separated by a "+++" line
+//   :::steps Title ... :::      a numbered pipeline strip, one step per line: title | text | optional status
+//   :::matrix Caption ... :::   a table whose cells that start with a status word are coloured by that status
 import {highlight} from './highlight';
 
 export const TAGS: Record<string, string> = {
@@ -22,7 +28,23 @@ export type RenderOptions = {
   diagram?: (name: string, caption: string) => string;
   href: (url: string) => string;
   decisions?: () => string;
+  chart?: (name: string, caption: string) => string;
+  // Called with every number shown in a ::metrics card; throws when the number is not in the pinned registry.
+  checkNumber?: (value: string, where: string) => void;
 };
+
+const block = (body: string[], i: number, line: string, what: string) => {
+  const chunk: string[] = [];
+  while (i < body.length && !/^:::\s*$/.test(body[i])) chunk.push(body[i++]);
+  if (i >= body.length) throw new Error(`${what} is missing its closing ::: line: ${line}`);
+  if (!chunk.join('').trim()) throw new Error(`An empty ${what}: ${line}`);
+  return {chunk: chunk.filter((l) => l.trim()), next: i + 1};
+};
+const tagWord = (t: string, where: string) => {
+  if (!TAGS[t]) throw new Error(`Unknown status "${t}" in ${where} (use ${Object.keys(TAGS).join(', ')})`);
+  return `<span class="tag tag-${t}">${TAGS[t]}</span>`;
+};
+const DELTA: Record<string, [string, string]> = {'+': ['▲', 'up'], '-': ['▼', 'down'], '=': ['◆', 'flat']};
 
 export const CALLOUT_TONES: Record<string, string> = {note: 'Note', warning: 'Warning', pointer: 'Pointer', claim: 'What we are not claiming'};
 
@@ -117,6 +139,90 @@ export function render(md: string, o: RenderOptions): string {
       if (!o.decisions) throw new Error('::decisionlog is only available on the decision log page');
       html.push(o.decisions()); i++; continue;
     }
+
+    const metrics = line.match(/^:::metrics\s*(?:\|\s*(.+))?$/);
+    if (metrics) {
+      const {chunk, next} = block(body, i + 1, line, 'metrics block');
+      i = next;
+      const cards = chunk.map((row) => {
+        const f = row.split('|').map((c) => c.trim());
+        if (f.length < 4 || !f[0] || !f[1]) throw new Error('A metric needs: value | label | status | source link [| ±delta]: ' + row);
+        const [value, label, status, src, delta] = f;
+        if (o.checkNumber) o.checkNumber(value, 'metric "' + label + '"');
+        const href = o.href(src);
+        if (!/^(?:\/(?!\/)|#|https?:\/\/)/.test(href)) throw new Error('Invalid metric source: ' + src);
+        let d = '';
+        if (delta) {
+          const sign = DELTA[delta[0]];
+          d = sign ? `<p class="m-delta m-${sign[1]}"><span aria-hidden="true">${sign[0]}</span> ${inline(delta.slice(1).trim(), o)}</p>` : `<p class="m-delta">${inline(delta, o)}</p>`;
+        }
+        return `<div class="metric" role="listitem"><p class="m-value">${esc(value)}</p><p class="m-label">${inline(label, o)}</p>${d}<p class="m-foot">${tagWord(status, 'metric "' + label + '"')} <a href="${esc(href).replaceAll('"', '&quot;')}">source</a></p></div>`;
+      });
+      const title = metrics[1] ? `<p class="m-title">${inline(metrics[1].trim(), o)}</p>` : '';
+      html.push(`<div class="metrics-wrap">${title}<div class="metrics" role="list">${cards.join('')}</div></div>`);
+      continue;
+    }
+    if (/^:::metrics/.test(line)) throw new Error('Bad metrics line: ' + line);
+
+    const chart = line.match(/^::chart\s+([\w-]+)\s*(?:\|\s*(.*))?$/);
+    if (chart) {
+      if (!o.chart) throw new Error('No chart loader supplied');
+      html.push(o.chart(chart[1], chart[2]?.trim() ? inline(chart[2].trim(), o) : ''));
+      i++; continue;
+    }
+    if (/^::chart/.test(line)) throw new Error('A chart needs a name: ' + line);
+
+    const compare = line.match(/^:::compare\s*(?:\|?\s*(.+))?$/);
+    if (compare) {
+      const raw: string[] = [];
+      let k = i + 1;
+      while (k < body.length && !/^:::\s*$/.test(body[k])) raw.push(body[k++]);
+      if (k >= body.length) throw new Error('A compare block is missing its closing ::: line');
+      i = k + 1;
+      const panels = raw.join('\n').split(/^\+\+\+\s*$/m).map((p) => p.trim()).filter(Boolean);
+      if (panels.length < 2) throw new Error('A compare block needs at least two panels separated by +++: ' + line);
+      const out = panels.map((p, n) => {
+        const m = p.match(/^### (.+)\n?([\s\S]*)$/);
+        if (!m) throw new Error('Each compare panel must start with "### Title": ' + p.split('\n')[0]);
+        return `<section class="cmp-panel"><p class="cmp-title"><span class="cmp-key">${String.fromCharCode(65 + n)}</span> ${inline(m[1].trim(), o)}</p>${m[2].trim() ? render(m[2], o) : ''}</section>`;
+      });
+      const title = compare[1] ? `<p class="cmp-head">${inline(compare[1].trim(), o)}</p>` : '';
+      html.push(`<div class="compare-wrap">${title}<div class="compare">${out.join('')}</div></div>`);
+      continue;
+    }
+
+    const steps = line.match(/^:::steps\s*(?:\|?\s*(.+))?$/);
+    if (steps) {
+      const {chunk, next} = block(body, i + 1, line, 'steps block');
+      i = next;
+      const items = chunk.map((row, n) => {
+        const [title, text = '', status] = row.replace(/^\s*(?:\d+\.|-)\s+/, '').split('|').map((c) => c.trim());
+        if (!title) throw new Error('A step needs a title: ' + row);
+        return `<li class="step"><span class="step-n" aria-hidden="true">${n + 1}</span><p class="step-title">${inline(title, o)}${status ? ' ' + tagWord(status, 'step "' + title + '"') : ''}</p>${text ? `<p class="step-text">${inline(text, o)}</p>` : ''}</li>`;
+      });
+      const title = steps[1] ? `<p class="steps-head">${inline(steps[1].trim(), o)}</p>` : '';
+      html.push(`<div class="steps-wrap">${title}<ol class="steps">${items.join('')}</ol></div>`);
+      continue;
+    }
+
+    const matrix = line.match(/^:::matrix\s+(.+)$/);
+    if (matrix) {
+      const {chunk, next} = block(body, i + 1, line, 'matrix block');
+      i = next;
+      if (chunk.length < 3 || !/^\|[\s:|-]+\|\s*$/.test(chunk[1])) throw new Error('A matrix needs a markdown table (header, separator, rows): ' + line);
+      const cells = (r: string) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const head = cells(chunk[0]);
+      const rows = chunk.slice(2).map(cells);
+      const cell = (c: string, k: number) => {
+        const m = c.match(/^(measured|simulated|assumed|unproven|not-built)\b:?\s*(.*)$/);
+        const lab = esc(head[k] ?? '').replaceAll('"', '&quot;');
+        if (!m) return `<td data-label="${lab}">${inline(c, o)}</td>`;
+        return `<td data-label="${lab}" class="mx mx-${m[1]}"><span class="mx-word">${TAGS[m[1]]}</span>${m[2] ? ' ' + inline(m[2], o) : ''}</td>`;
+      };
+      html.push(`<table class="matrix"><caption>${inline(matrix[1].trim(), o)}</caption><thead><tr>${head.map((c) => `<th scope="col">${inline(c, o)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (/^:::matrix/.test(line)) throw new Error('A matrix needs a caption: ' + line);
 
     const callout = line.match(/^:::callout\s+([\w-]+)\s*(?:\|\s*(.+))?$/);
     if (callout) {
@@ -225,7 +331,7 @@ export function render(md: string, o: RenderOptions): string {
     }
     // paragraph
     const para: string[] = [];
-    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|::image|::tldr|::figure|::decisionlog|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
+    while (i < body.length && body[i].trim() && !/^(```|:::|::diagram|::frame|::image|::tldr|::figure|::chart|::decisionlog|#{2,3}\s|\|)/.test(body[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(body[i])) para.push(body[i++]);
     if (!para.length) throw new Error('Unrecognised Markdown block: ' + line);
     const {out, local} = track(para.join(' '));
     html.push(`<p>${out}</p>`);

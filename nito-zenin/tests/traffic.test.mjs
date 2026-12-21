@@ -79,11 +79,12 @@ test('The saved forecast is ordered and the published example is reproducible',(
   assert.equal(data.point[0][0],43.97);
 });
 test('Only the listed guides, their generated inputs and public assets ship',()=>{
-  const guides=['index','findings','evidence','essays','why-not-one-model','why-the-first-number-was-too-good','catching-the-sudden-dodge','how-we-collect-city-data','route-lab','detector','forecasting-evidence','data-status','architecture','decision-log','trip-planner','routes','explorer','signals','forecasts','privacy','errors','glossary'].map(s=>s+'.md');
+  const guides=['index','big-picture','scoreboard','model-ladder','herding','roadmap','findings','evidence','essays','why-not-one-model','why-the-first-number-was-too-good','catching-the-sudden-dodge','how-we-collect-city-data','route-lab','detector','forecasting-evidence','data-status','architecture','decision-log','trip-planner','routes','explorer','signals','forecasts','privacy','errors','glossary'].map(s=>s+'.md');
   // data/ and generated/ hold the inputs of the generated pages (see src/lib/generated.ts).
   assert.deepEqual(readdirSync('content').sort(),[...guides,'data','generated'].sort());
   assert.deepEqual(readdirSync('content/generated'),['decision.md']);
-  assert.deepEqual(readdirSync('content/data').sort(),['data-status.json','decision-themes.json']);
+  assert.deepEqual(readdirSync('content/data').sort(),['charts','data-status.json','decision-themes.json','numbers.json']);
+  assert.ok(readdirSync('content/data/charts').every(f=>f.endsWith('.json')));
   assert.equal(existsSync('public/learning'),false);
   // The earlier rule kept all research and architecture talk out of the guide. The guide now carries the
   // evidence on purpose (see decision log), but still ships no training-infrastructure or API-reference pages.

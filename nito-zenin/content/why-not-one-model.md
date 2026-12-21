@@ -2,7 +2,7 @@
 title: Why not let one model pick the route?
 date: Dec 21, 2026
 group: Essays
-order: 4
+order: 6
 kind: essay
 written: 2026-12-21
 status: {tag:simulated} {tag:not-built}
@@ -11,7 +11,14 @@ decisions: D09, D26, D35
 
 ::tldr A model that answers "which route is faster?" gives the same answer to everyone who asks the same question, so if people follow it they all end up on one road. In a toy test and in our own replay, spreading riders was a job for an allocator, not a classifier. The allocator exists; the rest of the design is proposed.
 
-## The idea, in plain words
+:::metrics
+0.986 | a route classifier's ROC area offline, before anyone follows it | simulated | #toy | = toy, report 13
+0.004 | the same model's score once 80% of riders follow it | simulated | #toy | - its advice moved the outcome
+100 of 100 | trips on the fast road when 8 blind apps each optimise alone | simulated | #toy | - central allocator: 33
+7 of 10 | riders on route B in one real draw of the splitter, from a planned 70% | simulated | #split |
+:::
+
+## The idea, in plain words {#idea}
 
 Suppose you train a model to answer one question: **for this trip, right now, is route A or route B faster?** It is easy to imagine putting that model inside an app and sending every rider down whichever route it names. It is also easy to see why people like the idea: the question is simple, the labels (which route was faster afterwards) can be measured, and a good model scores well on the usual accuracy measures.
 
@@ -21,13 +28,19 @@ The trouble is not the model. It is what happens when many people ask it at the 
 
 ::figure herd-vs-spread | Two panels with a start, an end and two roads, route B on top and route C below. On the left every car is on route B and route C is empty, so one road jams. On the right the cars are shared between both roads. | Drawn by hand to show the idea. It is an illustration, not data.
 
-## Same question, same answer
+## Same question, same answer {#same}
 
-There are two common ways to soften this, and neither fixes it. Being **calibrated** (saying "60% chance route A is faster" and being right 60% of the time) describes how often A wins under the old advice. It does not say "send 60% of riders to A". And drawing each rider's route at random with probability equal to the model's number only reproduces that same share. It ignores that the share itself changes how fast each road is.
+:::compare Two common fixes, and why neither works
+### Make it calibrated
+"60% chance route A is faster", right 60% of the time. That describes how often A wins under the old advice. It does not say "send 60% of riders to A".
++++
+### Sample from its probability
+Draw each rider's route with probability 0.6. That only reproduces the same share, and ignores that the share itself changes how fast each road is.
+:::
 
 The deeper problem is that advice changes the outcome it predicts. The proposed design therefore treats "how many riders go where" as a separate step with its own method, not a by-product of a classifier.
 
-## What happened in a toy test
+## What happened in a toy test {#toy}
 
 Report 13 of our review (a toy two-route network, not real traffic) trained a classifier on which route was faster. Offline, before anyone followed it, it scored ROC-AUC 0.986. Once simulated riders followed it, the same model's score fell to 0.11 when half the riders adopted it and 0.004 when 80% did, because its advice moved the very outcome it was predicting. In that toy, classifiers that always pick the likely winner, or sample from their probability, cost between 5% and 41% more than a good allocator, depending on how many riders adopted them. {tag:simulated} These are toy numbers from report 13, section 1.5, and were not re-run for this site.
 
@@ -38,6 +51,8 @@ The multi-app version was re-run inside the repository. Note 21 sets up a two-ro
 | 2 | +1.44% | +0.66% |
 | 4 | +45.01% | +0.71% |
 | 8 | +201.78% | +0.19% |
+
+::chart herding-fast-trips | Where the extra seconds come from: blind providers put more and more of the 100 trips on the fast road.
 
 {tag:simulated} Extra network seconds against the central allocator, 40 seeds, from note 21. The direction is the point: independent providers each make a locally sensible choice and together overload the fast road. **The size does not carry over.** Note 21 itself says the percentages depend on this toy's detour rule and demand and should not be quoted as a general figure; an earlier report had put the 8-provider cost at +11%, on a different toy. The right-hand column assumes every provider sees every earlier provider's exact choices instantly, so it is a best case for the shared record, which is a proposal only. {tag:not-built}
 
@@ -64,7 +79,7 @@ The Route lab replays one small synthetic network. Its "everyone takes the faste
 
 Two honest things follow from that record. First, the herd is visible: 24 trips on B, 12 on D, none anywhere else. Second, a single window can mislead. Here the independent riders did better than the coordinator, which had not yet been told about the delay. Over the whole run the totals for this seed are 6,918 vehicle-minutes for the herd, 6,263 for softmax riders and 6,258 for the coordinator. {tag:simulated} Averaged over 40 seeds the coordinator's edge over softmax riders is small and depends on an assumed rider temperature; [why the first number was too good](/docs/why-the-first-number-was-too-good/) walks through that.
 
-## How riders are split instead
+## How riders are split instead {#split}
 
 The splitting in the proposed design happens after a solver has decided how many riders should go on each route. A small helper in `controllers/splitting.py` then gives each rider a route by a seeded draw. The draw depends only on the seed and the rider's id, so the result does not change if the riders are listed in a different order, and the chance with which each route was chosen (its **propensity**) is returned with the route so it can be logged.
 
@@ -103,7 +118,13 @@ def assign_riders(
     return out
 ```
 
-Read it as three steps. It checks that the shares are sane and sum to one. Then for each rider it draws a number between 0 and 1 from a generator seeded by `"{seed}:{rider}"`. Finally it walks the routes in alphabetical order, adding up their shares, and picks the first route whose running total passes the draw. {tag:simulated}
+Read it as three steps: {tag:simulated}
+
+:::steps
+Check the shares | They must be finite, non-negative and sum to one.
+Draw per rider | A number between 0 and 1 from a generator seeded by `"{seed}:{rider}"`, so rider order does not matter.
+Walk the routes | In alphabetical order, adding up shares; the first route whose running total passes the draw wins, and its share is logged as the propensity.
+:::
 
 The helper is tested, but the allocator endpoint and the Route lab do not call it yet. {tag:not-built}
 

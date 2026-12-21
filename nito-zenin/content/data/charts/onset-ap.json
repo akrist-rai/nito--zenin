@@ -1,0 +1,40 @@
+{
+ "type": "hbar",
+ "title": "Jam onset at +60 min: average precision (1 is perfect)",
+ "desc": "Horizontal bars of average precision for the jam-onset alert at 60 minutes. ST-Mamba 0.501, risk head 0.467, tree classifier 0.445, MLP 0.420, ridge 0.384, persistence 0.046. Every model is at or below one half, so most alarms at useful recall are false.",
+ "status": "measured",
+ "source": {
+  "label": "report 14, METR-LA validation block",
+  "href": "/docs/model-ladder/"
+ },
+ "digits": 3,
+ "max": 1,
+ "rows": [
+  {
+   "label": "ST-Mamba",
+   "value": 0.501,
+   "tone": "accent"
+  },
+  {
+   "label": "risk head",
+   "value": 0.467
+  },
+  {
+   "label": "tree classifier",
+   "value": 0.445
+  },
+  {
+   "label": "MLP",
+   "value": 0.42
+  },
+  {
+   "label": "ridge",
+   "value": 0.384
+  },
+  {
+   "label": "persistence",
+   "value": 0.046,
+   "tone": "muted"
+  }
+ ]
+}

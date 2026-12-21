@@ -341,10 +341,10 @@ svg('collection-pipeline', 640, 330, 'Four boxes joined by arrows: the public bu
 }, 151);
 
 // 16. Pairs by part of the day for one city, from the committed data-status snapshot.
-const PARTS = ['00–06', '06–11', '11–16', '16–21', '21–24'], BLR = [0, 3, 3, 3, 6];
-svg('day-parts', 640, 340, 'Bar chart of usable hourly pairs for Bengaluru by part of the Indian day: 0 pairs from midnight to 6 a.m., 3 from 6 to 11, 3 from 11 to 16, 3 from 16 to 21 and 6 from 21 to 24. The night bar is empty.', (p) => {
+const PARTS = ['00–06', '06–11', '11–16', '16–21', '21–24'], BLR = [0, 4, 3, 3, 6];
+svg('day-parts', 640, 340, 'Bar chart of usable hourly pairs for Bengaluru by part of the Indian day: 0 pairs from midnight to 6 a.m., 4 from 6 to 11, 3 from 11 to 16, 3 from 16 to 21 and 6 from 21 to 24. The night bar is empty.', (p) => {
   p.text(320, 32, 'Bengaluru: usable hourly pairs by time of day', {size: 28, anchor: 'middle'});
-  p.text(320, 60, '(snapshot of 21 Dec 2026, 08:56 IST)', {size: 22, anchor: 'middle'});
+  p.text(320, 60, '(snapshot of 21 Dec 2026, 14:40 IST)', {size: 22, anchor: 'middle'});
   const base = 262, k = 22;
   p.line(60, 86, 60, base + 4, {w: 3.2}); p.line(60, base, 620, base, {w: 3.2});
   BLR.forEach((v, i) => {
@@ -357,5 +357,62 @@ svg('day-parts', 640, 340, 'Bar chart of usable hourly pairs for Bengaluru by pa
   p.text(196, 122, 'night: no pairs at all', {size: 26});
   p.text(320, 326, 'India clock time of the earlier snapshot in each pair', {size: 22, anchor: 'middle'});
 }, 161);
+
+
+// 17. The big picture: the owner's idea as a chain, with the status of each part written in the picture.
+svg('big-picture', 640, 600, 'The idea as a chain of boxes. The city, with roads and junctions, feeds riders who choose routes. Riders use apps they already have, for example ride apps and a map app; none is connected. The apps would tell a coordinator how many riders go where, not who they are. The coordinator feeds two parts: an allocator that splits riders so no road jams, simulated; and a detector that notices when riders suddenly avoid a road, simulated. Advice flows back to the riders.', (p) => {
+  p.rect(20, 20, 270, 96, {w: 3.6}); p.text(155, 58, 'the city', {size: 32, anchor: 'middle'}); p.text(155, 92, 'roads, junctions, signals', {size: 22, anchor: 'middle'});
+  p.rect(350, 20, 270, 96, {w: 3.6}); p.text(485, 58, 'riders', {size: 32, anchor: 'middle'}); p.text(485, 92, 'each picks a route', {size: 22, anchor: 'middle'});
+  p.arrow(296, 68, 342, 68, {w: 3.2, head: 12});
+  p.text(20, 160, 'apps riders already use (examples, none connected)', {size: 22});
+  [['ride app', 20], ['ride app', 230], ['map app', 440]].forEach(([t, x]) => { p.rect(x, 176, 180, 62, {w: 3, dash: '10 7'}); p.text(x + 90, 216, t, {size: 26, anchor: 'middle'}); });
+  p.arrow(560, 122, 560, 168, {w: 3, head: 11});
+  [110, 320, 530].forEach((x) => p.arrow(x, 244, 320 + (x - 320) * 0.35, 296, {w: 3, head: 11}));
+  p.rect(120, 304, 400, 84, {w: 4.6}); p.text(320, 340, 'coordinator', {size: 32, anchor: 'middle'}); p.text(320, 372, 'sees how many go where, not who', {size: 22, anchor: 'middle'});
+  p.arrow(240, 394, 170, 440, {w: 3, head: 11}); p.arrow(400, 394, 470, 440, {w: 3, head: 11});
+  p.rect(30, 448, 280, 110, {w: 3.6}); p.text(170, 482, 'allocator', {size: 30, anchor: 'middle'}); p.text(170, 512, 'splits riders so', {size: 22, anchor: 'middle'}); p.text(170, 536, 'no road jams · simulated', {size: 22, anchor: 'middle'});
+  p.rect(330, 448, 280, 110, {w: 3.6}); p.text(470, 482, 'detector', {size: 30, anchor: 'middle'}); p.text(470, 512, 'notices a sudden dodge', {size: 22, anchor: 'middle'}); p.text(470, 536, 'of a road · simulated', {size: 22, anchor: 'middle'});
+  p.curve([[30, 500], [8, 420], [8, 200], [12, 110], [16, 76]], {w: 2.8, dash: '8 7'});
+  p.arrow(12, 90, 18, 72, {w: 2.8, head: 10});
+  p.text(24, 300, 'advice', {size: 22, rot: -90});
+  p.text(320, 590, 'dashed boxes: not connected · the allocator and detector exist only in code', {size: 20, anchor: 'middle'});
+}, 171);
+
+// 18. The butterfly effect, drawn: one small nudge upstream changes the queue for everyone behind it. Illustration.
+svg('butterfly', 640, 330, 'Illustration, not data. Left: a road with ten cars heading for junction J, and one car nudged onto a side road. Middle: the queue at J is one car shorter, so it stays under capacity. Right: every car that passes J later moves faster, so one small nudge changes many trips.', (p) => {
+  p.text(626, 26, 'illustration, not data', {size: 24, anchor: 'end', rot: 0});
+  p.text(110, 64, '1. nudge one car', {size: 26, anchor: 'middle'});
+  p.line(20, 150, 200, 150, {w: 4.4}); p.curve([[120, 150], [150, 200], [200, 230]], {w: 3.4, dash: '8 6'});
+  for (let i = 0; i < 5; i++) { white(p, 26 + i * 18, 138, 14, 12); p.rect(26 + i * 18, 138, 14, 12, {w: 2.2}); }
+  white(p, 168, 206, 14, 12); p.rect(168, 206, 14, 12, {w: 2.6});
+  p.text(150, 262, 'side road', {size: 20, anchor: 'middle'});
+  p.arrow(214, 150, 262, 150, {w: 3, head: 12});
+  p.text(330, 64, '2. queue at J', {size: 26, anchor: 'middle'}); p.text(330, 92, 'stays under capacity', {size: 22, anchor: 'middle'});
+  dot(p, 330, 150, 26); p.text(330, 160, 'J', {size: 28, anchor: 'middle'});
+  p.line(286, 186, 374, 186, {w: 2.4, dash: '6 6'}); p.text(330, 212, 'capacity', {size: 20, anchor: 'middle'});
+  p.arrow(364, 150, 420, 150, {w: 3, head: 12});
+  p.text(530, 64, '3. everyone behind J', {size: 26, anchor: 'middle'}); p.text(530, 92, 'moves faster', {size: 22, anchor: 'middle'});
+  for (let k = 0; k < 3; k++) { p.arrow(440, 130 + k * 30, 610, 120 + k * 36, {w: 2.4, head: 10}); }
+  p.text(320, 300, 'a small change upstream spreads to many trips downstream', {size: 24, anchor: 'middle'});
+}, 181);
+
+// 19. The bottleneck problem: avoid the jammed node without moving the jam to the other node.
+svg('bottleneck', 640, 440, 'Three rows, each a start, two possible junctions N1 and N2, and an end. Row 1, do nothing: every car goes through N1 and it jams. Row 2, tell everyone to avoid N1: every car goes through N2 and N2 jams instead. Row 3, split: some cars through N1 and some through N2, both under capacity.', (p) => {
+  const row = (y, title, sub, n1, n2, j1, j2) => {
+    p.text(18, y + 46, title, {size: 26}); p.text(18, y + 76, sub, {size: 21});
+    void j1; void j2;
+    const S = [300, y + 60], T = [610, y + 60];
+    p.poly([S, [360, y + 22], [550, y + 22], T], {w: 3.4}); p.poly([S, [360, y + 98], [550, y + 98], T], {w: 3.4});
+    dot(p, ...S, 9); dot(p, ...T, 9);
+    for (let i = 0; i < n1; i++) { white(p, 366 + i * 17, y + 14, 13, 11); p.rect(366 + i * 17, y + 14, 13, 11, {w: 2}); }
+    for (let i = 0; i < n2; i++) { white(p, 366 + i * 17, y + 90, 13, 11); p.rect(366 + i * 17, y + 90, 13, 11, {w: 2}); }
+    dot(p, 470, y + 22, 15); p.text(470, y + 30, 'N1', {size: 18, anchor: 'middle'});
+    dot(p, 470, y + 98, 15); p.text(470, y + 106, 'N2', {size: 18, anchor: 'middle'});
+  };
+  row(10, '1. do nothing', 'all through N1: N1 jams', 10, 0, true, false);
+  row(150, '2. tell all: "avoid N1"', 'all pile onto N2: N2 jams', 0, 10, false, true);
+  row(290, '3. split', 'both under capacity', 5, 5, false, false);
+  p.line(10, 142, 630, 142, {w: 1.6, dash: '4 8'}); p.line(10, 282, 630, 282, {w: 1.6, dash: '4 8'});
+}, 191);
 
 console.log('diagrams written to', out);

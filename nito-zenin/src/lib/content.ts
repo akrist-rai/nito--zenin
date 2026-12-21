@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {inline, render, type RenderOptions} from './markdown';
 import {dataStatusMarkdown, decisionListHtml, decisionLogMarkdown, parseDecisions, type DataStatus} from './generated';
+import {chartHtml, chartNumbers, validateChart, type ChartSpec} from './charts';
 
 export type Page = {
   slug: string; title: string; date: string; description: string; group: string; order: number; body: string; html: string; tldr: string; dateLabel: string;
@@ -13,6 +14,8 @@ const DIAGRAMS = path.join(process.cwd(), 'src', 'diagrams');
 const DECISIONS = path.join(DIR, 'generated', 'decision.md');
 const DATA_STATUS = path.join(DIR, 'data', 'data-status.json');
 const THEME_TABLE = path.join(DIR, 'data', 'decision-themes.json');
+const CHARTS = path.join(DIR, 'data', 'charts');
+const NUMBERS = path.join(DIR, 'data', 'numbers.json');
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const PLANNER = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') || 'http://127.0.0.1:8787';
 
@@ -22,7 +25,44 @@ const decisionSource = (): string => {
   return fs.readFileSync(DECISIONS, 'utf8');
 };
 
+// The pinned-numbers registry: every number a chart or a metric card shows must be listed here with the file
+// that reports it and the exact text it appears in (tests/visuals.test.mjs checks each entry against its source).
+export type PinnedEntry = {id: string; values: string[]; source: string; needles: string[]; untracked?: boolean};
+export const pinnedEntries = (): PinnedEntry[] => JSON.parse(fs.readFileSync(NUMBERS, 'utf8')).numbers;
+let pinnedCache: Set<number> | null = null;
+const pinned = () => (pinnedCache ??= new Set(pinnedEntries().flatMap((e) => e.values.map((v) => Number(v.split('=')[0].replace(/[,%+]/g, '').replace('−', '-'))))));
+export const numbersIn = (text: string): number[] => [...text.matchAll(/[-−]?\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, '').replace('−', '-')));
+export function checkNumber(value: string, where: string) {
+  for (const n of numbersIn(value)) if (!pinned().has(n) && !pinned().has(Math.abs(n))) throw new Error(`${where}: the number ${n} is not in content/data/numbers.json (pin it to its source first)`);
+}
+
+// A chart spec may take its rows from the committed data-status record instead of typing them.
+function bindChart(spec: ChartSpec): {spec: ChartSpec; bound: boolean} {
+  if (!spec.from) return {spec, bound: false};
+  if (spec.from !== 'data-status') throw new Error('Unknown chart data source: ' + spec.from);
+  const d = JSON.parse(fs.readFileSync(DATA_STATUS, 'utf8')) as DataStatus;
+  const name = (c: string) => c.charAt(0).toUpperCase() + c.slice(1);
+  if (spec.field === 'usable_pairs') {
+    return {bound: true, spec: {...spec, rows: d.cities.map((c) => ({label: name(c.city), value: c.usable_pairs, note: `tier ${c.tier}`})), target: {value: d.required_pairs, label: `${d.required_pairs} needed`}}};
+  }
+  if (spec.field === 'pairs_by_day_part') {
+    return {bound: true, spec: {...spec, cols: d.day_parts.map((p) => p.replace(':00', '').replace(':00', '')), heat: d.cities.map((c) => ({label: name(c.city), values: c.pairs_by_day_part}))}};
+  }
+  throw new Error('Unknown data-status field: ' + spec.field);
+}
+
+export function loadChart(name: string): {spec: ChartSpec; bound: boolean} {
+  const file = path.join(CHARTS, name + '.json');
+  if (!fs.existsSync(file)) throw new Error(`Unknown chart "${name}": no content/data/charts/${name}.json`);
+  const b = bindChart(JSON.parse(fs.readFileSync(file, 'utf8')));
+  validateChart(name, b.spec);
+  if (!b.bound) for (const n of chartNumbers(b.spec)) checkNumber(String(n), `Chart ${name}`);
+  return b;
+}
+
 const options: RenderOptions = {
+  checkNumber,
+  chart: (name, caption) => chartHtml(name, loadChart(name).spec, caption, options.href),
   decisions: () => decisionListHtml(decisionSource(), options, themeTable()),
   href: (url) => {
     if (url === '{{planner}}') return PLANNER + '/';
@@ -89,7 +129,7 @@ function parse(file: string): Page {
     const end = body.indexOf('\n');
     meta.tldr = body.slice(7, end < 0 ? undefined : end).trim();
     body = end < 0 ? '' : body.slice(end + 1).trim();
-    if (!meta.description) meta.description = meta.tldr.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    if (!meta.description) meta.description = meta.tldr.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s*\{tag:[a-z-]+\}/g, '');
   }
   if (generated.date) meta.date = generated.date;
   if (!meta.title || !meta.date || !(meta.description) || !GROUPS.includes(meta.group)
@@ -113,9 +153,9 @@ function parse(file: string): Page {
 }
 
 export const SLUGS = [
-  'findings', 'evidence',
+  'big-picture', 'scoreboard', 'findings', 'evidence',
   'essays', 'why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data',
-  'route-lab', 'detector', 'forecasting-evidence', 'data-status', 'architecture', 'decision-log',
+  'route-lab', 'herding', 'detector', 'model-ladder', 'forecasting-evidence', 'data-status', 'architecture', 'roadmap', 'decision-log',
   'trip-planner', 'routes', 'explorer', 'signals', 'forecasts',
   'privacy', 'errors', 'glossary',
 ];

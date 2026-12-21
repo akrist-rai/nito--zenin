@@ -1,14 +1,29 @@
 ---
 title: Forecasting evidence on real traffic
 date: Dec 21, 2026
-description: What was measured when the project's forecasting models were scored on real Los Angeles sensor data: which model is best, which gives the best alerts, whether a model "chooser" helps, and what the limits of the test are. Real data, but not India, and one 13-day window.
 group: The idea and the evidence
-order: 10
+order: 14
 status: {tag:measured}
 decisions: D26, D34
 ---
 
+::tldr What was measured when the project's forecasting models were scored on real Los Angeles sensor data: ST-Mamba is the best single model, the risk head gives the best alert, a model "chooser" is mostly a clock, and blending beats switching only by a hair. Real data, {tag:measured}, but not India, one 13-day window and one training run. The same numbers as charts are on the [model ladder](/docs/model-ladder/); this page keeps the original plots.
+
+:::metrics
+2.816 mph | ST-Mamba validation error, all 12 horizons | measured | #which-model-forecasts-speed-best | + persistence 3.84
+0.135 mph | ST-Mamba's paired lead over the MLP | measured | #which-model-forecasts-speed-best | + about 4.6%
+0.837 | chooser score from time of day alone (all 13 features: 0.839) | measured | #does-a-model-chooser-help | = a clock
++0.75 | mph worse recovery at +30 min with the learned corrector | measured | #correcting-the-forecast | - a regression
+:::
+
 ## The short version, and the limits first
+
+:::steps Limits, before any number
+13 calendar days | one validation window, so intervals are optimistic | measured
+One training run | per model; epoch chosen on this same block | measured
+Sealed test block | never opened | not-built
+Not India | Los Angeles, 2012, freeway sensors | measured
+:::
 
 {tag:measured} These results come from real road sensors: METR-LA, 207 sensors in Los Angeles, March to June 2012. They are **not** Indian data and **not** bus speeds. Read every number with these limits:
 
@@ -42,11 +57,15 @@ Mean absolute error in mph (lower is better), validation block, 95% interval fro
 
 The project's README quotes 3.850 mph for persistence; this evaluation defines persistence slightly differently and gets 3.84. The intervals overlap because the days are shared by all models. Comparing models on the same windows (a paired comparison) is much tighter: ST-Mamba is better than the MLP by 0.135 mph, about 4.6%, with an interval of 0.07 to 0.20. The lead is small at 15 to 30 minutes and grows at 60. A plain boosted-tree model is a strong control: it is within 0.2 mph of the MLP at 15 to 30 minutes.
 
+::chart mae-horizon | The table above as lines (four of the seven models).
+
 ::image /figures/metrla_c_mae_rmse_horizon.png | Line chart of forecast error against how far ahead the forecast looks, for persistence, historical average, ridge, boosted trees, the MLP and ST-Mamba. ST-Mamba has the lowest error at every horizon. | Forecast error by horizon on the real METR-LA validation block. Source: report 14.
 
 ### Where it wins and where it does not
 
 Most changes are small. When the real change in speed over the horizon is under 5 mph (80% of all targets), persistence (1.56 mph at +30 min), the MLP (1.52) and ST-Mamba (1.62) are about equally good. ST-Mamba's advantage is made when speed changes a lot. Where it matters most, **every model fails at the start of a jam**: the error is 24 to 30 mph in the case where speed falls from 50 or more to below 35. The historical average does best there, though that comparison is defined by the outcome and flatters cautious predictors.
+
+::chart regimes | Four regimes from the original bar chart, each on its own scale. pers. = persistence, wkly = weekly average.
 
 ::image /figures/metrla_c_regimes.png | Bar chart of forecast error at plus 30 minutes in regimes: free flow, mid speed, congested, onset, recovery, and small, medium and large changes. | Forecast error by traffic regime at +30 minutes. Onset and recovery are defined by the outcome, so they describe errors and do not show a deployable test.
 
@@ -66,9 +85,13 @@ The risk head is at least as good as ST-Mamba at ranking, and **the best calibra
 
 The hard case is the **onset** of a jam, speed falling from 50 or more to below 35. The ROC area is 0.95 for the risk head and 0.93 for ST-Mamba, but onsets are rare (0.7 to 2.3% of cases) and cluster in a handful of rush-hour episodes. Average precision is only 0.2 to 0.5 for any model: most alarms at useful recall are false.
 
+::chart roc-slow | The ROC table as lines.
+
 ::image /figures/metrla_a_roc_pr_all.png | Three ROC curves and three precision-recall curves for the slow-speed alert at 15, 30 and 60 minutes ahead, for each model. The learned models are close together and well above persistence and historical average. | ROC and precision-recall curves for the slow-speed alert, all sensor readings. Differences among the top learned models are small and their intervals overlap.
 
 ::image /figures/metrla_a_roc_pr_onset.png | ROC and precision-recall curves for the jam-onset alert, which is harder: precision falls quickly as recall rises for every model. | The same curves for jam onset only (speed at 50 mph or more now). Precision is low for every model.
+
+::chart calibration-ece | The reliability plot below, summarised as one error number per model.
 
 ::image /figures/metrla_b_reliability.png | Reliability plots on logarithmic axes at three horizons. The MLP risk head follows the diagonal, while ST-Mamba and the MLP lie above it at low probabilities. | Calibration of the alert probability. The closer to the diagonal, the more the stated probability can be trusted. The risk head sits on the diagonal.
 
@@ -83,6 +106,8 @@ The idea was a learned selector, such as XGBoost, that decides when to use the e
 ::image /figures/metrla_mlp_vs_stmamba_d2_cost_lift.png | Left: forecast error as more windows are sent to ST-Mamba, for random choice, several selectors and a perfect oracle. Right: how much of the achievable gain each selector captures. Selectors beat random but not always sending everything to ST-Mamba. | Cost curve and lift of the selector. Even the oracle's gain is small (2.77 against 2.81 mph).
 
 ### Blending beats switching, but not by learning
+
+::chart combiner-ladder | Note 23 re-ran the ladder on the same block: the learned stack ties the fixed blend.
 
 | Alternative, against always using ST-Mamba | Error change (mph) |
 |---|---|

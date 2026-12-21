@@ -1,0 +1,30 @@
+{
+ "type": "hbar",
+ "title": "Seed 7, delay scenario: total vehicle-minutes per policy",
+ "desc": "Horizontal bars of total vehicle-minutes for one replay, seed 7, delay scenario, 36 trips per window. Fastest-route herd 6918. Softmax riders 6263. Coordinated 6258. Coordination beats the herd by a lot and the softmax riders by five vehicle-minutes.",
+ "status": "simulated",
+ "source": {
+  "label": "replay, pinned by the Python site-number tests",
+  "href": "/docs/route-lab/#read-the-totals"
+ },
+ "min": 0,
+ "rows": [
+  {
+   "label": "fastest (herd)",
+   "value": 6918,
+   "display": "6,918",
+   "tone": "muted"
+  },
+  {
+   "label": "softmax riders",
+   "value": 6263,
+   "display": "6,263"
+  },
+  {
+   "label": "coordinated",
+   "value": 6258,
+   "display": "6,258",
+   "tone": "accent"
+  }
+ ]
+}

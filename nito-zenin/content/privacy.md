@@ -1,16 +1,30 @@
 ---
 title: Export and privacy
 date: Dec 21, 2026
-description: Where do our coordinates go when we plan a trip, what is in the file we export, and what is the design intent for rider data in the coordination experiment? The last part is a design, not a running system, and not legal advice.
 group: Help
-order: 19
+order: 24
 ---
+
+::tldr Where do our coordinates go when we plan a trip, what is in the file we export, and what is the design intent for rider data in the coordination experiment? The last part is a design, not a running system, and not legal advice.
+
+:::metrics
+0 | rider identifiers taken or stored by the allocation endpoint | measured | #rider-data-in-the-coordination-experiment | = counts per route only
+:::
+
+::figure who-sees-what | Your browser talks to the local planner for routes and speeds, to OpenStreetMap for the visible map tiles, and, only after you confirm, to a public routing demo server for a driving route. | Who sees what when you plan a trip.
+
+:::matrix Design intent for rider data in a future system
+| Intent | Status |
+|---|---|
+| Riders opt in and can withdraw | not-built |
+| Only aggregate counts per route and window leave an app | not-built |
+| A random control group, with consent that says so | not-built |
+| A cap on the extra time any one rider is given | not-built |
+:::
 
 ## Who sees what
 
 Most of the work happens on your own machine, but the map isn’t fully offline. The planner asks OpenStreetMap only for the street tiles that are visible on screen, and it keeps local overview imagery in case the connection drops.
-
-::diagram who-sees-what
 
 Tile requests can reveal the area in view. Selecting **Open in OpenStreetMap** passes both endpoints directly in the directions URL. Selecting a signal’s map link shares its public node ID. If we ask for a driving route, the planner asks us to confirm first, then sends the selected endpoints to the [OSRM demo server](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server). What comes back is a separate street path with directions and no live car traffic. For production traffic, use a dedicated routing service instead. The research forecasts don’t depend on the external road service at all.
 

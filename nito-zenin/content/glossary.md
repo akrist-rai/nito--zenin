@@ -1,10 +1,21 @@
 ---
 title: Glossary
 date: Dec 21, 2026
-description: Each term the guide uses, defined once, in plain words. Terms are listed alphabetically.
 group: Help
-order: 21
+order: 26
 ---
+
+::tldr Each term the guide uses, defined once, in plain words. Terms are listed alphabetically.
+
+:::matrix The status labels used on every page
+| Label | Means |
+|---|---|
+| measured | measured on real data |
+| simulated | produced by a simulation we wrote |
+| assumed | an input we chose |
+| unproven | claimed, with no valid test yet |
+| not-built | does not exist |
+:::
 
 ## Terms
 
@@ -28,7 +39,7 @@ order: 21
 
 **Hourly pair.** Two saved snapshots whose source times are 60 to 80 minutes apart, with no gap. Used to check how good an hour-ahead forecast was. See [data status](/docs/data-status/).
 
-**Hourly profile.** The typical speed of a link at each clock hour, taken as a median over the days we have. It needs several days, so for now it rests on about four.
+**Hourly profile.** The typical speed of a link at each clock hour, taken as a median over the days we have. It needs several days, so for now it rests on five.
 
 **Opt-in.** A rider who has chosen to receive coordinated advice. The design intends participation to be voluntary.
 

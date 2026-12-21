@@ -1,10 +1,24 @@
 ---
 title: Planning your first trip
 date: Dec 21, 2026
-description: Which stops can we actually plan between, and how do we choose them? In this guide, we’ll open the planner, pick a start and a destination, and see what happens when there is no route. Skip to [comparing routes](/docs/routes/) if you already have one on screen.
 group: Using the planner
-order: 14
+order: 19
 ---
+
+::tldr Which stops can we actually plan between, and how do we choose them? In this guide, we’ll open the planner, pick a start and a destination, and see what happens when there is no route. Skip to [comparing routes](/docs/routes/) if you already have one on screen.
+
+:::metrics
+5 | Indian cities with real observed bus speeds | measured | /docs/data-status/ | = Bengaluru, Chennai, Delhi, Hyderabad, Mumbai
+900 m | the farthest a map tap snaps to a covered stop | measured | #picking-two-stops |
+0 | roads invented: a disconnected pair is refused | measured | #when-there-is-no-route |
+:::
+
+:::steps Your first trip
+Start both sites | Install once, build, run the preview: map on port 8787, this guide on 8788.
+Pick a city | Or collect the latest hour if the archive is empty.
+Pick two stops | Type a name or tap the map; a tap snaps to the nearest covered stop.
+Read the routes | Fastest, shortest and cheapest, then [compare them](/docs/routes/).
+:::
 
 ## What you need first
 

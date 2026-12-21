@@ -1,43 +1,51 @@
 ---
 title: Proposed architecture
 date: Dec 21, 2026
-description: The design we would build next, drawn as a diagram. It is a proposal. The archive, the forecaster bank and the allocator exist today. The shared ledger, the sequential detector, the randomised holdout and the tiered gate do not.
 group: The idea and the evidence
-order: 12
+order: 16
 status: {tag:not-built}
 decisions: D26, D35
 ---
 
-:::aside
-**Proposed design, not built.** This page shows where the review's recommendations lead. Do not read it as a description of what runs today.
+::tldr The design we would build next, drawn as a stack. It is a proposal: of the moving parts only the allocator runs (in simulation), and the detector and splitting helpers exist in code without being wired in. The shared ledger, the randomised holdout and every app connection are {tag:not-built}.
+
+:::callout warning | Proposed design, not built
+This page shows where the review's recommendations lead. Do not read it as a description of what runs today.
 :::
 
-## The diagram
+:::metrics
+1 | layer of the six-layer flagship stack that exists: the splitter (allocator) | simulated | #the-flagship-design-what-replaces-xgboost-chooses-the-route | - five proposed
+0 | apps, ledgers or holdouts built | not-built | #what-exists-and-what-does-not |
+:::
+
+## The diagram {#diagram}
+
+::figure layered-stack | A stack of layers. From the top: safety and evaluation, proposed; splitter, the allocator, which is built; routes and ETA correction, proposed; combiner, proposed; at the bottom, forecasters and a risk head, both proposed. Only the allocator exists. | The proposed design in one picture. Only the allocator exists. The reasoning is in [an essay](/docs/why-not-one-model/).
 
 ::frame /architecture/target-architecture.html?embed=1&theme=light | Proposed target architecture of Nito Zenin (interactive diagram)
 
-The diagram is interactive: you can search nodes, trace a path between two boxes and change the theme. If it does not display in your browser, use the "Open full page" link under it.
+The interactive diagram lets you search nodes and trace a path. If it does not display, use "Open full page".
 
-## What exists and what does not
+## What exists and what does not {#what-exists-and-what-does-not}
 
-| Part | What it is | Status |
+:::matrix Parts of the system, and their status today
+| Part | Status | What it is |
 |---|---|---|
-| Bus-speed feed | A public feed that refreshes every 10 minutes. | {tag:measured} exists |
-| Snapshot archive | One saved JSON file per city and update. | exists, thin: see [data status](/docs/data-status/) |
-| Collector | Takes the readings. The fix for sleeping laptops (wall-clock scheduling, retries) is merged. A cloud collector exists, proven only by manual runs. See [how we collect city data](/docs/how-we-collect-city-data/). | partly built |
-| Forecaster bank | Typical-day profile, a small shrinkage model, trees, a graph model, with gates. | exists, locked for India until 72 pairs |
-| Coverage report | Counts pairs by part of the day. It reports only and does not yet block anything. | partly built |
-| Allocator | Greedy assignment by marginal cost within one call. | exists |
-| Share detector | A fixed threshold exists in the lab. A sequential (CUSUM) detector with a false-alarm rate set by threshold is written, tested and compared in simulation; the lab does not use it. See the [detector page](/docs/detector/). | partly built, not in the lab |
-| Shared load ledger | One record of expected load per route that all apps read, so they do not double-book. | {tag:not-built} |
-| Ride and navigation apps | Opt-in advice. No live link exists. | {tag:not-built} |
-| Randomised holdout log | A fraction of riders left uncoordinated so the effect can be measured. | {tag:not-built} |
-| North-star benchmark | Paired replay with fair baselines. The softmax baseline is in, and its temperature has been swept (simulated; the saving is tied with softmax riders at 30 s to 300 s and large only at 5 to 10 s; code in `experiments/`). Adoption sweeps and any calibration of rider behaviour on real data are not. | partly built |
-| Static planner and lab | Run in the browser with no server, so no sleeping backend. | {tag:not-built} |
+| Bus-speed feed | measured: exists | a public feed that refreshes about every 10 minutes |
+| Snapshot archive | measured: exists, thin | one saved JSON file per city and update, see [data status](/docs/data-status/) |
+| Collector | measured: partly built | local collector running with the sleep fix; cloud collector proven by manual runs only |
+| Forecaster bank | measured: exists, locked for India | typical-day profile, shrinkage model, trees, a graph model, gated at 72 pairs |
+| Coverage report | measured: partly built | counts pairs by part of the day; reports, blocks nothing yet |
+| Allocator | simulated: exists | greedy assignment by marginal cost within one call |
+| Share detector | simulated: not in the lab | CUSUM written, tested and compared; the lab runs the old threshold rule, see [detector](/docs/detector/) |
+| North-star benchmark | simulated: partly built | softmax baseline and its temperature sweep exist; adoption sweeps and real calibration do not |
+| Shared load ledger | not-built | one record of expected load per route that all apps read |
+| Ride and navigation apps | not-built | opt-in advice; no live link exists |
+| Randomised holdout log | not-built | a share of riders left uncoordinated to measure the effect |
+| Static planner and lab | not-built | browser-only versions with no server |
+:::
 
 ## The flagship design: what replaces "XGBoost chooses the route"
-
-::figure layered-stack | A stack of layers. From the top: safety and evaluation, proposed; splitter, the allocator, which is built; routes and ETA correction, proposed; combiner, proposed; at the bottom, forecasters and a risk head, both proposed. Only the allocator exists. | The proposed design in one picture. Only the allocator exists. The reasoning is in [an essay](/docs/why-not-one-model/).
 
 The project's flagship idea was a stack in which a fast model forecasts traffic and a learned "chooser" (XGBoost) decides which model to trust and which route each rider takes. The measurements say that the part that chooses is the wrong part (report 18, using the evidence on the [forecasting page](/docs/forecasting-evidence/)):
 
@@ -62,7 +70,7 @@ The replacement design keeps ST-Mamba as the forecaster, takes the slow-speed al
 
 ## Why a shared ledger
 
-On a toy seven-link network, 8 apps that each optimised their own riders alone used 6,747 vehicle-minutes. When the same apps drew riders at random from a shared record of expected load, the total was 6,092. One central allocator used 6,065. {tag:simulated} It is a toy: it shows the failure mode, not how large it would be in a city.
+::chart herding-fast-trips | In the repository's two-road toy, blind apps pile onto the fast road; a shared record keeps them near the central split. Sizes are toy-specific: see [herding](/docs/herding/). {tag:simulated}
 
 ## What would change this design
 

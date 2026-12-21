@@ -1,10 +1,27 @@
 ---
 title: Comparing routes
 date: Dec 21, 2026
-description: Is the fastest route also the shortest, and is either of them cheap to drive? In this guide, we’ll compare three goals on the same pair of stops and watch how the answer changes through the day.
 group: Using the planner
-order: 15
+order: 20
 ---
+
+::tldr Is the fastest route also the shortest, and is either of them cheap to drive? In this guide, we’ll compare three goals on the same pair of stops and watch how the answer changes through the day.
+
+:::metrics
+3 | goals searched on the same links: fastest, shortest, lowest fuel | measured | #three-goals-one-graph |
+36 | trips in the group stress test, sharing an invented budget of 24 extra trips per link | assumed | #sending-a-group | - compared only with a herd
+:::
+
+:::compare Three pictures of the same route
+### Observed hour {tag:measured}
+The trailing median at the time shown on the map.
++++
+### Next hour
+Each link's selected forecast; for Indian cities today that is the typical-day profile or the last observation.
++++
+### Typical hour {tag:measured}
+The median over the days collected so far: five days, not yet a week.
+:::
 
 ## Three goals, one graph
 
@@ -18,7 +35,7 @@ It’s worth being clear about what these numbers are. Travel times use bus spee
 
 The same route can be scored against three different pictures of the city, and the planner lets us flip between them.
 
-**Observed hour** uses the trailing median at the time displayed on the map. **Next hour** uses the selected forecast for each link. **Typical hour** uses the matching median over the days collected so far: about four days at the moment, so it is not yet a weekly pattern. If a link is missing a reading for the hour we asked about, it drops out of that comparison altogether, rather than being filled in with a guess.
+If a link is missing a reading for the hour we asked about, it drops out of that comparison altogether, rather than being filled in with a guess.
 
 ## Trying every hour
 

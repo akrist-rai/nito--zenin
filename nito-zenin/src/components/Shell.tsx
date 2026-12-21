@@ -8,6 +8,8 @@ export function Shell({children}: {children: React.ReactNode}) {
       <header className="site-header">
         <Link className="home" href="/">Nito Zenin</Link>
         <nav aria-label="Primary">
+          <Link href="/docs/big-picture">big picture</Link>{' '}
+          <Link href="/docs/scoreboard">scoreboard</Link>{' '}
           <Link href="/docs/findings">findings</Link>{' '}
           <Link href="/docs/evidence">evidence</Link>{' '}
           <Link href="/docs/essays">essays</Link>{' '}
@@ -18,8 +20,7 @@ export function Shell({children}: {children: React.ReactNode}) {
       </header>
       <main id="main">{children}</main>
       <footer className="site-footer">
-        <span>Bus speeds from public feeds. Street map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span>
-        <a href="https://github.com/akrist-rai/nito--zenin" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+        <span>Bus speeds from public feeds. Every number is tagged measured, simulated, assumed, unproven or not built. Street map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span>
       </footer>
     </div>
   );

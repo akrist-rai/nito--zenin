@@ -1,29 +1,62 @@
 ---
 title: Catching sudden route avoidance: the detector comparison
 date: Dec 21, 2026
-description: How quickly can a coordinator tell that riders have suddenly stopped choosing a route, and how often does it cry wolf? A simulated head-to-head of the old threshold rule and a binomial sequential (CUSUM) detector, with the threshold set by the false-alarm rate.
 group: The idea and the evidence
-order: 9
+order: 12
 status: {tag:simulated}
 decisions: D10, D11, D33
 ---
 
+::tldr How quickly can a coordinator tell that riders have suddenly stopped choosing a route, and how often does it cry wolf? In a binomial simulation a sequential (CUSUM) detector caught every drop, while our older threshold rule missed a third of them at 20 choices per window, with no more false alarms. It is {tag:simulated}, compared only with our own older rule, and not yet in the Route lab or in production.
+
+:::metrics
+0% | of drops missed by ShareCusum, every window size | simulated | #results | + 200 trials per case
+34.5% | missed by ShareMonitor at 20 choices; 75.5% at 40 | simulated | #results | - by construction of the rule
+7 | median windows to the alarm at 20 choices (old rule: 8) | simulated | #results | + one window faster
+10.6 | false-alarm onsets per 40,000 windows (old rule: 13.9) | simulated | #threshold | = within noise
+8 | the threshold, set by false-alarm rate | simulated | #threshold | - 7 failed out of sample
+:::
+
 ## The short version
 
-{tag:simulated} In a simulation where each rider independently chooses route B with a fixed probability, a sequential detector called **ShareCusum** found a drop in the share choosing B in **every one** of the 200 trials per case. The older threshold rule, **ShareMonitor**, missed a third of the moderate drops at 20 choices per window and three quarters of them at 40, and it can never raise an alert at all with fewer than 20 choices per window. At 20 choices per window the new detector also raised fewer false alarms (10.6 against 13.9 onsets per block).
+:::compare Old rule against new detector, 20 choices per window {tag:simulated}
+### ShareMonitor (old rule)
+- missed **34.5%** of moderate drops at 20 choices, 75.5% at 40
+- median **8** windows to the alarm
+- **13.9** false-alarm onsets per block
+- silent below 20 choices per window
++++
+### ShareCusum (new detector)
+- missed **0%** in 200 trials per case
+- median **7** windows to the alarm
+- **10.6** false-alarm onsets per block
+- works at any number of choices
+:::
 
-Those results hold for a simple, controlled situation: a step change in an otherwise constant choice share, with riders who choose independently. It says nothing about real riders, whose shares drift through the day. The comparison is {tag:simulated} and uses a binomial share model. Which route to avoid, and how much to do about it, are separate questions.
+:::compare What the comparison covers
+### Covers
+- a step drop in an otherwise steady share choosing route B
+- riders who choose independently (a binomial model)
+- our own older rule as the only baseline
++++
+### Does not cover
+- real riders, whose shares drift through the day
+- which route to avoid, or how much to steer
+- any published change-point method beyond CUSUM itself
+:::
 
 ## What is being detected
 
-The coordinator can see, in each short time window, how many of a group of independent riders chose route B. If the share drops sharply, something may be wrong with B (a crash, a closure) and the coordinator should steer others away before slow-speed reports arrive. Two things matter and pull against each other:
-
-- **How fast and how reliably it notices** a real drop: the delay and the miss rate.
-- **How often it alarms when nothing changed**: the false-alarm rate. An alarm that fires all the time is ignored.
-
-A fair comparison fixes the false-alarm rate first and then compares speed. That is how the new detector's threshold was set.
+:::steps Signal to alarm
+Count | each short window, how many of a group of riders chose route B | simulated
+Score | is that count more like the usual share, or a share 40% lower? | simulated
+Alarm | when the running score crosses the threshold, warn before slow-speed reports arrive | simulated
+Budget | the threshold is fixed by the false-alarm rate first, then speed is compared | simulated
+:::
 
 ## The two detectors
+
+::figure detector-schematic | Schematic, not data. Top: the share choosing route B hovers near its usual level, then drops and stays lower. Bottom: a running score stays near zero, climbs after the drop and crosses a threshold, raising the alarm a few windows later. | Schematic, not data.
 
 **ShareMonitor** (the rule in the Route lab today) calls a window "low" if the share is below 45% of its running expected value, and raises a warning after two low windows in a row. It needs at least 20 choices in a window. A drop to 0.24 from 0.40 is above its "low" line (0.18) by design, so it only notices when random noise pushes a window further down. That makes its miss rate a property of the rule, not bad luck.
 
@@ -33,6 +66,13 @@ A fair comparison fixes the false-alarm rate first and then compares speed. That
 
 All of it is {tag:simulated}.
 
+:::steps The simulation, step by step
+Riders choose | Each window, n riders pick B independently with probability 0.40 (n = 15, 20 or 40).
+The share steps down | After 40 windows it drops to 0.24 or 0.18 and stays there.
+Detectors watch | Both see identical counts; a miss is no alarm within 40 windows.
+False alarms | Counted on runs with no change, pooled over 14 blocks of 40,000 windows.
+:::
+
 - Each window has n riders choosing B with probability p. The reference p is 0.40. After 40 windows the share steps to 0.24 or to 0.18. Three sizes were run: n = 15, 20, 40.
 - 200 trials per case. A **miss** means no alert within 40 windows after the change. The **delay** is the number of windows from the change to the first alert, as a median over the trials that did alert.
 - **False alarms** come from runs with no change at all, counted as alert onsets, pooled over 14 blocks of 20 runs of 2,000 windows each (40,000 windows per block). One block alone is too noisy: the same detector's counts per block ranged from 2 to 23.
@@ -40,7 +80,11 @@ All of it is {tag:simulated}.
 
 What it is not: no real choice data, no daily pattern, no slow drift in the share, no correlation between riders, and a step change that is the easiest kind to find. Other detectors (for example exponentially weighted averages or Bayesian change-point methods) were not compared.
 
-## Results
+## Results {#results}
+
+::chart detector-miss | Misses per window size.
+
+::chart detector-delay | Median delay where both detect.
 
 Median delay in windows (smaller is faster), miss rate, and false alarms per 1,000 windows with no change:
 
@@ -65,7 +109,9 @@ Read the table with these cautions.
 - **At 20 choices per window the false-alarm rates are close** (ShareMonitor 13.9 and ShareCusum 10.6 onsets per 40,000-window block on average), and the gap is within block-to-block noise. We do not call them matched. What we can say is that the new detector's lower miss rate and shorter delay were not bought with more alarms.
 - **At 15 choices** the old rule is silent by construction, so its zero false alarms is not a good property.
 
-## How the threshold was set, and a mistake that was caught
+## How the threshold was set, and a mistake that was caught {#threshold}
+
+::chart detector-threshold | Pooled over 14 blocks. The dashed line is the budget of one false alarm per 2,000 windows.
 
 The detector's threshold decides the trade-off. It was set by **false-alarm rate, not by speed**: the smallest integer threshold whose false alarms met a target of one onset per 2,000 windows on average.
 

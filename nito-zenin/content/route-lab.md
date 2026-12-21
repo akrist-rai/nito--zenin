@@ -1,12 +1,20 @@
 ---
 title: Route lab
 date: Dec 21, 2026
-description: Does coordinating routes beat letting riders choose for themselves? [Open the Route lab]({{lab}}) and compare five ways of choosing routes against two baselines. It is a simulation on an invented network, and it runs without any city data.
 group: The idea and the evidence
-order: 8
+order: 10
 status: {tag:simulated}
 decisions: D09, D19, D36
 ---
+
+::tldr Does coordinating routes beat letting riders choose for themselves? [Open the Route lab]({{lab}}) and compare five ways of choosing routes against two baselines. Against a herd on the fastest route coordination saves 9.09%; against riders who choose with a little randomness it is essentially tied. It is a {tag:simulated} network we invented, with no city data.
+
+:::metrics
+9.09% | saved against the fastest-route herd, 40 seeds | simulated | #one-run-is-one-draw | + 40 of 40 runs
+0.18% | saved against softmax riders at an assumed 30 s | simulated | #one-run-is-one-draw | = 35 of 40 runs
+36 | opted-in trips per half-minute window, the default | assumed | #follow-36-trips |
+8.55% | saved against softmax riders at 120 trips: overloaded | simulated | #one-run-is-one-draw | + a stress test
+:::
 
 ## What the lab is, and is not
 
@@ -16,10 +24,15 @@ Everything in it is {tag:simulated}. The network has five routes and one shared 
 
 ## The two baselines
 
-A saving is always a saving *against* something. The lab shows two.
+:::compare A saving is always a saving against something
+### Everyone takes the fastest route
+Every rider in a group sees the same travel times and takes the lowest, so the whole group moves onto one route together. The project's first baseline: a herd by construction.
++++
+### Riders choose by softmax on travel time
+Each rider picks independently, less often the slower a route is. A route 30 seconds slower is about 2.7 times less likely. The 30 seconds is the *temperature*, {tag:assumed}: nobody has measured how real riders choose.
+:::
 
-1. **Everyone takes the fastest route.** Every rider in a group is shown the same travel times and takes the lowest. The whole group therefore moves together onto one route. This is the baseline the project first used. It is a herd by construction.
-2. **Riders choose by softmax on travel time.** Each rider independently picks a route, with a probability that falls as the route's time rises. A route 30 seconds slower is about 2.7 times less likely to be chosen. The 30 seconds is the *temperature*, and it is {tag:assumed}: we have not measured how real riders choose. The lab uses 30 seconds; the sweep below shows what other values do.
+::figure herd-vs-spread | Two panels with a start, an end and two roads. Left: every car on route B and route C empty. Right: cars shared between both roads. | The two baselines, drawn. An illustration, not data.
 
 ## Follow 36 trips
 
@@ -53,6 +66,8 @@ For seed 7 and the delay scenario:
 | Split + learned wait | Also estimates the recurring wait on B | 6,277 | 9.3% | −0.2% (worse) |
 | Coordinated | Also reacts to a sudden fall in the share taking B | 6,258 | 9.5% | 0.1% |
 
+::chart lab-seed7 | The whole run for seed 7: the herd loses about 650 vehicle-minutes, the other two are within five.
+
 Read the two right-hand columns together. Against the herd, coordination looks excellent. Against riders who simply choose with a little randomness, it is within a rounding error. The lab shows both boxes next to each other so the first one is never read without the second.
 
 ## One run is one draw
@@ -65,7 +80,11 @@ A single seed can mislead in either direction. Over 40 runs (seeds 100 to 139, d
 | Usual traffic | 8.36% | 0.84% (40 of 40) |
 | Riders avoid a clear road | 5.93% | 1.38% (40 of 40) |
 
+::chart baselines-by-scenario | The two right-hand columns of the table, drawn.
+
 **The 0.18% depends on the assumed temperature.** Same seeds, same delay scenario, other temperatures:
+
+::chart sensitivity-lines | All three scenarios across the six temperatures.
 
 | Temperature (seconds) | Delay scenario | Usual traffic | Riders avoid a clear road |
 |---:|---|---|---|
@@ -77,6 +96,8 @@ A single seed can mislead in either direction. Over 40 runs (seeds 100 to 139, d
 | 300 (riders barely react to travel time) | 0.16% (32 of 40) | 1.13% | 2.49% |
 
 How to read it: **the saving is large only if riders are very sensitive to travel-time differences** (5 s and 10 s, where nearly everyone takes the fastest route and herds). From 30 s to 300 s in the delay scenario coordination and softmax riders are **essentially tied**: the saving sits between -0.05% and +0.18%, and at 60 s it is slightly negative. In the other two scenarios the saving is positive at every temperature tried. The table has six points; it does not support a trend between them, and the 0.18% sits in the flat region, not at a typical value. A specific saving over softmax riders in the delay scenario should not be claimed until the temperature is measured on real riders.
+
+::chart demand-load | Demand changes the picture more than the policy does.
 
 Demand changes the picture too. With the same seeds and the delay scenario, the saving against softmax riders is 0.5% at 12 trips per window, 0.2% at 36, 1.0% at 60, 7.0% at 90 and 8.6% at 120. At 90 and above the junction is far over capacity in every policy, so that is a stress test of the allocator, not a prediction for a city. {tag:simulated}
 
@@ -90,16 +111,18 @@ People can change their minds even on a clear road, so a warning sometimes costs
 
 ## Test the limits
 
-1. Set demand to **0**. Only background traffic remains, so all five totals agree.
-2. Try **120**. Look for overload at J and compare it with the network peak. The coordinator keeps every request, even when no route has enough capacity.
-3. Choose **Usual traffic** and change the seed. Compare the predicted wait with the simulated wait on B. The wait model sees 600 earlier arrival times and waits. Its error excludes the separate disruption.
+:::steps
+Demand 0 | Only background traffic remains, so all five totals agree.
+Demand 120 | Look for overload at J and compare it with the network peak. The coordinator keeps every request, even when no route has enough capacity.
+Usual traffic, new seed | Compare the predicted wait with the simulated wait on B. The wait model sees 600 earlier arrival times and waits.
+:::
 
 ## What the lab cannot show
 
-:::aside
-**Signal timing.** The wait model is a supervised fit on synthetic data in which the true cycle is inside the range it searches. It does not show that a real signal can be learned from riders or buses.
-
-**Real riders.** The softmax temperature is assumed (and the saving against softmax riders depends on it, see "One run is one draw"), and the lab has one coordinator. Several uncoordinated apps, which is the realistic case, herd more. See [the proposed architecture](/docs/architecture/).
-
-**Real traffic.** One small network, invented capacities, perfect knowledge of current load. The 20% detour limit applies when each trip is assigned. Later arrivals can increase the final wait.
+:::matrix What the lab cannot show
+| Topic | Status | Why |
+|---|---|---|
+| Signal timing | unproven | the wait model is a supervised fit on synthetic data whose true cycle is inside its search range |
+| Real riders | assumed | the softmax temperature is chosen, and the lab has one coordinator; several uncoordinated apps herd more, see [herding](/docs/herding/) |
+| Real traffic | simulated | one small network, invented capacities, perfect knowledge of current load; the 20% detour limit applies at assignment, later arrivals can still raise the wait |
 :::

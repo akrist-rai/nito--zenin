@@ -1,10 +1,15 @@
 ---
 title: Reading the traffic map
 date: Dec 21, 2026
-description: What do the colours on the map actually mean? In this guide, we’ll read the traffic overlay, open a single link, and learn what counts as an unusual slowdown.
 group: Using the planner
-order: 16
+order: 21
 ---
+
+::tldr What do the colours on the map actually mean? In this guide, we’ll read the traffic overlay, open a single link, and learn what counts as an unusual slowdown.
+
+:::metrics
+25% | speed loss, and at least 3 km/h, before a link counts as unusually slow | measured | #unusual-slowdowns | = both, so slow roads do not cry wolf
+:::
 
 ## Colours
 
