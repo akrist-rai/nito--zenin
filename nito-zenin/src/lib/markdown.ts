@@ -119,7 +119,7 @@ export function render(md: string, o: RenderOptions): string {
       i += 2;
       const rows: string[][] = [];
       while (i < body.length && /^\|.*\|\s*$/.test(body[i])) rows.push(cells(body[i++]));
-      html.push(`<table><thead><tr>${head.map((c) => `<th scope="col">${inline(c, o)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c, o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      html.push(`<table><thead><tr>${head.map((c) => `<th scope="col">${inline(c, o)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, k) => `<td data-label="${esc(head[k] ?? '').replaceAll('"', '&quot;')}">${inline(c, o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
       continue;
     }
     const list = line.match(/^(\s*)([-*]|\d+\.)\s+/);

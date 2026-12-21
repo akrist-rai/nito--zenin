@@ -2,7 +2,7 @@ name: Publish documentation
 on:
   push:
     branches: [main]
-    paths: ['nito-zenin/**', '.github/workflows/docs.yml']
+    paths: ['nito-zenin/**', 'decision.md', '.github/workflows/docs.yml']
   workflow_dispatch:
 permissions:
   contents: read

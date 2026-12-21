@@ -23,7 +23,8 @@ def check(page, width):
         links = page.locator('article.post li a[href*="/docs/"]').evaluate_all(
             "(links) => links.map(a=>a.href)"
         )
-        assert len(links) == 8, links
+        links = list(dict.fromkeys(links))  # the home page links some pages twice
+        assert len(links) == 14, links
         for url in links:
             assert page.goto(url).ok
             assert page.locator("article h1").count() == 1
@@ -105,25 +106,26 @@ def check(page, width):
             page.locator(".comparison").wait_for()
             print(city, page.locator(".comparison").inner_text(), flush=True)
     page.locator(".labLink").click()
-    page.locator("#outcome").wait_for()
-    assert page.locator("tbody tr").count() == 4
+    page.locator("#vsFastest").wait_for()
+    assert page.locator("#vsLogit").inner_text()  # both baselines are shown
+    assert page.locator("tbody tr").count() == 5
     page.screenshot(path=Path(gettempdir()) / f"lab-{width}.png", full_page=True)
     page.select_option("#event", "shift")
     page.fill("#demand", "80")
     page.click("form button")
-    page.locator("#outcome").wait_for()
+    page.locator("#vsFastest").wait_for()
     page.locator("#step").press("ArrowLeft")
     assert page.locator("#clock").inner_text() == "6:30"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if combined:
         page.reload()
-        page.locator("#outcome").wait_for()
+        page.locator("#vsFastest").wait_for()
         assert page.input_value("#event") == "shift"
         assert page.input_value("#demand") == "80"
         assert page.locator("#clock").inner_text() == "6:30"
         page.fill("#demand", "0")
         page.click("form button")
-        page.get_by_text("Similar total time").wait_for()
+        page.get_by_text("Similar total time").first.wait_for()
     print("Passed at width", width, flush=True)
 
 

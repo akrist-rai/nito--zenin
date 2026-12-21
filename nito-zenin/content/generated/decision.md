@@ -109,3 +109,50 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The audit (`research/2026-12-20/16-site-audit.md`) found that a visitor could read every page and never learn that the only coordination result is synthetic, that it depends on the baseline, or that no ride-hailing app is connected. The old site was a manual for a local tool; the owner's question is whether the idea works.
 **Considered.** Keeping the guide as it was and adding one "limitations" page (rejected: people read the first page and the numbers next to the claims, not a page at the end).
 **Cost if wrong.** The how-to pages are one click further from the home page. URLs of the existing pages are unchanged, so no link breaks.
+
+## D19 · 2026-12-21 09:03 · Show both baselines side by side in the Route lab, and keep the lab's headline from standing alone
+**Decision.** The lab now shows five policies, two result boxes (against everyone-takes-the-fastest and against softmax riders), a saving column for each baseline on every table row, a "Simulated" notice above the controls, and a plain 40-run summary under the table. The Route lab page repeats the same two numbers. The old "X% less travel time" box that compared only with the herd is gone.
+**Why.** The lab already received the softmax policy from the server and discarded it, so a reader saw 9.5% and nothing else. Against softmax riders the same run saves 0.1%. Showing one number without the other is the misleading part, not either number alone.
+**Considered.** A dropdown to choose the baseline (rejected: the default view would still hide one); hiding the herd baseline (rejected: it is what makes the allocator look good, and readers should see why).
+**Cost if wrong.** The lab is busier. The numbers in the 40-run summary are typed text, so they go stale if the replay code or the default changes; a test on the Python side pins the replay logic, and the page says how to reproduce them.
+
+## D20 · 2026-12-21 09:03 · Publish no detector speed, miss or false-alarm figures; describe the method only
+**Decision.** Remove "warning after one minute", "two low shares in a row" and the 3.35 vehicle-minute clear-road cost from the Route lab page, the lab text and the findings. Say in words what the monitor does, say it is being replaced by a sequential (CUSUM) detector, and say no speed figure is claimed yet. A test fails the build if those phrases come back. The lab still shows, per window, whether its current monitor raised a warning.
+**Why.** The detector comparison is not final, and the old figure came from a drop (40% to 2%) so large that a one-minute catch is close to guaranteed. Quoting it would repeat an overclaim the review found.
+**Considered.** Keeping the old figures with a caveat (rejected: a number with a caveat is still the number people remember).
+**Cost if wrong.** The page is less concrete about the thing the project wants to claim most. The evidence table marks the row "unproven" and names the pending note, so it is easy to fill in later.
+**Needs update later.** `findings.md` (section 3), `evidence.md` (learning from behaviour), `route-lab.md` (clear-road section), `architecture.md` (share detector row) once `11-detector-comparison.md` is final.
+
+## D21 · 2026-12-21 09:03 · Relax the old rule that the guide ships only traveller pages
+**Decision.** Change the test that listed exactly nine pages and banned the words "architecture", "benchmark" and "ST-Mamba" from the guide. It now lists the new pages and the two generated-input folders, and still bans "Kaggle", "API reference" and links into `learning/`.
+**Why.** The rule was an earlier decision to keep research talk out of a trip-planning guide. The owner has said the content is not good enough, and the review says the guide's job is to state what is and is not shown. That cannot be done without those words. Keeping the rule would have meant deleting the evidence.
+**Considered.** Moving the evidence to a second site (rejected: more to deploy, and the planner guide is where people land).
+**Cost if wrong.** The guide is larger and less focused on the planner. The planner pages keep their own group and navigation, and their URLs did not change.
+
+## D22 · 2026-12-21 09:03 · Generate the decision log and data status pages from their sources, with a committed fallback
+**Decision.** The Decision log page is rendered from the repository-root `decision.md`: `npm run build` and `npm test` first run a small sync step that copies it into `content/generated/decision.md`. The Data status page is rendered from a committed JSON snapshot written by `python -m india.status_snapshot`; the site build never reads `output/`. The docs workflow now also runs when `decision.md` changes.
+**Why.** Hand-copied text goes stale, and other agents keep appending to the log. The data page must show a stated date; reading a live archive at build time would hide which date it was.
+**Considered.** Reading `../decision.md` directly in the page code (rejected: a checkout without the file would fail to build). Committing no copy (same reason). Committing the copy and the sync both is the compromise: the build is self-healing and a bare checkout still works.
+**Cost if wrong.** The committed copy can lag behind the file between builds, and the data page lags until someone runs the script. Both pages show their own date so the lag is visible.
+
+## D23 · 2026-12-21 09:03 · Mark every claim with a status word, not only a colour; stack wide tables on phones
+**Decision.** Add five status labels (measured, simulated, assumed, unproven, not built) as small outlined words next to claims. Meaning is in the text, with border style as a secondary cue. On narrow screens, tables turn into labelled blocks instead of scrolling sideways.
+**Why.** The audit found that "synthetic" and "simulated" appeared on the site but never next to the figures they qualify. Colour alone fails for colour-blind readers and in print. The evidence table was unreadable at 390 px width in a screenshot check.
+**Considered.** A legend page only (rejected: people do not scroll back to a legend).
+**Cost if wrong.** More visual noise in prose. Unknown label names fail the build, so typos cannot ship as plain text.
+
+## D24 · 2026-12-21 09:03 · Include a heavy-load result, with its limits, and leave the legacy copies alone
+**Decision.** Report that the saving against softmax riders rises from about 0.2% at the default 36 trips to 7.0% and 8.6% at 90 and 120 trips (delay scenario, seeds 100 to 139), and call it a stress test of a badly overloaded junction. Do not edit the older `web/` and `docs/nito-zenin/` copies, which still say "four policies".
+**Why.** Leaving the number out would make the site look like it only reports bad news for the allocator; it is the one place where coordination still helps against realistic riders, and the repo's own command reproduces it. The older copies are scheduled for removal in the cleanup plan, and editing them would enlarge the review.
+**Considered.** Quoting only the default-demand results (rejected: that is selecting the number that suits the conclusion).
+**Cost if wrong.** A reader may over-read the heavy-load row. The pages say the junction is overloaded in every policy and that this is not a prediction for a city.
+## D25 · 2026-12-21 09:04 · Accept the Python CI with two extra dev packages and a notebook lint exclusion
+**Decision.** Keep the Python CI workflow as committed: `requirements-dev.txt` carries `onnx` and `xgboost-cpu` beyond the plan, and the lint step skips `*.ipynb`.
+**Why.** Without `onnx`, three export tests fail; without `xgboost`, two router tests skip silently, so CI would report green while testing less. Ruff finds 7 pre-existing issues in 3 notebooks, and fixing notebooks is outside a CI task.
+**Considered.** Cleaning the notebooks in the same task (rejected: widens the diff); linting notebooks and tolerating a red CI (rejected: a red CI teaches people to ignore it).
+**Cost if wrong.** Notebooks stay unlinted until cleaned, and the xgboost pin is duplicated with `requirements-router.txt`. Both are logged as follow-ups.
+## D26 · 2026-12-21 09:04 · Flagship design: combine models softly, split traffic with the allocator, choose by measured metrics
+**Decision.** Keep ST-Mamba as the primary forecaster, take the slow-speed alert from the risk head, and adopt a model combiner only if it beats the previous rung of the ablation ladder. Drop the idea of XGBoost choosing between models or routes per request. Route splitting stays with the marginal-cost allocator plus damping, a probability floor and per-rider random sampling.
+**Why.** Measured on real METR-LA (13 validation days): a perfect per-window selector would gain only 1.5–3% over ST-Mamba, the learned gate equals a time-of-day rule and does not beat "always ST-Mamba", and a learned soft blend is no better than a fixed 80/20 blend. The classical-model findings replicate on PEMS-BAY. A per-request classifier gives identical answers for identical inputs, so it sends everyone the same way.
+**Considered.** Building the hard router as the headline feature (rejected: bounded gain, only a compute saving); a deep meta-network (rejected: 13 days of data).
+**Cost if wrong.** If a combiner does beat the ladder on more days and seeds, we add it later; the design keeps a slot for it. The numbers come from one 13-day block and one seed per model.

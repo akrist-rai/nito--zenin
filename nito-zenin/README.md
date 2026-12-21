@@ -63,6 +63,13 @@ For custom ports, set `NITO_APP_URL` and `NITO_GUIDE_URL` when running the brows
 
 ## Publishing
 
-Edit the homepage and eight articles in `content/`. Keep the article list in `src/lib/content.ts` and the homepage links in sync. Diagrams live in `src/diagrams/`. Historical examples in `reference/` stay outside the export.
+Edit the homepage and the articles in `content/`. Keep the article list (`SLUGS`) in `src/lib/content.ts`, the homepage links and `tests/traffic.test.mjs` in sync. Every number on a page needs its scope next to it (simulated or real, which data, how many runs, which assumption); use the `{tag:measured}`, `{tag:simulated}`, `{tag:assumed}`, `{tag:unproven}` and `{tag:not-built}` labels.
+
+Two pages are generated and must not be edited by hand:
+
+- **Decision log**: rendered from the repository-root `decision.md`. `npm run build` and `npm test` first run `tools/sync-decision-log.mjs`, which copies it to `content/generated/decision.md`. Set `DECISION_LOG=/path/to/decision.md` to use another source. The committed copy is only a fallback for a checkout without the file.
+- **Data status**: rendered from `content/data/data-status.json`. Refresh it from the repository root with `python -m india.status_snapshot --out nito-zenin/content/data/data-status.json` (it reads only snapshot timestamps from `output/india`). The build never reads the archive.
+
+The proposed-architecture diagram is `public/architecture/target-architecture.html`, copied from `research/2026-12-20/diagrams/`. Diagrams live in `src/diagrams/`. Historical examples in `reference/` stay outside the export.
 
 The Pages workflow tests both frontends and publishes only `nito-zenin/out/`. Set `NEXT_PUBLIC_BASE_PATH` to the host subdirectory and `NEXT_PUBLIC_APP_URL` to a separately configured planner URL before building. With no planner URL the guide links to the reader’s own loopback service. The local API, archives and city routes stay off Pages.
