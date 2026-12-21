@@ -42,6 +42,11 @@ TOY_LINKS = {
     "slow": Link(seconds=780, capacity=70),
 }
 TOY_BATCH = Batch(trips=100, routes={"fast": ("fast",), "slow": ("slow",)})
+# Report 13's toy network, used only for the post-hoc sensitivity in the note.
+R13_LINKS = {
+    "fast": Link(seconds=600, capacity=55),
+    "slow": Link(seconds=780, capacity=55),
+}
 EPS = 0.02  # exploration floor per route in "shared"
 LAM = 0.5  # damping step in "shared"
 MODES = ("central", "blind", "shared")
@@ -70,7 +75,7 @@ def run_providers(
     if mode not in MODES:
         raise ValueError(f"Unknown mode {mode!r}")
     if type(k) is not int or k < 1:
-        raise ValueError("Need at least one provider")
+        raise ValueError("k must be a positive int")
     counts = {name: 0 for name in batch.routes}
     advised = []
 
