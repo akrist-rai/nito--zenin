@@ -36,7 +36,7 @@ The Indian map uses sampled bus corridors for a separate group-routing scenario 
 
 The [combined site](nito-zenin/README.md) contains the [trip planner](http://127.0.0.1:8787/), [Route lab](http://127.0.0.1:8787/lab.html) and [illustrated guide](http://127.0.0.1:8788/). Use the commands above to run them together. The planner reads saved bus observations, supports signal search, compares three route objectives and exports GeoJSON. The Pages workflow publishes the static guide only.
 
-The earlier standalone projects remain in `docs/nito-zenin/` and `web/`. Their original preview command still works. Use `python -m scripts.preview_sites --site-root nito-zenin` for the combined build.
+The first-generation guide (`docs/nito-zenin/`) and planner (root `web/`) were retired. They stay retrievable from the git tag `legacy-sites-2026-12-20`. Use `python -m scripts.preview_sites --site-root nito-zenin` for the combined build.
 
 Read the [design record](research/2026-12-17/forecast-and-product-plan.md) and the [training budget experiment](research/2026-12-17/training-budget.md). The hourly challenger trains spatial Mamba for 18 epochs with a 12-fold outlier weight in the selector. Separate event estimates require an improvement over historical frequencies on later local observations. Until then the map shows probabilities as unavailable.
 
@@ -75,7 +75,7 @@ Build the upload containing your current local code with `python3 scripts/packag
 - [Product documentation](https://akrist-rai.github.io/nito--zenin/)
 - [System design](research/2026-12-14/system-design.md), [research synthesis](research/2026-12-14/synthesis.md), [82-paper catalog](research/2026-12-14/bibliography.md)
 - [Experiment protocol](research/2026-12-14/experiment-plan.md) and [Kaggle notebook](notebooks/kaggle_research.ipynb)
-- [API reference](docs/nito-zenin/reference/articles/api.md)
+- [API reference](nito-zenin/reference/articles/api.md)
 
 **Public API status** — the bundled model is trained on synthetic data. METR-LA results here are validation only. This forecast endpoint has no live traffic feed or dispatch functionality. The local Route lab runs separately. The public API is live at https://nito-zenin-api.onrender.com; its interactive reference is at https://nito-zenin-api.onrender.com/docs. The Free host may sleep between requests.
 

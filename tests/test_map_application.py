@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 from india.observe import metrics
 
 
-@pytest.fixture(params=["web.server", "nito-zenin.web.server"])
-def server(request):
-    """Both previews should honour the same planner and coordination contracts."""
-    return import_module(request.param)
+@pytest.fixture
+def server():
+    """The planner backend honours the planner and coordination contracts."""
+    return import_module("nito-zenin.web.server")
 
 
 def test_plan_modes_time_and_coverage(tmp_path, monkeypatch, server):
@@ -108,25 +108,20 @@ def test_local_coordination_without_city_files(tmp_path, monkeypatch, server):
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize(
-    "site, planner, guide, backend",
-    [
-        (None, "web", "docs/nito-zenin", "web.server:app"),
-        ("nito-zenin", "nito-zenin/web", "nito-zenin", "nito-zenin.web.server:app"),
-    ],
-)
-def test_preview_pairs_matching_backend_and_guide(tmp_path, site, planner, guide, backend):
+@pytest.mark.parametrize("site", [None, "nito-zenin"])
+def test_preview_pairs_matching_backend_and_guide(tmp_path, site):
     from scripts.preview_sites import preview_targets
 
-    dist = tmp_path / planner / "dist"
-    export = tmp_path / guide / "out"
+    dist = tmp_path / "nito-zenin/web/dist"
+    export = tmp_path / "nito-zenin/out"
     dist.mkdir(parents=True)
     export.mkdir(parents=True)
     (dist / "index.html").write_text("planner")
+    args = (tmp_path,) if site is None else (tmp_path, site)
     with pytest.raises(SystemExit, match="Build the site first"):
-        preview_targets(tmp_path, site)
+        preview_targets(*args)
     (export / "index.html").write_text("guide")
-    assert preview_targets(tmp_path, site) == (backend, export)
+    assert preview_targets(*args) == ("nito-zenin.web.server:app", export)
 
 
 def test_unreadable_city_file_is_reported_without_blocking_replay(tmp_path, monkeypatch, server):
