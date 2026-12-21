@@ -76,7 +76,7 @@ def roads(bg, residual, extra, caution=0):
     }
 
 
-def run_policy(policy, windows, demand, typical):
+def run_policy(policy, windows, demand, typical, theta_s=30.0):
     residual = Counter()
     history = []
     total = other = overflow = 0
@@ -123,7 +123,7 @@ def run_policy(policy, windows, demand, typical):
                     n: sum(estimate[k].time(0) for k in ROUTES[n])
                     for n in group.routes
                 }
-                for n, c in logit_counts(group.trips, eta).items():
+                for n, c in logit_counts(group.trips, eta, theta_s).items():
                     counts[n] += c
                     for k in ROUTES[n]:
                         loads[k] += c
@@ -153,13 +153,13 @@ def run_policy(policy, windows, demand, typical):
     }
 
 
-def replay(seed=7, demand=36, event="delay"):
+def replay(seed=7, demand=36, event="delay", theta_s=30.0):
     if event not in ("none", "delay", "shift") or not 0 <= demand <= 120:
         raise ValueError("Invalid replay")
     profile, windows = scenario(seed, event)
     # Evaluate on departures unseen during both fitting and cycle selection.
     typical = profile.typical_s
-    policies = {p: run_policy(p, windows, demand, typical) for p in POLICIES}
+    policies = {p: run_policy(p, windows, demand, typical, theta_s) for p in POLICIES}
     first = next((i for i, w in enumerate(windows) if w["event"] and w["alert"]), None)
     return {
         "scope": "synthetic",
