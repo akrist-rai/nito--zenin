@@ -1,6 +1,6 @@
 import {realpathSync} from 'node:fs';
 import {stat} from 'node:fs/promises';
-import {basename, join, sep} from 'node:path';
+import {join, sep} from 'node:path';
 import Koa, {type Context, type Middleware} from 'koa';
 import compress from 'koa-compress';
 import send from 'koa-send';
@@ -45,10 +45,9 @@ const CACHE_HASHED = 'public, max-age=31536000, immutable';
 const CACHE_HTML = 'no-cache';
 const CACHE_OTHER = 'public, max-age=3600';
 
-/** Files whose name carries a content hash: SvelteKit's `_app/immutable/`, or `name-HASH.ext` / `name.HASH.ext` (8+ chars with at least two capitals or digits, as Vite and SvelteKit emit). */
+/** SvelteKit puts every content-hashed file under `_app/immutable/`; nothing else is treated as immutable (date- or version-stamped names are not hashes). */
 export function isHashed(relPath: string): boolean {
-  if (relPath.startsWith('_app/immutable/')) return true;
-  return /[-.](?=(?:[a-z_-]*[A-Z0-9]){2})[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$/.test(basename(relPath)) && !/\.html?$/.test(relPath);
+  return relPath.startsWith('_app/immutable/');
 }
 
 /** Security headers on every response, including errors (Koa's own error handler would strip them). */

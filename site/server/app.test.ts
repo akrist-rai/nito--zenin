@@ -80,6 +80,9 @@ beforeAll(async () => {
   writeFileSync(join(buildDir, '.hidden'), 'dotfile');
   writeFileSync(join(buildDir, '_app/immutable/chunks/app.AbCd1234.js'), 'console.log(1)');
   writeFileSync(join(buildDir, 'assets/index-DiwrgTda.js'), 'console.log(2)');
+  writeFileSync(join(buildDir, 'data-2026-12-21.json'), '{}');
+  writeFileSync(join(buildDir, 'logo-2024-final.png'), 'png');
+  writeFileSync(join(buildDir, 'Roadmap-v2-Final.pdf'), 'pdf');
   writeFileSync(join(buildDir, 'assets/big.txt'), 'lorem ipsum '.repeat(500));
   writeFileSync(join(outside, 'secret.txt'), SECRET);
   writeFileSync(join(root, 'secret-sibling.txt'), SECRET);
@@ -164,11 +167,21 @@ describe('static files', () => {
       expect(r.headers.get('cache-control')).toBe('no-cache');
     }
 
-    for (const p of ['/_app/immutable/chunks/app.AbCd1234.js', '/assets/index-DiwrgTda.js']) {
+    for (const p of ['/_app/immutable/chunks/app.AbCd1234.js']) {
       const r = await fetch(`${main.url}${p}`);
       expect(r.status).toBe(200);
       expect(r.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
       expect(r.headers.get('content-type')).toContain('javascript');
+    }
+
+    // date- or version-stamped names are not hashes: never cached for a year
+    for (const p of ['/data-2026-12-21.json', '/logo-2024-final.png', '/Roadmap-v2-Final.pdf', '/assets/index-DiwrgTda.js']) {
+      const r = await fetch(`${main.url}${p}`);
+      expect(r.status, p).toBe(200);
+      const cc = r.headers.get('cache-control') ?? '';
+      expect(cc, p).not.toContain('immutable');
+      expect(cc, p).not.toContain('31536000');
+      expect(cc, p).toBe('public, max-age=3600');
     }
 
     const plain = await fetch(`${main.url}/favicon.svg`);

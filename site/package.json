@@ -17,7 +17,6 @@
   "devDependencies": {
     "@types/bun": "1.5.0",
     "@types/koa": "3.0.6",
-    "@types/koa__router": "15.0.0",
     "@types/koa-compress": "4.0.7",
     "@types/koa-send": "4.1.6",
     "typescript": "5.9.3"
