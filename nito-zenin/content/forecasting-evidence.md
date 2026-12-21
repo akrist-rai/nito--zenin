@@ -3,7 +3,9 @@ title: Forecasting evidence on real traffic
 date: Dec 21, 2026
 description: What was measured when the project's forecasting models were scored on real Los Angeles sensor data: which model is best, which gives the best alerts, whether a model "chooser" helps, and what the limits of the test are. Real data, but not India, and one 13-day window.
 group: The idea and the evidence
-order: 5
+order: 10
+status: {tag:measured}
+decisions: D26, D34
 ---
 
 ## The short version, and the limits first

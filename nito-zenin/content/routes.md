@@ -3,7 +3,7 @@ title: Comparing routes
 date: Dec 21, 2026
 description: Is the fastest route also the shortest, and is either of them cheap to drive? In this guide, we’ll compare three goals on the same pair of stops and watch how the answer changes through the day.
 group: Using the planner
-order: 10
+order: 15
 ---
 
 ## Three goals, one graph

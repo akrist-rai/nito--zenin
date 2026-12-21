@@ -3,7 +3,9 @@ title: Catching sudden route avoidance: the detector comparison
 date: Dec 21, 2026
 description: How quickly can a coordinator tell that riders have suddenly stopped choosing a route, and how often does it cry wolf? A simulated head-to-head of the old threshold rule and a binomial sequential (CUSUM) detector, with the threshold set by the false-alarm rate.
 group: The idea and the evidence
-order: 4
+order: 9
+status: {tag:simulated}
+decisions: D10, D11, D33
 ---
 
 ## The short version
@@ -82,7 +84,7 @@ Two other findings from the sweep. The reference share is learned from the first
 
 ## Where this stands
 
-- ShareCusum and the comparison are written and tested on a review branch (`phase-0-2-honest-benchmark`). They are **not merged** into the version of the Route lab and the allocator endpoint that this site describes, which still use ShareMonitor.
+- ShareCusum and the comparison are merged into the code (`controllers/patterns.py`, `experiments/detector_compare.py`) and tested. The Route lab's replay and the allocator endpoint **still use ShareMonitor**, so the lab does not show the new detector.
 - The results are for a binomial simulation. They do not show how a detector behaves on real rider data, where there is no such data yet. {tag:unproven}
 - The detector cannot tell a real problem from a change of mind. In the lab's clear-road scenario, acting on a warning cost a little total travel time. A detector that reacts faster can also act on a false alarm faster.
 

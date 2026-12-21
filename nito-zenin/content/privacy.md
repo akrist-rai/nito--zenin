@@ -3,7 +3,7 @@ title: Export and privacy
 date: Dec 21, 2026
 description: Where do our coordinates go when we plan a trip, what is in the file we export, and what is the design intent for rider data in the coordination experiment? The last part is a design, not a running system, and not legal advice.
 group: Help
-order: 14
+order: 19
 ---
 
 ## Who sees what

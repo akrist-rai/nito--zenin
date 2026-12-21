@@ -33,6 +33,7 @@ This site is documentation. It is a static page set: it has no map, no planner a
 
 ## Where to start
 
+- **If you like to read one idea at a time**, start with the [essays](/docs/essays/): each opens with a summary, shows a drawn picture and the real record or code, and ends with what we are not claiming.
 - **If you are an engineer**, read [what we found](/docs/findings/), then the [evidence table](/docs/evidence/), the [forecasting evidence](/docs/forecasting-evidence/), the [detector comparison](/docs/detector/) and the [proposed architecture](/docs/architecture/), which is a design and not built.
 - **If you work on city transport**, read [what we found](/docs/findings/) first, then [data status](/docs/data-status/) to see what real data exist, and [export and privacy](/docs/privacy/).
 - **If you are a student**, read the [glossary](/docs/glossary/), then the [Route lab](/docs/route-lab/): the herding problem is the interesting part.
@@ -44,6 +45,14 @@ This site is documentation. It is a static page set: it has no map, no planner a
 
 - [What we found](/docs/findings/): the review verdict in plain language.
 - [Evidence](/docs/evidence/): every claim with its status, number and scope.
+
+**Essays**
+
+- [Essays: the reasoning behind the numbers](/docs/essays/): the four essays below, in one place.
+- [Why not let one model pick the route?](/docs/why-not-one-model/): a classifier herds; an allocator splits.
+- [Why the first number was too good](/docs/why-the-first-number-was-too-good/): 9.09%, 0.18% and a table across rider sensitivity.
+- [Catching the sudden dodge](/docs/catching-the-sudden-dodge/): a running tally against a threshold, in simulation.
+- [How we collect city data](/docs/how-we-collect-city-data/): a feed with no history, and the real counts.
 
 **The idea and the evidence**
 

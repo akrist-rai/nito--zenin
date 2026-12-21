@@ -70,3 +70,30 @@ def test_temperature_sweep_quoted_on_the_site():
         assert paired_saving(rs["none"], "logit") == pytest.approx(none, abs=0.005), theta
         assert paired_saving(rs["shift"], "logit") == pytest.approx(shift, abs=0.005), theta
         assert wins(rs["none"]) == wins(rs["shift"]) == 40, theta
+
+
+def test_replay_window_shown_in_the_essay():
+    """The first essay shows window 13 (index 12) of replay(7, 36, 'delay'); every value is checked here."""
+    r = replay(7, 36, "delay")
+    w = r["windows"][12]
+    assert (w["elapsed_s"], w["event"], w["incident_s"], w["share"], w["alert"]) == (390, True, 90, 0.0, False)
+    assert round(w["reference"], 2) == 0.41
+    counts = {p: dict(r["policies"][p]["history"][12]["counts"]) for p in ("fastest", "logit", "coordinated")}
+    assert counts["fastest"] == {"B": 24, "D": 12}
+    assert counts["logit"] == {"A": 8, "B": 13, "C": 3, "D": 7, "E": 5}
+    assert counts["coordinated"] == {"A": 3, "B": 21, "C": 0, "D": 7, "E": 5}
+    minutes = {p: round(r["policies"][p]["history"][12]["minutes"], 1) for p in counts}
+    assert minutes == {"fastest": 214.4, "logit": 192.5, "coordinated": 204.9}
+    assert {p: round(r["policies"][p]["minutes"]) for p in ("fastest", "logit", "coordinated")} == {
+        "fastest": 6918, "logit": 6263, "coordinated": 6258}
+    # in this window the softmax riders lost the least, which the essay says in words
+    assert minutes["logit"] < minutes["coordinated"] < minutes["fastest"]
+
+
+def test_share_strip_figure_is_a_real_draw_of_assign_riders():
+    """src/diagrams/share-strip.svg and the essay show this draw: B A B B B A B A B B (7 of 10 on B)."""
+    from controllers.splitting import assign_riders
+
+    out = assign_riders({"A": 0.3, "B": 0.7}, [f"r{i}" for i in range(1, 11)], 7)
+    assert "".join(route for route, _ in out.values()) == "BABBBABABB"
+    assert {p for _, p in out.values()} == {0.3, 0.7}

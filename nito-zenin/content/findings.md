@@ -4,6 +4,8 @@ date: Dec 21, 2026
 description: An independent review of the project on 20 December 2026 found that the engineering is careful but the headline claims run ahead of the evidence. Here is the verdict in plain language, with the numbers and where each one comes from.
 group: Start here
 order: 1
+status: {tag:measured} {tag:simulated} {tag:unproven}
+decisions: D03, D09, D26, D36
 ---
 
 ## The verdict
@@ -75,13 +77,13 @@ The monitor in the Route lab is a fixed threshold rule. A sequential detector (a
 - At 20 choices per window the new detector raised fewer false alarms: 10.6 against 13.9 alert onsets per block of 40,000 windows. That gap is within block-to-block noise, so we do not call the two matched.
 - The new detector's threshold was set by **false-alarm rate**, not by speed. An earlier threshold of 7 looked fine on one block and **failed out of sample** (a false alarm about every 1,930 windows, under the target of 2,000), so it was raised to 8 at the cost of one more window of delay.
 
-This is a simple controlled case: a step change in an otherwise constant share, with independent riders. It does not show how the detector behaves on real riders, and the new detector is on a review branch and **not yet in the Route lab**. {tag:unproven} The detector also cannot tell a real problem from a change of mind: acting on a warning when the road was actually clear made total travel time slightly worse in simulation.
+This is a simple controlled case: a step change in an otherwise constant share, with independent riders. It does not show how the detector behaves on real riders, and the new detector is in the code but **not yet in the Route lab**, which still uses the old rule. {tag:unproven} The detector also cannot tell a real problem from a change of mind: acting on a warning when the road was actually clear made total travel time slightly worse in simulation.
 
 *Sources: report 06 and the detector comparison note (`11-detector-comparison.md`).*
 
 ## 4. Many apps at once can herd {#herding}
 
-In reality there is not one coordinator. There are several apps, each advising its own riders without seeing the others' advice. In a toy test on a seven-link network, 8 apps that each ran an optimal allocator on their own riders used **11% more vehicle-minutes** than one central allocator (6,747 against 6,065). A shared record of expected load per route, with each app drawing riders at random from it, recovered almost all of that (6,092, within 0.4%). {tag:simulated}
+In reality there is not one coordinator. There are several apps, each advising its own riders without seeing the others' advice. In two toy networks, apps that each ran an optimal allocator on their own riders used more vehicle-minutes than one central allocator: **+11%** for 8 apps in the first toy, and between +47% and +202% for 8 apps when it was re-run in two others. The size depends on the toy; do not quote it. A shared record of expected load per route, with each app drawing riders at random from it, recovered almost all of the loss in the toys (+0.19% at 8 apps in the re-run, a best case that assumes the record is perfect). {tag:simulated} See the [essay](/docs/why-not-one-model/).
 
 This is the most realistic version of the problem, and it is a design we have not built. See the [proposed architecture](/docs/architecture/). The toy shows the failure mode and the fix's direction, not how big either is in a real city.
 
@@ -106,7 +108,7 @@ Nothing like this exists for India yet, and the public forecast service serves a
 
 Five Indian cities are collected every cycle. After about four days each has 15 to 19 usable hourly pairs against 72 needed. The hours from midnight to 6 a.m. India time have no pair at all. {tag:measured}
 
-The main reason was not the feed, which refreshes every 10 minutes. It was the laptop doing the collecting going to sleep, which stretched and broke the hourly chain. A fix is on a review branch. Until enough data exist the planner uses the provider's typical-day profile.
+The main reason was not the feed, which refreshes every 10 minutes. It was the laptop doing the collecting going to sleep, which stretched and broke the hourly chain. The fix is merged, and a cloud collector has been built to cover the night; see [how we collect city data](/docs/how-we-collect-city-data/). Until enough data exist the planner uses the provider's typical-day profile.
 
 *Source: report 07. Decision [D13](/docs/decision-log/#D13).*
 

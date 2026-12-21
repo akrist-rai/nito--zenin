@@ -3,7 +3,9 @@ title: Data status
 date: Dec 21, 2026
 description: How much real Indian bus-speed data do we have? A per-city table of snapshots, usable hourly pairs and which hours of the day are covered, from a dated snapshot of the saved archive.
 group: The idea and the evidence
-order: 6
+order: 11
+status: {tag:measured}
+decisions: D08, D13, D28, D38
 ---
 
 ## Why this page exists
@@ -28,7 +30,7 @@ Pune is not collected, because its feed was not fresh enough.
 
 ## Why it has been slow
 
-Most of the hourly pairs that continuous collection would have produced were lost: only about a fifth of the ideal chain exists. The main cause was that the laptop doing the collecting went to sleep or was switched off, which broke the hourly chain. The feed itself refreshes every 10 minutes. A fix (wall-clock scheduling and retries on a failed fetch) is on a review branch, and a cloud collector that does not sleep is being prepared. Neither is deployed as part of this site. See [what we found](/docs/findings/#data) and the [decision log](/docs/decision-log/#D13).
+Most of the hourly pairs that continuous collection would have produced were lost: only about a fifth of the ideal chain exists. The main cause was that the laptop doing the collecting went to sleep or was switched off, which broke the hourly chain. The feed itself refreshes every 10 minutes. A fix (wall-clock scheduling and retries on a failed fetch) has been merged, and a cloud collector that does not sleep has been built; its scheduled runs were not yet confirmed when this was written. See [how we collect city data](/docs/how-we-collect-city-data/). See [what we found](/docs/findings/#data) and the [decision log](/docs/decision-log/#D13).
 
 ## Refreshing this page
 

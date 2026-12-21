@@ -3,7 +3,7 @@ title: Understanding forecasts
 date: Dec 21, 2026
 description: What does the planner's "next hour" actually rest on today? For Indian cities, mostly the typical day. A learned model is locked until a city has 72 hourly pairs, and none has. Here is what is running, what is locked, and what the real-data tests on Los Angeles show.
 group: Using the planner
-order: 13
+order: 18
 ---
 
 ## What is running today

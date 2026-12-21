@@ -3,7 +3,7 @@ title: Glossary
 date: Dec 21, 2026
 description: Each term the guide uses, defined once, in plain words. Terms are listed alphabetically.
 group: Help
-order: 16
+order: 21
 ---
 
 ## Terms
@@ -18,9 +18,13 @@ order: 16
 
 **Capacity.** How many trips a route can take before it slows sharply. In the lab the capacities are invented. In the planner's group test every link is given the same invented budget.
 
+**Classifier.** A model that picks a label (here: which route is faster). Given the same inputs it gives the same label, which is why it cannot split a crowd. See [why not let one model pick the route](/docs/why-not-one-model/).
+
 **CUSUM.** A cumulative-sum test: it adds up small signs of a change over time and warns when the total crosses a threshold. The threshold sets how often it cries wolf. See the [detector page](/docs/detector/).
 
 **Herding.** Many riders being sent to the same route at once, so the "best" route jams. It happens when everyone receives the same advice, or several apps each advise alone.
+
+**Propensity.** The chance with which a rider was given the route they were given. Logging it lets a later study tell the effect of advice from what would have happened anyway.
 
 **Hourly pair.** Two saved snapshots whose source times are 60 to 80 minutes apart, with no gap. Used to check how good an hour-ahead forecast was. See [data status](/docs/data-status/).
 

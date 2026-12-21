@@ -3,7 +3,9 @@ title: Route lab
 date: Dec 21, 2026
 description: Does coordinating routes beat letting riders choose for themselves? [Open the Route lab]({{lab}}) and compare five ways of choosing routes against two baselines. It is a simulation on an invented network, and it runs without any city data.
 group: The idea and the evidence
-order: 3
+order: 8
+status: {tag:simulated}
+decisions: D09, D19, D36
 ---
 
 ## What the lab is, and is not

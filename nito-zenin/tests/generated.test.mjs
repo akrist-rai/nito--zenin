@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {getPage, getPages, getHome} from '../src/lib/content.ts';
 import {render} from '../src/lib/markdown.ts';
-import {decisionLogMarkdown, dataStatusMarkdown, parseDecisions} from '../src/lib/generated.ts';
+import {redact, decisionLogMarkdown, decisionListHtml, dataStatusMarkdown, parseDecisions, summaryLine, themesFor, THEMES} from '../src/lib/generated.ts';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
 
 const options = {href: (u) => u, diagram: () => ''};
 const SAMPLE = `# Decision log
@@ -20,20 +24,54 @@ Intro paragraph.
 **Decision.** Reverses D01. Not D99, and not \`D01\` in code.
 `;
 
-test('Decision log: one anchored heading per entry, an index, and references linked', () => {
+test('Decision log: one anchored row per entry, a one-line summary, themes, filters and references linked', () => {
   const {entries} = parseDecisions(SAMPLE);
   assert.deepEqual(entries.map((e) => e.id), ['D01', 'D02']);
+  assert.ok(entries.every((e) => e.themes.length >= 1));
   const md = decisionLogMarkdown(SAMPLE);
-  const html = render(md, options);
-  assert.match(html, /<h2 id="D01">D01 · 2026-12-20 · First<\/h2>/);
-  assert.match(html, /<h2 id="D02">D02 · 2026-12-21 08:50 · Second \| with a pipe<\/h2>/);
+  assert.match(md, /^::decisionlog$/m);
+  assert.match(md, /## All decisions \{#index\}/);
+  const html = render(md, {...options, decisions: () => decisionListHtml(SAMPLE, options)});
+  assert.match(html, /<tr class="dec" id="D01" data-themes="[a-z ]+">/);
+  assert.match(html, /<tr class="dec" id="D02"/);
   assert.match(html, /<h2 id="index">All decisions<\/h2>/);
   assert.match(html, /<a href="#D02">D02<\/a>\./); // D02 referenced in D01 becomes a link
   assert.match(html, /<code>D01<\/code>/);       // but not inside code
   assert.ok(!html.includes('D99</a>'));            // and unknown ids are left alone
-  assert.ok(!html.includes('---'));
-  // labels start new paragraphs rather than running together
-  assert.equal((html.match(/<p><strong>Decision\.<\/strong>/g) || []).length, 2);
+  assert.match(html, /<th scope="col">Cost if wrong<\/th>/);
+  assert.match(html, /<input type="radio" name="dec-theme" id="dec-all" checked>/);
+  assert.match(html, /<details><summary>Full entry/);
+  assert.equal(summaryLine(entries[0].body), 'Do a thing, see D02.');
+  assert.throws(() => render('::decisionlog', options), /only available/);
+});
+
+test('The public log hides account names and machine paths without editing the source', () => {
+  assert.equal(redact('Created `akrist-rai/nito-zenin-collector` with --private'), 'Created the private collector repository with --private');
+  assert.equal(redact('see /run/media/x/y/z.md now'), 'see (a local path) now');
+  assert.equal(redact('plain text'), 'plain text');
+});
+
+test('Decision numbers must be unique and ascending (two agents once both wrote D33)', () => {
+  const dup = SAMPLE + '\n## D02 · 2026-12-22 · Again\n**Decision.** Duplicate.\n';
+  assert.throws(() => parseDecisions(dup), /D02 is a duplicate/);
+  const back = SAMPLE.replace('## D02', '## D00');
+  assert.throws(() => parseDecisions(back), /D00 is out of order/);
+  // The sync tool refuses the same file before copying it.
+  const dir = mkdtempSync(join(tmpdir(), 'declog-'));
+  writeFileSync(join(dir, 'decision.md'), dup);
+  const run = spawnSync(process.execPath, ['tools/sync-decision-log.mjs'], {env: {...process.env, DECISION_LOG: join(dir, 'decision.md')}, encoding: 'utf8'});
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /duplicate/);
+});
+
+test('Themes come from a [tag] in the title, then the hand-made table, then keywords, then "process"', () => {
+  const t = (id, title, body = '', table = {}) => themesFor(id, title, body, table);
+  assert.deepEqual(t('D40', '[detector, site] New thing'), {themes: ['detector', 'site'], title: 'New thing'});
+  assert.deepEqual(t('D01', 'Anything', '', {D01: ['data']}).themes, ['data']);
+  assert.deepEqual(t('D41', 'Run the collector in the cloud').themes, ['data']);
+  assert.deepEqual(t('D42', 'Something unrelated').themes, ['process']);
+  const table = JSON.parse(readFileSync(new URL('../content/data/decision-themes.json', import.meta.url), 'utf8')).themes;
+  for (const [id, list] of Object.entries(table)) for (const theme of list) assert.ok(THEMES.includes(theme), id + ' ' + theme);
 });
 
 test('Decision log: a source without entries is an error, not an empty page', () => {
@@ -44,7 +82,7 @@ test('The Decision log page lists every entry of the copied source and is curren
   const page = getPage('decision-log');
   const copy = readFileSync(new URL('../content/generated/decision.md', import.meta.url), 'utf8');
   const {entries} = parseDecisions(copy);
-  assert.ok(entries.length >= 17);
+  assert.ok(entries.length >= 38);
   for (const e of entries) assert.ok(page.html.includes(`id="${e.id}"`), e.id);
   assert.equal(page.dateLabel, 'Latest entry');
   // build and test scripts sync first, so a stale copy here means the sync step is broken.
@@ -122,7 +160,7 @@ test('Detector figures on the site match the final comparison note and say what 
   const evidence = getPage('evidence').body;
   for (const needle of ['34.5%', '10.6', '13.9', '75.5%', 'failed out of sample']) assert.ok(evidence.includes(needle), 'evidence lacks ' + needle);
   // The lab does not run the new detector, and the page must say so.
-  assert.match(page, /not merged|not in the Route lab/);
+  assert.match(page, /still use ShareMonitor|does not show the new detector/);
 });
 
 test('Forecasting evidence states its limits and uses only the figures that are not cut off', () => {
