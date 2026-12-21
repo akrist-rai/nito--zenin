@@ -87,11 +87,12 @@ export function validateChart(name: string, s: ChartSpec): void {
     if (!s.xlabel || !s.ylabel) fail('needs xlabel and ylabel');
     for (const se of s.series!) {
       if (!se.name || !se.points?.length) fail('a series needs a name and points');
-      se.points.forEach((p) => { if (!Array.isArray(p) || p.length !== 2) fail(`${se.name}: a point is [x, y]`); finite(p[0], se.name + ' x'); finite(p[1], se.name + ' y'); });
-      for (let i = 1; i < se.points.length; i++) if (se.points[i][0] < se.points[i - 1][0]) fail(`${se.name}: x must not decrease`);
+      const pts = se.points!;
+      pts.forEach((p) => { if (!Array.isArray(p) || p.length !== 2) fail(`${se.name}: a point is [x, y]`); finite(p[0], se.name + ' x'); finite(p[1], se.name + ' y'); });
+      for (let i = 1; i < pts.length; i++) if (pts[i][0] < pts[i - 1][0]) fail(`${se.name}: x must not decrease`);
       se.band?.forEach((b) => { finite(b[0], se.name + ' band x'); finite(b[1], se.name + ' band lo'); finite(b[2], se.name + ' band hi'); if (b[1] > b[2] + 1e-12) fail(`${se.name}: band lo above hi`); });
-      if (s.xlog && se.points.some((p) => p[0] <= 0)) fail(`${se.name}: a log axis needs positive x`);
-      if (s.ylog && se.points.some((p) => p[1] <= 0)) fail(`${se.name}: a log axis needs positive y`);
+      if (s.xlog && pts.some((p) => p[0] <= 0)) fail(`${se.name}: a log axis needs positive x`);
+      if (s.ylog && pts.some((p) => p[1] <= 0)) fail(`${se.name}: a log axis needs positive y`);
     }
     s.hlines?.forEach((h) => { finite(h.y, 'hline'); if (!h.label) fail('an hline needs a label'); });
     s.vlines?.forEach((v) => { finite(v.x, 'vline'); if (!v.label) fail('a vline needs a label'); });
@@ -527,7 +528,7 @@ function timeline(id: string, s: ChartSpec): string {
   const x0 = 6, x1 = W - 12, X = (v: number) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
   const parts: string[] = [];
   const ticks = niceTicks(lo, hi, 6);
-  for (const t of ticks) parts.push(`<text class="viz-tick" x="${r1(X(t))}" y="18" text-anchor="${X(t) - x0 < 12 ? 'start' : x1 - X(t) < 12 ? 'end' : 'middle'}">${tickFmt(t)}${s.unit && t === ticks[ticks.length - 1] ? ' ' + esc(s.unit) : ''}</text>`);
+  for (const t of ticks) parts.push(`<text class="viz-tick" x="${r1(X(t))}" y="18" text-anchor="${X(t) - x0 < 12 ? 'start' : x1 - X(t) < 12 ? 'end' : 'middle'}">${tickFmt(t)}</text>`); // the unit goes under the last lane, so it never collides with a tick
   let y = 30;
   for (const lane of lanes) {
     parts.push(`<text class="viz-label" x="${x0}" y="${y + 20}">${esc(lane.label)}</text>`);
@@ -554,6 +555,7 @@ function timeline(id: string, s: ChartSpec): string {
     }
     y = sy + sh + 14 + rows * 21 + 10;
   }
+  if (s.unit) { parts.push(`<text class="viz-tick" x="${x1}" y="${y + 14}" text-anchor="end">${esc(s.unit)} →</text>`); y += 22; }
   return shell(id, s, y + 4, parts.join(''));
 }
 

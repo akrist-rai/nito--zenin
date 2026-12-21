@@ -33,13 +33,13 @@ decisions: D03, D08, D10, D11, D22, D23, D26, D30, D31, D32, D36, D44, D45, D46,
 ::chart mae-ci | The problem: several models, overlapping intervals. Paired on the same days, ST-Mamba beats the MLP by 0.135 mph.
 
 :::compare Options we weighed
-### A. ST-Mamba as primary (chosen) {tag:measured}
+### ST-Mamba as primary (chosen) {tag:measured}
 Lowest error at every horizon from 15 to 60 minutes on the real validation block.
 +++
-### B. A deep meta-network over all models
+### A deep meta-network over all models
 Rejected: 13 days of data cannot train it honestly.
 +++
-### C. The cheapest model everywhere
+### The cheapest model everywhere
 Kept as the fallback; 0.135 mph worse.
 :::
 
@@ -60,10 +60,10 @@ Kept as the fallback; 0.135 mph worse.
 ::chart gate-features | The problem: an XGBoost gate that picks the model per window. Its best signal is the clock.
 
 :::compare Options we weighed
-### A. Always ST-Mamba, blend if anything (chosen) {tag:measured}
+### Always ST-Mamba, blend if anything (chosen) {tag:measured}
 A fixed 80/20 blend gains 0.012 mph; learned weights add nothing more.
 +++
-### B. XGBoost picks the model per request
+### XGBoost picks the model per request
 A perfect chooser gains 1.5% at most; the real gate scores 0.837 from the time of day alone, 0.839 with all features.
 :::
 
@@ -74,10 +74,10 @@ A perfect chooser gains 1.5% at most; the real gate scores 0.837 from the time o
 ::figure bottleneck | Three rows with a start, junctions N1 and N2, and an end. Doing nothing sends every car through N1, which jams. Telling everyone to avoid N1 sends every car through N2, which jams instead. Splitting keeps both under capacity. | The problem: "send everyone to the free node" moves the jam.
 
 :::compare Options we weighed
-### A. Marginal-cost allocator (chosen) {tag:simulated}
+### Marginal-cost allocator (chosen) {tag:simulated}
 Prices the delay each trip adds for everyone; the two-road toy settles at 33 fast and 67 slow.
 +++
-### B. A route classifier
+### A route classifier
 Identical riders get identical answers. Its ROC area falls from 0.986 offline to 0.004 once 80% follow it.
 :::
 
@@ -98,13 +98,13 @@ Identical riders get identical answers. Its ROC area falls from 0.986 offline to
 ::chart sensitivity-spark | The problem: the saving depends on who you compare with, and on an assumed rider temperature.
 
 :::compare Options we weighed
-### A. Herd and softmax side by side (chosen) {tag:simulated}
+### Herd and softmax side by side (chosen) {tag:simulated}
 9.09% against the herd, 0.18% against softmax riders, with the six-temperature sweep.
 +++
-### B. Quote 9.09% alone
+### Quote 9.09% alone
 Rejected: a herd jams by construction.
 +++
-### C. Quote 0.18% alone
+### Quote 0.18% alone
 Rejected: it is the low point of a curve that changes sign.
 :::
 
@@ -133,13 +133,13 @@ Rejected: it is the low point of a curve that changes sign.
 :::
 
 :::compare Options we weighed
-### A. Every 36 minutes (chosen) {tag:assumed}
+### Every 36 minutes (chosen) {tag:assumed}
 About 18, 16 and 14 pairs a day at 3, 6 and 12 minutes of run delay, in simulation.
 +++
-### B. Every 10 minutes
+### Every 10 minutes
 About 4,400 minutes a month: over the free allowance.
 +++
-### C. One 70-minute chain
+### One 70-minute chain
 Loses pairs whenever a run is late: 12, 12 and 9.
 :::
 
@@ -169,13 +169,13 @@ Generated | curves come from `export_technical_data.py`, re-checked against the 
 ## 13. Build-time pictures, words beside colours {#rendering}
 
 :::compare Options we weighed
-### A. Build-time SVG and MathML (chosen) {tag:measured}
+### Build-time SVG and MathML (chosen) {tag:measured}
 No script, font or request; every chart has a table view and a text alternative.
 +++
-### B. A chart or maths library
+### A chart or maths library
 Rejected: a runtime dependency for a few static figures.
 +++
-### C. Raster plots
+### Raster plots
 Rejected: no text alternative, blurry on phones.
 :::
 

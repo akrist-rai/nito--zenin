@@ -109,6 +109,7 @@ main {display:block;margin-top:2.9rem}
 /* annotated artefacts: real data with grey plain-language notes beside the fields */
 .post figure.annotated {margin:1.4em 0}
 .post figure.annotated figcaption.acap {margin:0;padding:.5rem 20px;background:#111;color:#e8e8e0;font:500 1rem/1.4 var(--mono)}
+.post figure.annotated figcaption.acap code {background:#333;color:#f4f4ee}
 .post figure.annotated pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .anote {color:#c4c0a8;font-style:italic}
 
@@ -276,6 +277,7 @@ main {display:block;margin-top:2.9rem}
 .formula .f-note {font:400 .9rem/1.4 var(--mono);color:var(--viz-sub)}
 .formula figcaption {font:500 .92rem/1.45 var(--mono);color:var(--ink);margin-top:.4rem}
 .post math {font-size:1.08em}
+@media (max-width:600px){.post figure.formula{padding:.6rem .6rem}.formula math{font-size:.95rem}}
 /* walkthrough: a diagram with numbered markers, explained by the same numbers below it */
 .post figure.walk {margin:1.6em 0 2em}
 .walk-fig svg {display:block;width:100%;height:auto;max-width:44rem}

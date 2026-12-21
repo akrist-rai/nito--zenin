@@ -34,7 +34,7 @@ decisions: D26, D36, D43
 t_\ell(x) = s_\ell \left( 1 + 0.35 \left( \frac{b_\ell + r_\ell + x}{c_\ell} \right)^2 \right) ;; travel time with x trips added; s free-flow seconds, c capacity, b background trips, r residual queue
 m_\ell(x) = (b_\ell + x + 1)\, t_\ell(x+1) - (b_\ell + x)\, t_\ell(x) ;; what one more trip adds for everyone on the link
 \mathrm{score}(p) = \left( \sum_{\ell \in p} \min(1, \max(0, 1 - \mathrm{spare}_\ell)),\; \sum_{\ell \in p} m_\ell + \kappa_\ell,\; \sum_{\ell \in p} t_\ell(x_\ell + 1) + \kappa_\ell \right) ;; compared in order: overflow, marginal cost, ETA; κ is the detector's caution seconds
-p^* = \arg\min \{ \mathrm{score}(p) : \mathrm{eta}(p) \le 1.2 \min_q \mathrm{eta}(q) \}
+p^* = \arg\min \, \{ \mathrm{score}(p) : \mathrm{eta}(p) \le 1.2 \min_q \, \mathrm{eta}(q) \}
 :::
 
 ::chart allocator-trace | The two marginal costs, trip by trip. Each trip goes to the cheaper road, so the curves meet and braid around the 33rd trip.

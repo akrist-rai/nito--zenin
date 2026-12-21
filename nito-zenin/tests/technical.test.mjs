@@ -100,6 +100,7 @@ test('Formulas compile to well-formed MathML and unknown commands fail', () => {
   assert.match(texToMathML('\\sum_{i}^{n} x', true), /<munderover>/);
   assert.match(texToMathML('\\frac{a}{b}'), /<mfrac><mrow><mi>a<\/mi><\/mrow><mrow><mi>b<\/mi><\/mrow><\/mfrac>/);
   assert.throws(() => texToMathML('\\nosuch{x}'), /unknown command/);
+  assert.match(texToMathML('\\text{alarm when }S'), /<mtext>alarm when\u00a0<\/mtext>/); // edge space survives
   assert.throws(() => texToMathML('\\frac{a}{b'), /missing \}/);
   const o = {href: (u) => u};
   const block = render(':::math Two formulas\na = b ;; note one\nc = \\frac{d}{e}\n:::', o);

@@ -121,7 +121,7 @@ svg('three-goals', 640, 270, 'The same start A and destination B drawn three tim
   const edges = [['A', 'N1'], ['A', 'N2'], ['N1', 'N3'], ['N2', 'N3'], ['N2', 'B'], ['N3', 'B']];
   const best = [['A', 'N1', 'N3', 'B'], ['A', 'N2', 'B'], ['A', 'N2', 'N3', 'B']];
   ['fastest', 'shortest', 'lowest fuel'].forEach((title, i) => {
-    const ox = i * 218 + 6, oy = 40;
+    const ox = i * 206 + 4, oy = 40; // 206 apart so the third B label ends inside 640
     const P = (k) => [base[k][0] + ox, base[k][1] + oy];
     p.text(ox + 100, 36, title, {size: 32, anchor: 'middle'});
     for (const [u, v] of edges) p.line(...P(u), ...P(v), {w: 1.9});
@@ -536,7 +536,7 @@ svg('detector-cusum', 640, 700, `The binomial CUSUM detector on one simulated tr
   code(p, X(2), 252, 'dashed: true share 0.40, then 0.24', {size: 14, fill: '#444'});
   p.rect(X(1) - 6, 48, X(20) - X(1) + 12, 18, {w: 1.6, dash: '4 5'}); code(p, X(10.5), 62, `warm-up: p0 = ${TR.rows[19].reference}`, {anchor: 'middle', size: 14}); mark(p, X(22) + 4, 58, 1);
   p.line(X(40.5), 70, X(40.5), 640, {w: 1.8, dash: '3 6'}); code(p, X(40.5) - 6, 296, 'drop', {anchor: 'end', size: 14});
-  mark(p, X(44), 150, 2); code(p, X(44) + 22, 156, 'evidence per window', {size: 14});
+  mark(p, X(44), 150, 2);
   // bottom panel
   hand(p, 20, 330, 'score', {size: 22}); code(p, 84, 330, 'S[t] = max(0, S[t-1] + evidence[t])', {size: 16}); mark(p, 610, 322, 3);
   p.line(56, 622, 620, 622, {w: 2.4}); p.line(56, 622, 56, 350, {w: 2.4});
@@ -545,7 +545,7 @@ svg('detector-cusum', 640, 700, `The binomial CUSUM detector on one simulated tr
   p.poly(rows.map((r) => [X(r.t), Yc(r.score)]), {w: 3.6});
   const a = rows.find((r) => r.t === TR.first_alarm);
   dot(p, X(a.t), Yc(a.score), 8); code(p, X(40) - 10, Yc(8) - 50, `alarm at t = ${a.t}`, {size: 15, bold: true, anchor: 'end'}); mark(p, X(a.t) - 28, Yc(a.score) - 4, 5);
-  code(p, 600, 360, 'clipped at 20; it keeps rising', {anchor: 'end', size: 13, fill: '#444'});
+  code(p, 70, 372, 'axis clipped at 20; the score keeps rising', {size: 14, fill: '#444'});
   for (const t of [1, 10, 20, 30, 40, 50]) code(p, X(t), 644, String(t), {anchor: 'middle', size: 14});
   code(p, 340, 680, 'window t (30 s each)', {anchor: 'middle', size: 15});
 }, 304);
@@ -569,7 +569,7 @@ svg('st-mamba', 640, 1012, `ST-Mamba internals with tensor shapes from the code 
   shape(718, 'last step h[:, -1]: [B, 207, 32]');
   layer(756, 92, `norm -> head = Linear(${c.d_model} -> 2 x ${c.horizons})`, ['mean = out[:12] + last observed z-speed', 'log-scale = out[12:].clamp(-4, 3)'], 6);
   shape(850, `mean, log-scale: [B, ${c.horizons}, ${c.nodes}]`);
-  layer(888, 104, 'outputs: 12 horizons x 5 min', ['+15 min = step 3, +30 = step 6, +60 = step 12', `stmamba_risk adds risk_head Linear(32 -> 12): P(speed < 35)`, `${MF.stmamba_params.toLocaleString('en')} params (risk variant ${MF.stmamba_risk_params.toLocaleString('en')})`], 7, {w: 4});
+  layer(888, 104, 'outputs: 12 horizons x 5 min', ['+15 min = step 3, +30 = step 6, +60 = step 12', `stmamba_risk: risk_head Linear(32->12), P(speed<35)`, `${MF.stmamba_params.toLocaleString('en')} params (risk variant ${MF.stmamba_risk_params.toLocaleString('en')})`], 7, {w: 4});
 }, 305);
 
 // T6. Data pipeline: feed -> collector -> snapshot -> 60-80 minute pairs -> gate tiers -> 72 pairs -> training.

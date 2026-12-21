@@ -18,7 +18,7 @@ order: 0
 
 ## The idea in one picture {#picture}
 
-::figure big-picture | The idea as a chain: the city feeds riders, riders use apps they already have (examples, none connected), the apps would tell a coordinator how many riders go where, and the coordinator runs an allocator that splits riders and a detector that notices sudden avoidance; advice flows back to the riders. | The owner's idea, drawn. Dashed boxes are not connected. The full story is on [the big picture](/docs/big-picture/).
+::figure big-picture | The idea as a chain: the city feeds riders, riders use apps they already have (examples, none connected), the apps would tell a coordinator how many riders go where, and the coordinator runs an allocator that splits riders and a detector that notices sudden avoidance; advice flows back to the riders. | The idea, drawn. Dashed boxes are not connected. The full story is on [the big picture](/docs/big-picture/).
 
 ## What each claim rests on {#status}
 

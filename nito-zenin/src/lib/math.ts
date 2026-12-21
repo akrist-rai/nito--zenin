@@ -64,7 +64,7 @@ class Parser {
       this.i += 1 + name.length;
       if (name === 'frac') { const a = this.group(), b = this.group(); return {xml: `<mfrac>${a}${b}</mfrac>`}; }
       if (name === 'sqrt') return {xml: `<msqrt>${this.group()}</msqrt>`};
-      if (name === 'text') return {xml: `<mtext>${esc(this.rawGroup())}</mtext>`};
+      if (name === 'text') return {xml: `<mtext>${esc(this.rawGroup()).replace(/^ +| +$/g, (m) => '\u00a0'.repeat(m.length))}</mtext>`}; // edge spaces would collapse in <mtext>
       if (name === 'mathrm' || name === 'operatorname') return {xml: `<mi mathvariant="normal">${esc(this.rawGroup())}</mi>`};
       if (ACCENT[name]) return {xml: `<mover accent="true">${this.group()}<mo>${ACCENT[name]}</mo></mover>`};
       if (name === 'left' || name === 'right') { this.ws(); const f = this.s[this.i] === '\\' ? (this.i += 2, this.s[this.i - 1]) : this.s[this.i++]; return {xml: `<mo>${esc(f === '.' ? '' : f)}</mo>`}; }
