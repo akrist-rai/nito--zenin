@@ -1,6 +1,6 @@
 {
  "type": "vbar",
- "title": "Median windows from the drop to the alarm (0.40 to 0.24)",
+ "title": "Median windows from the drop to the alarm (0.40 to 0.24), at 20, 40 or 15 choices per window",
  "desc": "Vertical bars of median detection delay in windows. 20 choices per window: old rule 8, CUSUM 7. 40 choices: old rule 5, CUSUM 4. At 15 choices the old rule never alerts and CUSUM takes 8.",
  "status": "simulated",
  "source": {
@@ -10,31 +10,31 @@
  "rows": [
   {
    "label": "old rule",
-   "sub": "20 choices",
+   "sub": "at 20",
    "value": 8,
    "tone": "muted"
   },
   {
    "label": "CUSUM",
-   "sub": "20 choices",
+   "sub": "at 20",
    "value": 7,
    "tone": "accent"
   },
   {
    "label": "old rule",
-   "sub": "40 choices",
+   "sub": "at 40",
    "value": 5,
    "tone": "muted"
   },
   {
    "label": "CUSUM",
-   "sub": "40 choices",
+   "sub": "at 40",
    "value": 4,
    "tone": "accent"
   },
   {
    "label": "CUSUM",
-   "sub": "15 choices",
+   "sub": "at 15",
    "value": 8,
    "tone": "accent"
   }

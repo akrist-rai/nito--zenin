@@ -1,18 +1,28 @@
 ---
 title: Scoreboard
-date: Dec 21, 2026
+date: Dec 22, 2026
 group: Start here
 order: 2
 status: {tag:measured} {tag:simulated} {tag:assumed}
-decisions: D36, D37, D11, D47, D50
+decisions: D03, D09, D11, D36, D37, D47, D58
 ---
 
-::tldr Every headline number on one page, each with its status, its interval where one exists, and a link to where it comes from. Coordination: big against a herd, a tie against softmax riders at most assumed temperatures. Detection: better than our old rule in simulation. Forecasting: ST-Mamba best on real Los Angeles sensors. Indian data: real but thin. Nothing here comes from a real rider.
+::tldr Every headline number on one page, each with its status, its interval where one exists, and a link to the page that explains it. Coordination: big against a herd, essentially tied with softmax riders at most assumed temperatures. Detection: better than our old rule, in simulation. Forecasting: ST-Mamba best on real Los Angeles sensors. Indian data: real but thin. Nothing here comes from a real rider.
+
+:::matrix The verdict: what the project set out to do, and where it stands
+| Goal | Status | Where it stands |
+|---|---|---|
+| Nudge riders so total traffic falls | simulated | plausible; not shown on real roads |
+| Learn signal timing from behaviour, without being told | unproven | the code fits labelled waits; it does not do this |
+| Catch "everyone is avoiding route B" faster than usual methods | simulated | a faster detector wins against our old rule; not in the lab, not on real riders |
+| Pick a bottleneck without sending everyone to the new best route | simulated | solved within one allocator; not across apps or over time |
+| Use real data | measured | real bus speeds exist; real rider choices and junction waits do not |
+:::
 
 ## Coordination {#coordination}
 
 :::metrics | Saving of the coordinator, delay scenario, 40 seeds, 36 trips per window
-9.09% | against everyone on the fastest route | simulated | /docs/findings/#baseline | + better in 40 of 40 runs
+9.09% | against everyone on the fastest route | simulated | /docs/route-lab/#one-run-is-one-draw | + better in 40 of 40 runs
 0.18% | against softmax riders at 30 s, interval 0.13 to 0.23 | simulated | #sensitivity | = 35 of 40 runs, a tie in size
 −0.05% | at 60 s, interval −0.10 to 0.00 | simulated | #sensitivity | - 15 of 40 runs: slightly worse
 5.22% | at 5 s, when riders herd onto the fastest route | simulated | #sensitivity | + 40 of 40 runs
@@ -21,9 +31,34 @@ decisions: D36, D37, D11, D47, D50
 
 ::chart baselines-by-scenario | In every scenario the herd baseline makes coordination look four to fifty times better than the softmax baseline does.
 
-## The sensitivity chart {#sensitivity}
+:::steps Why the first number was too good
+The claim | "9.1% fewer vehicle-minutes". It reproduces: 9.09% over 40 runs, better in all 40. | simulated
+The comparison | A herd: every rider in a group takes the same fastest route, so it jams by construction. | simulated
+The fair baseline | Riders who choose by a softmax on travel time (temperature 30 s, assumed). The saving falls to 0.18%. | assumed
+Where the gain came from | Not herding, not the allocator: splitting by capacity alone used 6,302 vehicle-minutes against 6,267 for softmax riders, slightly worse. | simulated
+:::
 
-The softmax baseline has one assumed constant, the **temperature**: how many seconds of extra travel time make a rider about 2.7 times less likely to pick a route. Nobody has measured it on real riders. {tag:assumed} So the saving is shown across six values.
+## The sensitivity sweep {#sensitivity}
+
+The softmax baseline has one assumed constant, the **temperature**: how many seconds of extra travel time make a rider about 2.7 times less likely to pick a route. Nobody has measured it on real riders {tag:assumed}, so the saving is shown across six values.
+
+::chart sensitivity-delay | The saving collapses from 9.09% to about zero once the baseline stops herding.
+
+| Temperature (seconds) | Delay scenario | Usual traffic | Riders avoid a clear road |
+|---:|---|---|---|
+| 5 (riders nearly all take the fastest route) | 5.22% (40 of 40 runs better) | 3.44% | 2.49% |
+| 10 | 2.76% (40 of 40) | 1.79% | 1.32% |
+| **30 (the value used elsewhere)** | **0.18% (35 of 40)** | 0.84% | 1.38% |
+| 60 | **-0.05% (15 of 40)** | 0.87% | 1.84% |
+| 120 | 0.06% (24 of 40) | 1.04% | 2.34% |
+| 300 (riders barely react to travel time) | 0.16% (32 of 40) | 1.13% | 2.49% |
+
+:::steps How to read it
+Sharp riders herd | The saving is large only if riders are very sensitive to travel-time differences (5 s, 10 s). | simulated
+Then a tie | From 30 s to 300 s in the delay scenario coordination and softmax riders are essentially tied: −0.05% to +0.18%. | simulated
+Other scenarios stay positive | Usual traffic and the clear-road scare are positive at every temperature. | simulated
+Six points only | The table has six rows and does not support a trend between them. | assumed
+:::
 
 ::chart sensitivity-ci | Intervals cover seed-to-seed variation only, not the scenario, the softmax form or the demand.
 
@@ -31,13 +66,15 @@ The softmax baseline has one assumed constant, the **temperature**: how many sec
 
 ::chart sensitivity-spark | The same delay line as a sparkline.
 
+Heavy load changes the size too: at 90 and 120 trips per window, far over capacity, the saving against softmax riders is 6.96% and 8.55%. A stress test, not a forecast. {tag:simulated}
+
 ## Detection {#detection}
 
 :::metrics | Sudden drop in the share choosing a route, 0.40 to 0.24, binomial simulation
 0% | missed by the CUSUM detector at 20 choices per window | simulated | /docs/detector/ | + 200 trials per case
 34.5% | missed by the old threshold rule at 20 choices | simulated | /docs/detector/ | - 75.5% at 40 choices
-7 | median windows from drop to alarm, CUSUM (old rule: 8) | simulated | /docs/detector/ | + one window faster
-10.6 | false-alarm onsets per 40,000 windows, CUSUM (old rule: 13.9) | simulated | /docs/detector/ | = within block-to-block noise
+7 | median windows from drop to alarm, CUSUM (old rule: 8) | simulated | /docs/detector/#results | + one window faster
+10.6 | false-alarm onsets per 40,000 windows, CUSUM (old rule: 13.9) | simulated | /docs/detector/#threshold | = within block-to-block noise
 :::
 
 ::chart detector-miss | The old rule cannot alert at all below 20 choices per window and misses more, not fewer, at 40.
@@ -56,13 +93,13 @@ The softmax baseline has one assumed constant, the **temperature**: how many sec
 
 ## Indian data {#data}
 
-:::metrics | Saved archive, five cities, 21 December 2026 at 14:40 IST
-16 to 20 | usable hourly pairs per city | measured | /docs/data-status/ | - of 72 needed
-72 | pairs per city before adaptive models may run | measured | /docs/data-status/ | = a gate in the code
-0 | pairs between 00:00 and 06:00 India time, any city | measured | /docs/data-status/#day-parts | - night never seen
+:::metrics | Saved archive, five cities, 22 December 2026 at 00:23 IST
+21 to 25 | usable hourly pairs per city | measured | /docs/how-we-collect-city-data/#pairs | - of 72 needed
+72 | pairs per city before adaptive models may run | measured | /docs/how-we-collect-city-data/#pipeline | = a gate in the code
+0 | pairs between 00:00 and 06:00 India time, any city | measured | /docs/how-we-collect-city-data/#day-parts | = first night frames at 00:18
 :::
 
-::chart data-pairs | Every city is about a quarter of the way to the gate.
+::chart data-pairs | Every city is about a third of the way to the gate.
 
 ## Many apps at once {#herding}
 

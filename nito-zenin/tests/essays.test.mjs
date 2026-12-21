@@ -1,13 +1,14 @@
-// Tests for the essay blocks (directives), the essay pages and the figures they quote.
+// Tests for the narrative blocks (directives), the technical pages that replaced the essays, and the figures they quote.
 // Everything here checks files and strings, so it carries over to any renderer that reads the same content.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
-import {getHome, getPage, getPages, checkEssay} from '../src/lib/content.ts';
+import {getHome, getPage, getPages, checkEssay, MOVED, SLUGS} from '../src/lib/content.ts';
 import {render} from '../src/lib/markdown.ts';
 
-const ESSAYS = ['why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data'];
-const NEW_FIGURES = ['herd-vs-spread', 'share-strip', 'detector-schematic', 'layered-stack', 'baseline-bars', 'collection-pipeline', 'day-parts'];
+// The diagrams the technical pages draw from scripts/make-diagrams.mjs; each must be used by a page.
+const NEW_FIGURES = ['program-map', 'request-lifecycle', 'allocator-steps', 'detector-cusum', 'st-mamba', 'data-pipeline', 'assignment-tree', 'ladder-design', 'collectors', 'snapshot-schema', 'serving', 'herd-vs-spread', 'layered-stack', 'collection-pipeline', 'bottleneck'];
+const WALKTHROUGHS = {'program-map': 'program-map', 'request-lifecycle': 'request-lifecycle', allocator: 'allocator-steps', detector: 'detector-cusum', 'model-ladder': 'st-mamba', 'how-we-collect-city-data': 'data-pipeline'};
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const diagram = (name, caption) => {
   const svg = read('src/diagrams/' + name + '.svg').trim();
@@ -60,30 +61,23 @@ test('The essay checklist fails the build when a piece is missing', () => {
   assert.throws(() => checkEssay('e', body + '\n\n## Later\n\ntext', meta, ['D01']), /last section/);
 });
 
-test('The four essays exist, follow the pattern and are linked from home, the hub and the navigation', () => {
-  const home = getHome();
-  const hub = getPage('essays');
-  assert.equal(hub.group, 'Essays');
-  for (const slug of ESSAYS) {
-    const page = getPage(slug);
-    assert.equal(page.kind, 'essay', slug);
-    assert.equal(page.group, 'Essays', slug);
-    assert.ok(page.tldr.length > 80, slug + ' has a tl;dr');
-    assert.match(page.meta, /^Written 2026-12-21 · Status: .+ · Evidence: <a /, slug);
-    assert.ok((page.html.match(/<figure class="diagram">/g) || []).length >= 1, slug + ' has a drawn figure');
-    assert.ok(!page.html.includes('<img'), slug + ' uses drawn SVG figures only');
-    const claim = page.html.lastIndexOf('callout-claim');
-    const behind = page.html.indexOf('Decisions behind this page');
-    assert.ok(claim > 0 && behind > claim, slug + ' ends with the not-claiming callout, then the decisions');
-    for (const id of page.decisions) assert.match(page.html.slice(behind), new RegExp(`href="[^"]*decision-log/#${id}"`), slug + ' ' + id);
-    assert.ok(home.html.includes(`/docs/${slug}/`), 'home links ' + slug);
-    assert.ok(hub.html.includes(`/docs/${slug}/`), 'hub links ' + slug);
+test('The merged pages are gone, every old address points to a page that exists, and the walkthroughs are where the program is explained', () => {
+  for (const [old, target] of Object.entries(MOVED)) {
+    assert.ok(!SLUGS.includes(old), old + ' is both a page and a moved address');
+    assert.ok(SLUGS.includes(target), old + ' points to ' + target);
+    assert.ok(!existsSync(new URL(`../content/${old}.md`, import.meta.url)), old + '.md should be deleted');
   }
-  assert.match(readFileSync(new URL('../src/components/Shell.tsx', import.meta.url), 'utf8'), /\/docs\/essays/);
+  for (const [slug, name] of Object.entries(WALKTHROUGHS)) {
+    const html = getPage(slug).html;
+    assert.match(html, new RegExp(`<figure class="walk"[\\s\\S]*?data-step="1"`), slug + ' has a walkthrough');
+    assert.ok(getPage(slug).body.includes(`:::walkthrough ${name} |`), slug + ' walks through ' + name);
+  }
+  assert.match(read('src/app/docs/[slug]/page.tsx'), /httpEquiv="refresh"/);
+  assert.match(read('src/components/Shell.tsx'), /\/docs\/why-we-built-it/);
 });
 
 test('Narrative pages list the decisions behind them', () => {
-  for (const slug of ['findings', 'evidence', 'route-lab', 'detector', 'forecasting-evidence', 'data-status', 'architecture', 'essays', ...ESSAYS]) {
+  for (const slug of SLUGS.filter((s) => !['decision-log', 'glossary', 'privacy'].includes(s))) {
     const page = getPage(slug);
     assert.ok(page.decisions.length >= 1, slug);
     assert.match(page.html, /Decisions behind this page/, slug);
@@ -96,7 +90,8 @@ test('Every figure file is a standalone, labelled SVG with no external requests 
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 \d+ \d+"/, name);
     assert.match(svg, /role="img" aria-label="[^"]{40,}"/, name + ' needs a real text alternative');
     assert.doesNotMatch(svg, /xlink:href|<image|@import|<script|url\(http|href="http/, name);
-    for (const [, family] of svg.matchAll(/font-family="([^"]+)"/g)) assert.match(family, /^'Patrick Hand'/, name);
+    // Hand-drawn labels use Patrick Hand; code labels in the technical diagrams use the bundled Roboto Mono.
+    for (const [, family] of svg.matchAll(/font-family="([^"]+)"/g)) assert.match(family, /^'(Patrick Hand|Roboto Mono)'/, name);
   }
   for (const name of NEW_FIGURES) {
     assert.ok(existsSync(new URL(`../src/diagrams/${name}.svg`, import.meta.url)), name);
@@ -104,7 +99,7 @@ test('Every figure file is a standalone, labelled SVG with no external requests 
   }
   // Every new figure is used by at least one page, and the font that draws them is bundled.
   const text = getPages().map((p) => p.body).join('\n');
-  for (const name of NEW_FIGURES) assert.ok(text.includes(`::figure ${name} |`), name + ' is used');
+  for (const name of NEW_FIGURES) assert.ok(text.includes(`::figure ${name} |`) || text.includes(`:::walkthrough ${name} |`), name + ' is used');
   assert.ok(existsSync(new URL('../src/app/fonts/patrick-hand-latin-400-normal.woff2', import.meta.url)));
   assert.match(read('src/app/fonts/LICENSES.md'), /Patrick Hand[^\n]*OFL-1\.1/);
 });
@@ -121,7 +116,7 @@ test('The temperature bars are drawn from the same numbers as the table', () => 
   const script = read('scripts/make-diagrams.mjs');
   const drawn = [...script.matchAll(/\['(\d+ s)', (-?[\d.]+)\]/g)].map((m) => [m[1], Number(m[2])]);
   assert.deepEqual(drawn, [['5 s', 5.22], ['10 s', 2.76], ['30 s', 0.18], ['60 s', -0.05], ['120 s', 0.06], ['300 s', 0.16]]);
-  for (const slug of ['why-the-first-number-was-too-good', 'findings']) {
+  for (const slug of ['scoreboard', 'route-lab']) {
     const body = getPage(slug).body;
     for (const [, v] of drawn) assert.ok(body.includes((v < 0 ? '' : '') + v.toFixed(2).replace(/^(\d)/, '$1')), `${slug} lacks ${v}`);
   }
@@ -129,28 +124,28 @@ test('The temperature bars are drawn from the same numbers as the table', () => 
   for (const needle of ['+5.22', '+2.76', '+0.18', '-0.05', '+0.06', '+0.16', '40/40 at theta 5 and 10', '35/40 at 30', '15/40 at 60', '24/40 at 120', '32/40 at 300']) assert.ok(note.includes(needle), 'note 22 lacks ' + needle);
 });
 
-test('The Bengaluru record and the day-part bars are the committed data-status record', () => {
+test('The Bengaluru record on the collection page is the committed data-status record', () => {
   const data = JSON.parse(read('content/data/data-status.json'));
   const city = data.cities.find((c) => c.city === 'bengaluru');
-  assert.deepEqual(city.pairs_by_day_part, [0, 4, 3, 3, 6]);
-  assert.match(read('scripts/make-diagrams.mjs'), /BLR = \[0, 4, 3, 3, 6\]/);
   const body = getPage('how-we-collect-city-data').body;
   const block = body.match(/:::annotated Bengaluru[^\n]*\n([\s\S]*?)\n:::/)[1];
   const json = JSON.parse(block.split('\n').map((l) => l.replace(/ ;; .*$/, '')).join('\n').replace(/,(\s*[}\]])/g, '$1'));
   assert.deepEqual(json, city);
-  assert.equal(data.generated_at, '2026-12-21T14:40+05:30');
-  assert.ok(body.includes('14:40 IST') && body.includes('16 to 20') && body.includes('72'));
-  assert.match(read('src/diagrams/day-parts.svg'), /14:40 IST/);
+  assert.ok(body.includes(data.generated_at.slice(11, 16) + ' IST'), 'the page names the time of the committed record'); // refreshed by india.status_snapshot
+  const pairs = data.cities.map((c) => c.usable_pairs);
+  assert.ok(body.includes(`${Math.min(...pairs)} to ${Math.max(...pairs)}`) && body.includes('72'));
+  assert.ok(getPage('how-we-collect-city-data').dateLabel === 'Data as of');
 });
 
-test('The code in the essays is the code in the repository', () => {
+test('The code on the allocator and detector pages is the code in the repository', () => {
   const split = read('../controllers/splitting.py');
   const fn = split.match(/^def assign_riders\([\s\S]*?(?=^def herding_index)/m)[0].trimEnd() + '\n';
-  const essay = getPage('why-not-one-model').body;
-  const fenced = essay.match(/```python\n([\s\S]*?)```/)[1];
-  assert.equal(fenced, fn);
+  const fenced = [...getPage('allocator').body.matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]);
+  assert.ok(fenced.includes(fn), 'assign_riders on the allocator page differs from controllers/splitting.py');
+  const coord = read('../controllers/coordination.py');
+  for (const needle of ['limit = min(v[2] for v in scores.values()) * (1 + detour)', 'return (trips + 1) * self.time(added + 1) - trips * self.time(added)', 'self.seconds * (1 + 0.35 * (load / self.capacity) ** 2)']) assert.ok(coord.includes(needle), needle);
   const patterns = read('../controllers/patterns.py');
-  const block = getPage('catching-the-sudden-dodge').body.match(/:::annotated The detector's core step[^\n]*\n([\s\S]*?)\n:::/)[1];
+  const block = getPage('detector').body.match(/:::annotated The detector's core step[^\n]*\n([\s\S]*?)\n:::/)[1];
   for (const line of block.split('\n')) {
     const code = line.replace(/ ;; .*$/, '');
     if (code.trim()) assert.ok(patterns.includes(code.trim()), 'not in controllers/patterns.py: ' + code);
@@ -160,26 +155,29 @@ test('The code in the essays is the code in the repository', () => {
   assert.match(patterns, /warmup: int = 20/);
 });
 
-test('Figures quoted in the essays match the notes that report them', () => {
+test('Figures quoted on the technical pages match the notes and the generated worked examples', () => {
   const n21 = read('../research/2026-12-20/21-herding-providers.md');
-  for (const v of ['+1.44', '+45.01', '+201.78', '+0.66', '+0.71', '+0.19', '+11% claimed']) assert.ok(n21.includes(v), 'note 21 lacks ' + v);
-  const essay = getPage('why-not-one-model').body;
-  for (const v of ['+1.44%', '+45.01%', '+201.78%', '+0.66%', '+0.71%', '+0.19%', '0.986', '0.11', '0.004', '5% and 41%']) assert.ok(essay.includes(v), 'essay lacks ' + v);
+  for (const v of ['+1.44', '+45.01', '+201.78', '+0.66', '+0.71', '+0.19']) assert.ok(n21.includes(v), 'note 21 lacks ' + v);
+  assert.ok(getPage('herding').body.includes('201.78%'));
   const n11 = read('../research/2026-12-20/11-detector-comparison.md');
   for (const v of ['13.9', '10.6', '20.7', '1,931', '3,784']) assert.ok(n11.includes(v), 'note 11 lacks ' + v);
-  const detector = getPage('catching-the-sudden-dodge').body;
-  for (const v of ['34.5%', '75.5%', '13.9', '10.6', '20.7', '1,931', '3,784', '100%']) assert.ok(detector.includes(v), 'detector essay lacks ' + v);
+  const detector = getPage('detector').body;
+  for (const v of ['34.5%', '75.5%', '13.9', '10.6', '20.7', '1,931', '3,784']) assert.ok(detector.includes(v), 'detector page lacks ' + v);
+  const wx = JSON.parse(read('content/data/technical/worked-examples.json'));
+  const alloc = getPage('allocator').body;
+  for (const v of [wx.link.fast_marginal_at_0, wx.link.fast_marginal_at_29, wx.split.floored.fast, wx.split.damped.fast, wx.herding.argmax.toFixed(1), wx.herding.sampled]) assert.ok(alloc.includes(String(v).replace(/^(\d)(\d{3})\./, '$1,$2.')) || alloc.includes(String(v)), 'allocator page lacks ' + v);
+  for (const v of ['0.986', '0.11', '0.004']) assert.ok(alloc.includes(v), 'allocator page lacks ' + v);
+  for (const v of wx.cusum.score_path) assert.ok(detector.includes(String(v)), 'detector page lacks ' + v);
   const data = getPage('how-we-collect-city-data').body;
-  for (const v of ['16 to 20', '72', '36 minutes', '1,216', '2,000', '60 to 80']) assert.ok(data.includes(v), 'collection essay lacks ' + v);
-  const first = getPage('why-the-first-number-was-too-good').body;
-  for (const v of ['9.09%', '0.18%', '35 of 40', '6,302', '6,267', '6.96%', '8.55%']) assert.ok(first.includes(v), 'first-number essay lacks ' + v);
+  for (const v of ['72', '36 minutes', '1,216', '2,000', '60 to 80']) assert.ok(data.includes(v), 'collection page lacks ' + v);
+  const score = getPage('scoreboard').body;
+  for (const v of ['9.09%', '0.18%', '35 of 40', '6,302', '6,267', '6.96%', '8.55%']) assert.ok(score.includes(v), 'scoreboard lacks ' + v);
 });
 
-test('The replay window shown in the first essay is the replay window, and the seed-7 totals are the replay totals', () => {
-  const body = getPage('why-not-one-model').body;
-  for (const v of ['"elapsed_s": 390', '"incident_s": 90', '"share": 0.0', '"reference": 0.41', '"B": 24, "D": 12', '"A": 8, "B": 13, "C": 3, "D": 7, "E": 5', '"A": 3, "B": 21, "C": 0, "D": 7, "E": 5', '214.4', '192.5', '204.9', '6,918', '6,263', '6,258']) {
-    assert.ok(body.includes(v), 'essay lacks ' + v);
-  }
+test('The seed-7 totals on the Route lab are the replay totals the API returns', () => {
+  const body = getPage('route-lab').body;
+  const api = JSON.parse(read('content/data/technical/api-examples.json')).replay.response.policies;
+  for (const k of ['fastest', 'logit', 'coordinated']) assert.ok(body.includes(Math.round(api[k].minutes).toLocaleString('en')), k);
   // tests/test_site_numbers.py re-runs the replay and checks the same values.
   assert.match(read('../tests/test_site_numbers.py'), /def test_replay_window_shown_in_the_essay/);
 });

@@ -39,7 +39,7 @@ test('Generated links keep the deployment prefix and use a separate planner orig
     encoding: 'utf8',
   });
   const links = JSON.parse(out.trim().split('\n').pop());
-  assert.match(links.home, /href="\/guide\/docs\/findings\/"/);
+  assert.match(links.home, /href="\/guide\/docs\/scoreboard\/"/);
   assert.match(links.lab, /href="https:\/\/example.org\/traffic\/lab.html"/);
 });
 

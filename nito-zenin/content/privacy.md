@@ -1,8 +1,8 @@
 ---
 title: Export and privacy
-date: Dec 21, 2026
-group: Help
-order: 24
+date: Dec 22, 2026
+group: Reference
+order: 21
 ---
 
 ::tldr Where do our coordinates go when we plan a trip, what is in the file we export, and what is the design intent for rider data in the coordination experiment? The last part is a design, not a running system, and not legal advice.
@@ -11,7 +11,7 @@ order: 24
 0 | rider identifiers taken or stored by the allocation endpoint | measured | #rider-data-in-the-coordination-experiment | = counts per route only
 :::
 
-::figure who-sees-what | Your browser talks to the local planner for routes and speeds, to OpenStreetMap for the visible map tiles, and, only after you confirm, to a public routing demo server for a driving route. | Who sees what when you plan a trip.
+::figure who-sees-what | Your browser sends only the city and the selected stops to our own planner service, and asks OpenStreetMap only for the visible map tiles. There is no in-page driving route; directions open on OpenStreetMap in a new tab only if you click. | Who sees what when you plan a trip.
 
 :::matrix Design intent for rider data in a future system
 | Intent | Status |
@@ -26,7 +26,9 @@ order: 24
 
 Most of the work happens on your own machine, but the map isn’t fully offline. The planner asks OpenStreetMap only for the street tiles that are visible on screen, and it keeps local overview imagery in case the connection drops.
 
-Tile requests can reveal the area in view. Selecting **Open in OpenStreetMap** passes both endpoints directly in the directions URL. Selecting a signal’s map link shares its public node ID. If we ask for a driving route, the planner asks us to confirm first, then sends the selected endpoints to the [OSRM demo server](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server). What comes back is a separate street path with directions and no live car traffic. For production traffic, use a dedicated routing service instead. The research forecasts don’t depend on the external road service at all.
+:::callout note | What leaves your machine
+The planner sends only the city and the selected stops to our own service. Tile requests to OpenStreetMap can reveal the area in view. The in-page driving route is removed: the page's content-security policy allows no other outside connection. Directions open on OpenStreetMap in a new tab only if you click **Open in OpenStreetMap**, which passes both endpoints in the directions URL. A signal's map link shares its public node ID, again only on click.
+:::
 
 ## Saving a route
 
@@ -74,11 +76,15 @@ The sections above are about the planner. This one is about the coordination ide
 
 **What the code does today.** The Route lab and its allocation endpoint take counts of trips per route and the routes themselves. As written they take no rider identifiers, store no trips and dispatch nobody. The replay uses invented trips. There is no pilot, no connection to any ride-hailing or navigation company, and no audit of any of this by anyone outside the project.
 
-**The design intent.** These are goals for a future system, and none is built: {tag:not-built}
+### The design intent
+
+These are goals for a future system, and none is built: {tag:not-built}
 
 - Riders opt in. Taking part is voluntary and can be withdrawn.
 - Only aggregate counts per route and time window leave an app. No individual's trip is shared with other apps or with a coordinator.
 - A share of riders is left uncoordinated as a control group, drawn at random, so effects can be measured. This also needs consent that says so.
 - No rider repeatedly gets the longer route. A cap on the extra time any rider can be given, and rotation credits, are part of the design.
 
-**Data-protection law.** India's Digital Personal Data Protection Act, 2023, covers personal data, which includes location. Consent, a stated purpose and limits on how long data is kept all apply to anything that handles real riders. The review could not open the official text and the sources it did read disagree on some dates, so **we do not state the Act's details here and nothing on this site is legal advice**. Anyone planning a pilot with real riders should take legal advice first.
+### Data-protection law
+
+ India's Digital Personal Data Protection Act, 2023, covers personal data, which includes location. Consent, a stated purpose and limits on how long data is kept all apply to anything that handles real riders. The review could not open the official text and the sources it did read disagree on some dates, so **we do not state the Act's details here and nothing on this site is legal advice**. Anyone planning a pilot with real riders should take legal advice first.

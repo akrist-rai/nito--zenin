@@ -79,18 +79,18 @@ test('The saved forecast is ordered and the published example is reproducible',(
   assert.equal(data.point[0][0],43.97);
 });
 test('Only the listed guides, their generated inputs and public assets ship',()=>{
-  const guides=['index','big-picture','scoreboard','model-ladder','herding','roadmap','findings','evidence','essays','why-not-one-model','why-the-first-number-was-too-good','catching-the-sudden-dodge','how-we-collect-city-data','route-lab','detector','forecasting-evidence','data-status','architecture','decision-log','trip-planner','routes','explorer','signals','forecasts','privacy','errors','glossary'].map(s=>s+'.md');
+  const guides=['index','big-picture','scoreboard','program-map','request-lifecycle','allocator','detector','model-ladder','herding','how-we-collect-city-data','data-schema','api-reference','route-lab','inference-cost','evidence','reproduce','why-we-built-it','roadmap','decision-log','math','glossary','privacy'].map(s=>s+'.md');
   // data/ and generated/ hold the inputs of the generated pages (see src/lib/generated.ts).
   assert.deepEqual(readdirSync('content').sort(),[...guides,'data','generated'].sort());
   assert.deepEqual(readdirSync('content/generated'),['decision.md']);
-  assert.deepEqual(readdirSync('content/data').sort(),['charts','data-status.json','decision-themes.json','numbers.json']);
+  assert.deepEqual(readdirSync('content/data').sort(),['charts','collection-log.json','data-status.json','decision-kinds.json','decision-themes.json','numbers.json','technical']);
   assert.ok(readdirSync('content/data/charts').every(f=>f.endsWith('.json')));
   assert.equal(existsSync('public/learning'),false);
-  // The earlier rule kept all research and architecture talk out of the guide. The guide now carries the
-  // evidence on purpose (see decision log), but still ships no training-infrastructure or API-reference pages.
+  // The guide documents the training-data path and the planner API (D59), but never an account name, a private
+  // repository or a machine path, and links only to its own pages or to the moved addresses that redirect.
   for(const file of [...guides.map(name=>'content/'+name),'src/app/page.tsx','src/components/Shell.tsx']){
     const src=readFileSync(file,'utf8');
-    assert.doesNotMatch(src,/Kaggle|API reference|learning\//i);
+    assert.doesNotMatch(src,/learning\/|akrist|nito-zenin-collector|\/run\/media|\/home\/|@gmail/i,file);
     for(const [,slug] of src.matchAll(/\/docs\/([\w-]+)/g))assert.ok(guides.includes(slug+'.md'),slug);
   }
 });

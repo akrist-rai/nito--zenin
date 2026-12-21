@@ -98,7 +98,7 @@ test('Data status renders from the committed JSON with its date and the 72-pair 
   assert.match(md, /72 \(\d+% there\)/);
   assert.match(md, /\*\*0\*\*/); // an uncovered day-part is shown in bold, not hidden
   assert.throws(() => dataStatusMarkdown({...data, schema: 2}), /schema/);
-  const page = getPage('data-status');
+  const page = getPage('how-we-collect-city-data');
   assert.equal(page.dateLabel, 'Data as of');
   assert.ok(page.html.includes('id="day-parts"'));
 });
@@ -119,14 +119,14 @@ test('Headings may carry their own anchor, and frames only load local or https p
 test('Every page that quotes a coordination number gives both baselines, and the old detector framing is gone', () => {
   const all = [getHome(), ...getPages()];
   const text = Object.fromEntries(all.map((p) => [p.slug, p.body]));
-  for (const slug of ['findings', 'evidence', 'route-lab']) {
+  for (const slug of ['scoreboard', 'evidence', 'route-lab']) {
     for (const needle of ['9.09%', '0.18%', '35 of 40']) assert.ok(text[slug].includes(needle), `${slug} lacks ${needle}`);
   }
   assert.ok(getHome().body.includes('9.09%') && getHome().body.includes('0.18%'));
   for (const p of all) {
     if (p.slug === 'decision-log') continue; // quotes the log verbatim, including old entries
-    // The findings page may name the old figure, once, as history.
-    if (p.slug !== 'findings') assert.doesNotMatch(p.body, /9\.1% (fewer|less|saving)/i, p.slug + ' still quotes the old headline');
+    // The scoreboard may name the old figure, once, as history.
+    if (p.slug !== 'scoreboard') assert.doesNotMatch(p.body, /9\.1% (fewer|less|saving)/i, p.slug + ' still quotes the old headline');
     assert.doesNotMatch(p.body, /after one minute|within 60 s|81% (vs|against|versus)|\b81% of/i, p.slug + ' repeats the old detector framing');
   }
 });
@@ -135,7 +135,7 @@ test('The softmax saving is shown as a temperature sweep, with the 0.18% placed 
   // Same values as TEMPERATURE_SWEEP in tests/test_site_numbers.py, which re-runs the replay.
   const cells = ['5.22%', '3.44%', '2.49%', '2.76%', '1.79%', '1.32%', '0.18%', '0.84%', '1.38%', '-0.05%', '0.87%', '1.84%', '0.06%', '1.04%', '2.34%', '0.16%', '1.13%'];
   const wins = ['40 of 40', '35 of 40', '15 of 40', '24 of 40', '32 of 40'];
-  for (const slug of ['findings', 'route-lab']) {
+  for (const slug of ['scoreboard', 'route-lab']) {
     const body = getPage(slug).body;
     for (const c of [...cells, ...wins]) assert.ok(body.includes(c), `${slug} sweep lacks ${c}`);
     assert.match(body, /essentially tied/, slug + ' lacks the flat-region statement');
@@ -163,17 +163,15 @@ test('Detector figures on the site match the final comparison note and say what 
   assert.match(page, /still use ShareMonitor|does not show the new detector/);
 });
 
-test('Forecasting evidence states its limits and uses only the figures that are not cut off', () => {
-  const page = getPage('forecasting-evidence');
-  for (const needle of ['13 calendar days', 'One training run', 'sealed test block', 'optimistic', '2.816', '0.135', '0.837', '0.839', '+0.75']) {
-    assert.ok(page.body.includes(needle), 'forecasting page lacks ' + needle);
+test('The forecaster page states its limits and draws its curves from the evaluation caches, not from cut-off plots', () => {
+  const page = getPage('model-ladder');
+  for (const needle of ['13 calendar days', 'One training run', 'sealed test block', 'optimistic', '2.816', '0.135', '0.837', '0.839', '+0.75', '2.53 mph', '1.5%', '0.0012']) {
+    assert.ok(page.body.includes(needle), 'forecaster page lacks ' + needle);
   }
-  const imgs = [...page.html.matchAll(/<img src="([^"]+)" alt="([^"]*)"/g)];
-  assert.equal(imgs.length, 7);
-  for (const [, src, alt] of imgs) {
-    assert.ok(alt.length > 40, 'alt text too short for ' + src);
-    assert.ok(existsSync(new URL('../public' + src.replace(process.env.NEXT_PUBLIC_BASE_PATH || '', ''), import.meta.url)), src);
-    assert.doesNotMatch(src, /d1_gate_roc_pr/); // its title is cut off
+  assert.match(page.body, /sealed test block has not been opened/);
+  assert.equal((page.html.match(/<img /g) || []).length, 0, 'curves are drawn charts, not copied images');
+  for (const chart of ['roc-all', 'roc-onset', 'pr-all', 'pr-onset', 'reliability', 'mae-horizon-band', 'auc-dumbbell', 'gate-features']) {
+    assert.ok(page.body.includes(`::chart ${chart} |`), chart);
   }
 });
 
@@ -183,8 +181,8 @@ test('Images need alt text and a local path', () => {
   assert.throws(() => render('::image https://example.org/a.png | alt | cap', options), /Invalid image source/);
 });
 
-test('The architecture page labels every flagship layer except the allocator as proposed', () => {
-  const body = getPage('architecture').body;
+test('The program map labels every flagship layer except the allocator as proposed', () => {
+  const body = getPage('program-map').body;
   const rows = body.split('\n').filter((l) => /^\| (Data contract|Expert bank|Combiner|Corrections|Route layer|Splitter|Safety and evaluation) \|/.test(l));
   assert.equal(rows.length, 7);
   for (const row of rows) assert.match(row, /proposed, not built|the allocator exists/, row.slice(0, 40));
@@ -195,5 +193,5 @@ test('Every page states its status in words near its numbers: the lab and eviden
   const evidence = getPage('evidence').body;
   for (const t of ['measured', 'simulated', 'assumed', 'unproven', 'not-built']) assert.ok(evidence.includes(`{tag:${t}}`), t);
   assert.match(getPage('route-lab').body, /\{tag:simulated\}/);
-  assert.match(getPage('architecture').body, /Proposed design, not built/);
+  assert.match(getPage('program-map').body, /\{tag:not-built\}/);
 });
