@@ -1,5 +1,5 @@
 // Build-time SVG charts for the guide. No dependencies, no fonts, no external requests: every chart is an
-// inline <svg> string styled by classes in globals.css (.viz-*), so a theme can recolour it in one place.
+// inline <svg> string styled by classes in src/styles/visuals.css (.viz-*), so a theme can recolour it in one place.
 // Each chart carries <title> and <desc> (screen readers), a <title> per mark (hover tooltip in any browser)
 // and a folded "Show the numbers" table (the table view).
 //

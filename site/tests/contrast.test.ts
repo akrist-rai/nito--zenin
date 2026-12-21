@@ -1,0 +1,172 @@
+// WCAG contrast of the text colours in both themes, computed from the real stylesheets (app.css, visuals.css, dark.css):
+// a small CSS reader applies the cascade for "light" (no media rule) and "dark" (prefers-color-scheme: dark) and
+// resolves var(). Text must reach 4.5:1. Chart marks are measured against 3:1 and reported, not failed: the
+// verbatim visuals.css draws a muted baseline in grey, which is a mark, always labelled and also told by its dash.
+import {expect, test} from 'bun:test';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {site} from './helpers';
+
+type Rule = {media: string | null; selectors: string[]; decls: Record<string, string>};
+
+function parseCss(src: string): Rule[] {
+  const text = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules: Rule[] = [];
+  const block = (body: string, media: string | null) => {
+    let i = 0;
+    while (i < body.length) {
+      const open = body.indexOf('{', i);
+      if (open < 0) break;
+      const head = body.slice(i, open).trim();
+      let depth = 1, j = open + 1;
+      while (j < body.length && depth) { if (body[j] === '{') depth++; else if (body[j] === '}') depth--; j++; }
+      const inner = body.slice(open + 1, j - 1);
+      if (head.startsWith('@media')) block(inner, head.slice(6).trim());
+      else if (!head.startsWith('@')) {
+        const decls: Record<string, string> = {};
+        for (const d of inner.split(';')) { const k = d.indexOf(':'); if (k > 0) decls[d.slice(0, k).trim()] = d.slice(k + 1).replace(/!important/, '').trim(); }
+        rules.push({media, selectors: head.split(',').map((s) => s.trim()), decls});
+      }
+      i = j;
+    }
+  };
+  block(text, null);
+  return rules;
+}
+
+const files = ['src/app.css', 'src/styles/visuals.css', 'src/styles/dark.css'].map((f) => readFileSync(resolve(site, f), 'utf8'));
+const all = parseCss(files.join('\n'));
+const DARK = '(prefers-color-scheme: dark)';
+const applies = (r: Rule, theme: 'light' | 'dark') => r.media === null || (theme === 'dark' && r.media === DARK);
+
+function lookup(theme: 'light' | 'dark', selector: string, props: string[]): string | undefined {
+  let found: string | undefined;
+  for (const r of all) {
+    if (!applies(r, theme) || !r.selectors.includes(selector)) continue;
+    for (const p of props) if (r.decls[p] !== undefined) found = r.decls[p];
+  }
+  return found;
+}
+function vars(theme: 'light' | 'dark'): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of all) if (applies(r, theme) && r.selectors.includes(':root')) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith('--')) out[k] = v;
+  return out;
+}
+function resolveColour(theme: 'light' | 'dark', value: string, depth = 0): string {
+  const v = vars(theme);
+  const m = value.match(/^var\((--[\w-]+)\)$/);
+  if (m) { if (!v[m[1]] || depth > 5) throw new Error('unresolved ' + value); return resolveColour(theme, v[m[1]], depth + 1); }
+  return value;
+}
+function rgb(hex: string): [number, number, number] {
+  let h = hex.replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) throw new Error('not a hex colour: ' + hex);
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+const lum = ([r, g, b]: [number, number, number]) => {
+  const f = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+export const contrast = (a: string, b: string) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test('the contrast function matches the WCAG reference values', () => {
+  expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+  expect(contrast('#767676', '#ffffff')).toBeCloseTo(4.54, 1);
+  expect(contrast('#777', '#fff')).toBeLessThan(4.5);
+});
+
+type Pair = {name: string; fg: [string, string[]]; bg: [string, string[]]; min?: number};
+const FG = ['color', 'fill']; const BG = ['background', 'background-color'];
+// [selector, properties] of the text colour and of the surface it sits on. A missing colour falls back to the body's.
+const pair = (name: string, fgSel: string, bgSel: string, fgProps = FG, bgProps = BG): Pair => ({name, fg: [fgSel, fgProps], bg: [bgSel, bgProps]});
+const PAIRS: Pair[] = [
+  pair('body text', 'body', 'body'),
+  pair('muted date line', '.post .post-date', 'body'),
+  pair('group label', '.post .post-group', 'body'),
+  pair('footnotes', '.post .footnote', 'body'),
+  pair('footnote number', '.post .footnote b', 'body'),
+  pair('footnote mark link', '.post sup.fn a', 'body'),
+  pair('footer text', '.site-footer', 'body'),
+  pair('figure captions', '.post figcaption', 'body'),
+  pair('decision summary', '.dec-sum', 'body'),
+  pair('focus ring (non-text 3:1)', ':root', 'body', ['--focus']),
+  ...['measured', 'simulated', 'assumed', 'unproven', 'not-built'].map((t) => pair(`tag ${t}`, `.tag-${t}`, `.tag-${t}`)),
+  ...['note', 'warning', 'pointer', 'claim'].map((t) => pair(`callout ${t}`, '.callout', `.callout-${t}`)),
+  pair('aside box', '.aside', '.aside'),
+  pair('code panel text', '.post pre', '.post pre'),
+  ...['c', 's', 'n', 'k', 'g', 'o', 'd'].map((t) => pair(`code token .tk-${t}`, `.tk-${t}`, '.post pre')),
+  pair('inline code', 'body', '.post code'),
+  pair('annotated note', '.anote', '.post pre'),
+  pair('annotated caption', '.post figure.annotated figcaption.acap', '.post figure.annotated figcaption.acap'),
+  pair('filter chip', '.dec-chip', '.dec-chip'),
+  pair('filter chip, pressed', '.dec-chip[aria-pressed="true"]', '.dec-chip[aria-pressed="true"]'),
+  pair('filter count', '.dec-count', 'body'),
+  pair('chart label', '.viz-label', '.viz', FG, ['--viz-surface']),
+  pair('chart value', '.viz-value', '.viz', FG, ['--viz-surface']),
+  pair('chart note / tick', '.viz-note', '.viz', FG, ['--viz-surface']),
+  pair('metric label', '.m-label', '.metric'),
+  pair('metric delta', '.m-delta', '.metric'),
+  pair('metric delta up', '.m-delta.m-up span', '.metric'),
+  pair('metric delta down', '.m-delta.m-down span', '.metric'),
+  pair('metric delta flat', '.m-delta.m-flat span', '.metric'),
+  pair('step text', '.step-text', 'body'),
+  pair('step number', '.step-n', '.step-n'),
+  pair('compare key', '.cmp-key', '.cmp-key'),
+  pair('matrix measured', '.mx-measured', '.mx-measured'),
+  pair('matrix simulated', '.mx-simulated', '.mx-simulated'),
+  pair('matrix assumed', '.mx-assumed', '.mx-assumed'),
+  pair('matrix unproven', '.mx-unproven', '.mx-unproven'),
+  pair('matrix not built', '.mx-not-built', '.mx-not-built'),
+  pair('matrix measured link', '.mx-measured a', '.mx-measured'),
+];
+
+function colours(theme: 'light' | 'dark', p: Pair): {fg: string; bg: string} {
+  const v = vars(theme);
+  const get = ([sel, props]: [string, string[]], fallbackSel: string, fallbackProps: string[]) => {
+    if (sel === ':root') return resolveColour(theme, `var(${props[0]})`);
+    // a rule may set `background: var(--x)`; the body's colours come from var(--ink) / var(--paper)
+    const raw = lookup(theme, sel, props) ?? lookup(theme, fallbackSel, fallbackProps) ?? (fallbackProps === BG ? v['--paper'] : v['--ink']);
+    const value = props[0].startsWith('--') ? `var(${props[0]})` : raw;
+    return resolveColour(theme, value === 'inherit' ? (lookup(theme, fallbackSel, fallbackProps) ?? v['--ink']) : value);
+  };
+  const bgRaw = p.bg[1][0].startsWith('--') ? `var(${p.bg[1][0]})` : undefined;
+  const bg = bgRaw ? resolveColour(theme, bgRaw) : get(p.bg, 'body', BG);
+  // the body's own background is on html/body: fall back to --paper
+  return {fg: get(p.fg, 'body', FG), bg};
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`text contrast is at least 4.5:1 in the ${theme} theme`, () => {
+    const failures: string[] = [];
+    const report: string[] = [];
+    for (const p of PAIRS) {
+      const {fg, bg} = colours(theme, p);
+      const ratio = contrast(fg, bg);
+      const min = p.name.includes('non-text') ? 3 : 4.5;
+      report.push(`${p.name}: ${ratio.toFixed(2)}`);
+      if (ratio < min) failures.push(`${p.name}: ${fg} on ${bg} = ${ratio.toFixed(2)} (needs ${min})`);
+    }
+    console.log(`contrast (${theme}): lowest ${Math.min(...report.map((r) => Number(r.split(': ')[1]))).toFixed(2)} over ${report.length} pairs`);
+    expect(failures).toEqual([]);
+  });
+
+  test(`chart marks reach 3:1 on the page surface in the ${theme} theme (reported; the muted baseline is allowed to fall short)`, () => {
+    const v = vars(theme);
+    const surface = resolveColour(theme, v['--viz-surface']);
+    const marks = ['--viz-main', '--viz-accent', '--viz-second', '--viz-muted', '--viz-axis'];
+    const ratios = Object.fromEntries(marks.map((m) => [m, Number(contrast(resolveColour(theme, v[m]), surface).toFixed(2))]));
+    console.log(`chart marks (${theme}): ${JSON.stringify(ratios)}`);
+    for (const m of marks.filter((x) => x !== '--viz-muted')) expect(ratios[m], m).toBeGreaterThanOrEqual(3);
+  });
+}
+
+test('the dark theme redefines every colour custom property the light theme defines', () => {
+  const light = Object.keys(vars('light')).filter((k) => !['--sans', '--mono', '--code'].includes(k));
+  const dark = vars('dark');
+  const changed = light.filter((k) => dark[k] !== vars('light')[k]);
+  const same = light.filter((k) => dark[k] === vars('light')[k]);
+  // Only values that are right in both themes may be shared (white text on the solid boxes, the shared hatch line).
+  expect(same.sort()).toEqual(['--on-solid']);
+  expect(changed.length).toBeGreaterThan(30);
+});

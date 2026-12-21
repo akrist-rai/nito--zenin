@@ -4,6 +4,7 @@ import {expect, test} from 'bun:test';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {render, type RenderOptions} from '../src/lib/markdown';
+import {PRIMARY_NAV} from '../src/lib/site';
 import {chartHtml, chartNumbers, validateChart, CHART_TYPES, type ChartSpec} from '../src/lib/charts';
 import {getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber} from '../src/lib/content';
 import {legacy, read, repo, site} from './helpers';
@@ -125,8 +126,8 @@ test('The pinned-numbers registry: every needle is in its source, every value is
 
 test('New pages exist, lead with a tl;dr and a metric row, and are linked from home and the header', () => {
   const home = getHome();
-  // The header and footer live in the old React shell until the Svelte layout replaces it (Task 3 repoints this).
-  const shell = readFileSync(legacy('src/components/Shell.tsx'), 'utf8');
+  // The header links and the footer sentence live in src/lib/site.ts and the Nav and Footer components.
+  const shell = [read('src/lib/site.ts'), read('src/lib/components/Nav.svelte'), read('src/lib/components/Footer.svelte')].join('\n');
   for (const slug of ['big-picture', 'scoreboard', 'model-ladder', 'herding', 'roadmap']) {
     const page = getPage(slug)!;
     expect(page.tldr.length, slug).toBeGreaterThan(120);
@@ -135,7 +136,8 @@ test('New pages exist, lead with a tl;dr and a metric row, and are linked from h
     expect(page.html, slug).toMatch(/Decisions behind this page/);
     expect(page.html, slug + ' says what it does not claim').toMatch(/callout-claim/);
   }
-  for (const slug of ['big-picture', 'scoreboard']) expect(shell).toMatch(new RegExp(`/docs/${slug}`));
+  for (const slug of ['big-picture', 'scoreboard']) expect(PRIMARY_NAV.map((n) => n.slug), 'the header links ' + slug).toContain(slug);
+  expect(shell).toMatch(/Every number is tagged measured, simulated, assumed, unproven or not built/);
   expect(shell, 'the footer names no account').not.toMatch(/akrist|github\.com/i);
 });
 

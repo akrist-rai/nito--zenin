@@ -5,7 +5,8 @@ import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {getHome, getPage, getPages, checkEssay} from '../src/lib/content';
 import {render, type RenderOptions} from '../src/lib/markdown';
-import {legacy, read, site} from './helpers';
+import {PRIMARY_NAV} from '../src/lib/site';
+import {read, site} from './helpers';
 
 const ESSAYS = ['why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data'];
 const NEW_FIGURES = ['herd-vs-spread', 'share-strip', 'detector-schematic', 'layered-stack', 'baseline-bars', 'collection-pipeline', 'day-parts'];
@@ -80,8 +81,8 @@ test('The four essays exist, follow the pattern and are linked from home, the hu
     expect(home.html.includes(`/docs/${slug}/`), 'home links ' + slug).toBe(true);
     expect(hub.html.includes(`/docs/${slug}/`), 'hub links ' + slug).toBe(true);
   }
-  // The navigation lives in the old React shell until the Svelte layout replaces it (Task 3 repoints this).
-  expect(readFileSync(legacy('src/components/Shell.tsx'), 'utf8')).toMatch(/\/docs\/essays/);
+  // The header links come from src/lib/site.ts (rendered by Nav.svelte; tests/pages.test.ts checks the built HTML).
+  expect(PRIMARY_NAV.map((n) => n.slug)).toContain('essays');
 });
 
 test('Narrative pages list the decisions behind them', () => {

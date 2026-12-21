@@ -5,6 +5,7 @@ import Koa, {type Context, type Middleware} from 'koa';
 import compress from 'koa-compress';
 import send from 'koa-send';
 import Router from '@koa/router';
+import {allowsInlineStyles, BASE_CSP, cspFor, hashesOfFile} from './csp';
 import {parseDecisions} from './decisions';
 import {createProxy} from './proxy';
 import {cachedFile, statusReader} from './status';
@@ -18,20 +19,10 @@ export type AppOptions = {
   proxyTimeoutMs?: number;
 };
 
-// No inline script and nothing from another origin. Svelte's inline styles are set through the CSSOM,
-// which this policy allows; if the build ever needs an inline <script>, add its sha256 here, do not loosen it.
-export const CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "img-src 'self' data: blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
+export {BASE_CSP as CSP} from './csp';
 
 const SECURITY_HEADERS: Record<string, string> = {
-  'Content-Security-Policy': CSP,
+  'Content-Security-Policy': BASE_CSP,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -114,6 +105,7 @@ function staticMiddleware(buildDir: string): Middleware {
       const page = await fileOf('404.html');
       if (page) {
         await send(ctx, page, {root, hidden: false, index: false});
+        ctx.set('Content-Security-Policy', cspFor(await hashesOfFile(join(root, page)), {inlineStyles: allowsInlineStyles(page)}));
         ctx.status = 404;
         ctx.set('Cache-Control', CACHE_HTML);
       } else {
@@ -141,12 +133,15 @@ function staticMiddleware(buildDir: string): Middleware {
     for (const candidate of candidates) {
       const found = await fileOf(candidate);
       if (!found) continue;
+      const html = /\.html?$/.test(found);
+      const hashes = html ? await hashesOfFile(join(root, found)) : [];
       await send(ctx, found, {
         root,
         hidden: false,
         index: false,
         setHeaders: (res) => {
-          res.setHeader('Cache-Control', /\.html?$/.test(found) ? CACHE_HTML : isHashed(found) ? CACHE_HASHED : CACHE_OTHER);
+          res.setHeader('Cache-Control', html ? CACHE_HTML : isHashed(found) ? CACHE_HASHED : CACHE_OTHER);
+          if (html) res.setHeader('Content-Security-Policy', cspFor(hashes, {inlineStyles: allowsInlineStyles(found)}));
         },
       });
       return;

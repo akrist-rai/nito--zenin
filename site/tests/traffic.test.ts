@@ -95,8 +95,8 @@ test('Only the listed guides, their generated inputs and public assets ship', ()
   expect(existsSync(at('static/learning'))).toBe(false);
   // The earlier rule kept all research and architecture talk out of the guide. The guide now carries the
   // evidence on purpose (see decision log), but still ships no training-infrastructure or API-reference pages.
-  // The home page and the header/footer shell are still the old app's files until the Svelte layout replaces them.
-  for (const file of [...guides.map((name) => at('content/' + name)), legacy('src/app/page.tsx'), legacy('src/components/Shell.tsx')]) {
+  // The header and footer live in src/lib/site.ts and the Svelte components; the home page is content/index.md.
+  for (const file of [...guides.map((name) => at('content/' + name)), at('src/lib/site.ts'), at('src/lib/components/Nav.svelte'), at('src/lib/components/Footer.svelte')]) {
     const src = readFileSync(file, 'utf8');
     expect(src, file).not.toMatch(/Kaggle|API reference|learning\//i);
     for (const [, slug] of src.matchAll(/\/docs\/([\w-]+)/g)) expect(guides.includes(slug + '.md'), slug).toBe(true);

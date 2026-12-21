@@ -55,6 +55,8 @@ const needDiagram = (o: RenderOptions) => {
   return o.diagram;
 };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** For text placed inside a double-quoted attribute: esc() plus the quote itself. */
+const attr = (s: string) => esc(s).replaceAll('"', '&quot;');
 const MARKS = ['*', '†', '‡', '§'];
 
 export function inline(src: string, o: RenderOptions, notes?: string[]): string {
@@ -269,10 +271,12 @@ export function render(md: string, o: RenderOptions): string {
       if (name.startsWith('/')) {
         const src = o.href(name);
         if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid figure source: ' + src);
-        html.push(`<figure class="plot"><img src="${esc(src)}" alt="${esc(alt).replaceAll('"', '&quot;')}" loading="lazy">${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}</figure>`);
+        html.push(`<figure class="plot"><img src="${attr(src)}" alt="${attr(alt)}" loading="lazy">${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}</figure>`);
       } else {
+        // A diagram name is a file name in src/diagrams: nothing that could climb out of that folder.
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error('Invalid figure name "' + name + '" (lower-case letters, digits and hyphens only): ' + line);
         let svg = needDiagram(o)(name, caption.trim() ? inline(caption.trim(), o) : '');
-        const label = esc(alt).replaceAll('"', '&quot;');
+        const label = attr(alt);
         svg = /<svg\b[^>]*\baria-label="/.test(svg) ? svg.replace(/(<svg\b[^>]*?\s)aria-label="[^"]*"/, `$1aria-label="${label}"`) : svg.replace('<svg', `<svg role="img" aria-label="${label}"`);
         html.push(svg);
       }
@@ -283,8 +287,9 @@ export function render(md: string, o: RenderOptions): string {
     const frame = line.match(/^::frame\s+(\S+)\s*\|\s*(.+)$/);
     if (frame) {
       const src = o.href(frame[1]);
-      if (!/^(?:\/(?!\/)|https?:\/\/)/.test(src)) throw new Error('Invalid frame source: ' + src);
-      html.push(`<figure class="frame"><iframe src="${esc(src)}" title="${esc(frame[2].trim())}" loading="lazy"></iframe><figcaption>${inline(frame[2].trim(), o)} <a href="${esc(src)}">Open full page</a></figcaption></figure>`);
+      // Only a page of this site (the guide embeds just the target-architecture diagram); no content uses another host.
+      if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid frame source (a frame must be a page of this site): ' + src);
+      html.push(`<figure class="frame"><iframe src="${attr(src)}" title="${attr(frame[2].trim())}" loading="lazy"></iframe><figcaption>${inline(frame[2].trim(), o)} <a href="${attr(src)}">Open full page</a></figcaption></figure>`);
       i++; continue;
     }
 
@@ -293,7 +298,7 @@ export function render(md: string, o: RenderOptions): string {
       const src = o.href(image[1]);
       if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid image source: ' + src);
       if (!image[2].trim()) throw new Error('An image needs alt text: ' + line);
-      html.push(`<figure class="plot"><img src="${esc(src)}" alt="${esc(image[2]).replaceAll('"', '&quot;')}" loading="lazy"><figcaption>${inline(image[3].trim(), o)}</figcaption></figure>`);
+      html.push(`<figure class="plot"><img src="${attr(src)}" alt="${attr(image[2])}" loading="lazy"><figcaption>${inline(image[3].trim(), o)}</figcaption></figure>`);
       i++; continue;
     }
     if (/^::image/.test(line)) throw new Error('An image needs a path, alt text and a caption: ' + line);
