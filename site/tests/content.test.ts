@@ -7,7 +7,7 @@ import {renderMarkdown, type RenderOptions} from '../src/lib/markdown';
 import {loadPages, SLUGS, type Page} from '../src/lib/content';
 import {parseDecisions} from '../server/decisions';
 import {redact} from '../src/lib/generated';
-import {fixture, repo, run, site} from './helpers';
+import {fixture, hermeticRegistry, repo, run, site} from './helpers';
 
 const o: RenderOptions = {href: (u) => u};
 const pagesIn = (f: ReturnType<typeof fixture>) => loadPages(f.content, {decisionFile: f.decision});
@@ -206,20 +206,48 @@ describe('the scripts', () => {
     const out = JSON.parse(decisions) as typeof raw;
     expect(out.map((d) => [d.n, d.date])).toEqual(raw.map((d) => [d.n, d.date]));
   });
-  test('NUMBERS_SOURCE_ROOT that cannot reach a source is fatal, untracked or not', () => {
-    const r = run('check-content.ts', [], {NUMBERS_SOURCE_ROOT: '/nonexistent'});
-    expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/NUMBERS_SOURCE_ROOT is set, so every source must be/);
-    expect(r.stderr).toMatch(/mae-horizon/); // an entry marked untracked
-  });
-  test('strict mode (--strict, or CI=1) fails when any registry entry would be skipped', () => {
-    for (const r of [run('check-content.ts', ['--strict']), run('check-content.ts', [], {CI: '1'})]) {
-      expect(r.status).toBe(1);
-      expect(r.stderr).toMatch(/strict mode does not allow skipping it/);
+  // The registry tests below use a fixture whose registry points at files inside the fixture (plus one entry whose
+  // source is never created), so they behave the same in a worktree and in the main checkout.
+  test('hermetic baseline: a fully reachable registry passes, with and without --strict and with CI=1', () => {
+    const f = fixture();
+    const ghost = hermeticRegistry(f);
+    f.editFile('data/numbers.json', (t) => JSON.stringify({...JSON.parse(t), numbers: JSON.parse(t).numbers.filter((e: {id: string}) => e.id !== 'ghost')}, null, 1));
+    expect(ghost).toMatch(/never-created/);
+    for (const [args, env] of [[[], {}], [['--strict'], {}], [[], {CI: '1'}]] as const) {
+      const r = run('check-content.ts', [...f.args, ...args], env);
+      expect(r.stderr).toBe('');
+      expect(r.status).toBe(0);
     }
-    // with every source reachable (when the test run itself was given NUMBERS_SOURCE_ROOT), strict passes
-    const root = process.env.NUMBERS_SOURCE_ROOT;
-    if (root) expect(run('check-content.ts', ['--strict'], {NUMBERS_SOURCE_ROOT: root}).status).toBe(0);
+  });
+  test('an untracked entry whose source is unreachable is skipped with a log line by default', () => {
+    const f = fixture();
+    hermeticRegistry(f);
+    const r = run('check-content.ts', f.args);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/1 untracked entries skipped.*ghost/);
+  });
+  test('NUMBERS_SOURCE_ROOT set: an unreachable source is fatal even when the entry is untracked', () => {
+    const f = fixture();
+    hermeticRegistry(f);
+    const r = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root});
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/numbers\.json ghost: .*ghost-source\.md is not reachable.*NUMBERS_SOURCE_ROOT is set/);
+    expect(r.stderr).toMatch(/check-content: 1 problem\b/);
+  });
+  test('--strict: a skipped entry is fatal', () => {
+    const f = fixture();
+    hermeticRegistry(f);
+    const r = run('check-content.ts', [...f.args, '--strict']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/numbers\.json ghost: .*strict mode does not allow skipping it/);
+    expect(r.stderr).toMatch(/check-content: 1 problem\b/);
+  });
+  test('CI=1 alone does not enable strict mode (GitHub Actions sets CI, and the untracked sources are never there)', () => {
+    const f = fixture();
+    hermeticRegistry(f);
+    const r = run('check-content.ts', f.args, {CI: '1'});
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/ghost/);
   });
   test('an unknown chart name and an unpinned chart number exit 1 through check-content', () => {
     const a = fixture();

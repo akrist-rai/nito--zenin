@@ -247,7 +247,7 @@ export function checkLinks(pages: Page[], contentDir: string = CONTENT_DIR, opti
  * caller did not name an explicit source root, and strict mode is off; every other unreachable source is a
  * problem. Skipped entries are returned so the caller can say so.
  *   explicitRoot: NUMBERS_SOURCE_ROOT was given, so the caller expects every source to be reachable.
- *   strict: any skipped entry is a problem (for CI).
+ *   strict: any skipped entry is a problem (only the explicit --strict flag sets it; CI=1 does not).
  */
 export function checkRegistry(contentDir: string, roots: string[], opts: {explicitRoot?: boolean; strict?: boolean} = {}): {checked: number; skipped: string[]; problems: string[]} {
   const ctx = makeCtx(contentDir);

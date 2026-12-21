@@ -57,8 +57,31 @@ export function fixture(): Fixture {
   };
 }
 
-// NUMBERS_SOURCE_ROOT and CI are blanked unless the test sets them, so the ambient environment cannot change a result.
+// NUMBERS_SOURCE_ROOT is blanked unless the test sets it, so the ambient environment cannot change a result.
+/**
+ * Makes the fixture's pinned-number registry independent of the real repository: every entry's source becomes a file
+ * in the fixture that holds exactly its needles (absolute path, `untracked` removed), and one extra entry, "ghost",
+ * is marked untracked with an absolute source path that is never created. Returns the ghost's path.
+ */
+export function hermeticRegistry(f: Fixture): string {
+  const dir = join(f.root, 'sources');
+  mkdirSync(dir, {recursive: true});
+  const ghost = join(f.root, 'never-created', 'ghost-source.md');
+  f.editFile('data/numbers.json', (text) => {
+    const reg = JSON.parse(text);
+    for (const e of reg.numbers) {
+      const file = join(dir, e.id + '.txt');
+      writeFileSync(file, e.needles.join('\n'));
+      e.source = file;
+      delete e.untracked;
+    }
+    reg.numbers.push({id: 'ghost', values: ['1'], source: ghost, needles: ['1'], untracked: true});
+    return JSON.stringify(reg, null, 1);
+  });
+  return ghost;
+}
+
 export function run(script: string, args: string[], env: Record<string, string> = {}) {
-  const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts', script), ...args], {cwd: site, env: {...process.env, NUMBERS_SOURCE_ROOT: '', CI: '', ...env}});
+  const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts', script), ...args], {cwd: site, env: {...process.env, NUMBERS_SOURCE_ROOT: '', ...env}});
   return {status: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString()};
 }

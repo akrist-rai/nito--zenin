@@ -1,5 +1,8 @@
 // Fails (exit 1) on any content rule the build enforces; changes nothing.
-// Usage: bun scripts/check-content.ts [--content <dir>] [--decision <file>]
+// Usage: bun scripts/check-content.ts [--content <dir>] [--decision <file>] [--strict]
+// Pinned-number sources that exist only in the main checkout are skipped with a log line, unless NUMBERS_SOURCE_ROOT is
+// set (then every source must be reachable) or --strict is given (then no entry may be skipped). CI=1 does NOT turn on
+// strict mode: GitHub Actions sets it and those sources can never be reachable there.
 // Fatal: figure or image without alt text, unknown status tag, unknown chart or chart type, chart spec problems
 // (description under 40 characters, missing source, value outside its interval), a number in a metric card or
 // chart that the registry does not pin, a page without a ::tldr, an internal link, anchor or image that does not

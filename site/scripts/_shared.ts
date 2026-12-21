@@ -8,16 +8,14 @@ export const REPO_ROOT = resolve(SITE_ROOT, '..');
 
 export type Args = {content: string; decision: string; out: string; check: boolean; strict: boolean};
 
-const on = (v: string | undefined) => !!v && !/^(0|false|no)$/i.test(v);
-
-/** --content <dir> --decision <file> --out <dir> --check --strict (strict also when CI is set: no registry entry may be skipped). DECISION_LOG overrides the default decision file. */
+/** --content <dir> --decision <file> --out <dir> --check --strict. Strict (no registry entry may be skipped) is on only with the explicit flag, never because CI is set: GitHub Actions sets CI=1 and the untracked research sources can never be reachable there. DECISION_LOG overrides the default decision file. */
 export function parseArgs(argv: string[]): Args {
   const args: Args = {
     content: CONTENT_DIR,
     decision: resolve(process.env.DECISION_LOG || resolve(REPO_ROOT, 'decision.md')),
     out: resolve(SITE_ROOT, 'src/lib/generated'),
     check: false,
-    strict: on(process.env.CI),
+    strict: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
