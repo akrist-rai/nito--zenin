@@ -12,6 +12,7 @@ together, so they are always printed side by side.
 import argparse
 import random
 import statistics
+import sys
 
 from controllers.patterns import ShareCusum, ShareMonitor
 
@@ -22,6 +23,11 @@ WARM = 40  # windows at the old share before the change
 HORIZON = 40  # windows allowed after the change before it counts as a miss
 NS = (15, 20, 40)
 SHIFTS = ((0.40, 0.24), (0.40, 0.18))
+# Stationary seed blocks of SEEDS seeds each: the pinned block 0, three blocks
+# used while calibrating, and ten fresh ones. False-alarm rates are pooled over
+# all of them; one 40,000-window block alone is too noisy to call two detectors
+# matched (block counts for the same detector range 5-40).
+POOL_BASES = (0, 100, 200, 300) + tuple(range(1000, 1200, SEEDS))
 
 
 def stationary_onsets(factory, n=20, p=0.4, seeds=SEEDS, windows=WINDOWS, base=0):
@@ -34,6 +40,16 @@ def stationary_onsets(factory, n=20, p=0.4, seeds=SEEDS, windows=WINDOWS, base=0
             onsets += bool(state) and not previous
             previous = bool(state)
     return onsets
+
+
+def pooled_onsets(factory, n=20, p=0.4, bases=POOL_BASES):
+    """Onsets per seed block, for blocks starting at each seed in `bases`."""
+    return [stationary_onsets(factory, n=n, p=p, base=b) for b in bases]
+
+
+def arl0(onsets_per_block):
+    """Mean windows between alert onsets implied by pooled onsets per block."""
+    return SEEDS * WINDOWS / statistics.mean(onsets_per_block)
 
 
 def detection_trials(
@@ -63,10 +79,18 @@ def table(factories=None):
     factories = factories or {"ShareMonitor": ShareMonitor, "ShareCusum": ShareCusum}
     rows = []
     for n in NS:
+        blocks = {name: pooled_onsets(f, n=n) for name, f in factories.items()}
         false_alarms = {
-            name: 1000 * stationary_onsets(factory, n=n) / (SEEDS * WINDOWS)
-            for name, factory in factories.items()
+            name: 1000 * statistics.mean(b) / (SEEDS * WINDOWS)
+            for name, b in blocks.items()
         }
+        for name, b in blocks.items():
+            print(
+                f"n={n} {name}: onsets per block mean {statistics.mean(b):.1f} "
+                f"(min {min(b)}, max {max(b)}), ARL0 ~ "
+                f"{'inf' if not any(b) else format(arl0(b), '.0f')} windows",
+                file=sys.stderr,
+            )
         for p_from, p_to in SHIFTS:
             for name, factory in factories.items():
                 delays, misses = detection_trials(factory, n, p_from, p_to)
@@ -95,22 +119,22 @@ def render(rows):
 
 
 def sweep(thresholds, n=20, **cusum):
-    """Onsets vs threshold on the pinned seeds 0-19 and on three unseen seed blocks."""
-    blocks = (100, 200, 300)
+    """Onsets vs threshold: pinned seeds 0-19, then the pooled mean over POOL_BASES."""
     print(f"stationary onsets, {SEEDS} seeds x {WINDOWS} windows, p=0.4, n={n}; {cusum}")
+    monitor = pooled_onsets(ShareMonitor, n=n)
     print(
-        f"ShareMonitor: {stationary_onsets(ShareMonitor, n=n)} "
-        f"(unseen blocks {[stationary_onsets(ShareMonitor, n=n, base=b) for b in blocks]})"
+        f"ShareMonitor: pinned {monitor[0]}, pooled mean {statistics.mean(monitor):.1f} "
+        f"per block over {len(monitor)} blocks, blocks {monitor}"
     )
     for threshold in thresholds:
         factory = lambda t=threshold: ShareCusum(threshold=t, **cusum)
         delays, misses = detection_trials(factory, n=n)
-        unseen = [stationary_onsets(factory, n=n, base=b) for b in blocks]
+        pooled = pooled_onsets(factory, n=n)
         print(
-            f"ShareCusum threshold {threshold:4.1f}: "
-            f"{stationary_onsets(factory, n=n):4d} onsets (unseen blocks {unseen}), "
-            f"median delay {statistics.median(delays) if delays else None}, "
-            f"misses {misses}/{TRIALS}"
+            f"ShareCusum threshold {threshold:4.1f}: pinned {pooled[0]:3d}, pooled mean "
+            f"{statistics.mean(pooled):5.1f} per block (ARL0 ~ "
+            f"{arl0(pooled):.0f}), median delay "
+            f"{statistics.median(delays) if delays else None}, misses {misses}/{TRIALS}"
         )
 
 
@@ -131,6 +155,6 @@ if __name__ == "__main__":
         print(
             f"\nShareCusum threshold={ShareCusum().threshold:g} nats, drop=0.6, warmup={ShareCusum().warmup}; "
             f"{TRIALS} change trials (seeds 1000-{999 + TRIALS}, {WARM} windows warm, "
-            f"{HORIZON}-window horizon); false alarms from {SEEDS} seeds (0-{SEEDS - 1}) "
-            f"x {WINDOWS} windows at p=0.40."
+            f"{HORIZON}-window horizon); false alarms pooled over {len(POOL_BASES)} blocks of "
+            f"{SEEDS} seeds x {WINDOWS} windows at p=0.40 (block bases {POOL_BASES})."
         )
