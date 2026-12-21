@@ -1,6 +1,5 @@
 """Reference baselines: Historical Average, persistence, and a per-node GRU."""
 import numpy as np
-import torch
 import torch.nn as nn
 
 
