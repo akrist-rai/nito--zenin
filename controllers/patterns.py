@@ -1,5 +1,6 @@
 """Learn recurring waits from timestamps and detect abrupt changes in route share."""
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -85,4 +86,58 @@ class ShareMonitor:
         if not self.alert and not low:
             self.expected += (share - self.expected) / min(self.samples + 1, 12)
         self.samples += 1
+        return self.alert
+
+
+@dataclass
+class ShareCusum:
+    """One-sided binomial CUSUM for a drop in a route's share.
+
+    Monitor an independent reference cohort only. Never feed back our own diversions.
+
+    Each window adds the log-likelihood ratio of "share fell to drop * p0" against
+    "share is still p0", so small windows carry proportionally less evidence and
+    any total >= 1 is usable. The score is floored at 0, the alert latches once it
+    reaches ``threshold`` (in nats) and clears when the score is back at 0.
+    ``reference`` is p0; when unset it is learned from the first ``warmup`` windows
+    that carry choices. 20 windows, not 6: at the default threshold a p0 learned from
+    6 windows (noise sd ~0.045) misses 2.5% of 0.40 -> 0.24 drops and false-alarms
+    about 4x as often (research/2026-12-20/11). A reference outside [0.05, 0.95]
+    never alerts.
+    """
+
+    reference: float | None = None
+    drop: float = 0.6
+    threshold: float = 8.0
+    warmup: int = 20
+    score: float = 0.0
+    alert: bool = False
+    _seen: int = 0
+    _chosen: int = 0
+    _total: int = 0
+
+    def observe(self, chosen: int, total: int):
+        if not 0 <= chosen <= total:
+            raise ValueError("Invalid choice counts")
+        if total == 0:
+            return None
+        if self.reference is None:
+            self._chosen += chosen
+            self._total += total
+            self._seen += 1
+            if self._seen >= self.warmup:
+                self.reference = self._chosen / self._total
+            return None
+        p0 = self.reference
+        if not 0.05 <= p0 <= 0.95:
+            return None
+        p1 = self.drop * p0
+        evidence = chosen * math.log(p1 / p0) + (total - chosen) * math.log(
+            (1 - p1) / (1 - p0)
+        )
+        self.score = max(0.0, self.score + evidence)
+        if self.score >= self.threshold:
+            self.alert = True
+        elif self.score == 0.0:
+            self.alert = False
         return self.alert

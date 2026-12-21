@@ -19,16 +19,29 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def fetch(city, endpoint):
+def transient(error):
+    if isinstance(error, (requests.ConnectionError, requests.Timeout)):
+        return True
+    response = getattr(error, "response", None)
+    return isinstance(error, requests.HTTPError) and response is not None and response.status_code >= 500
+
+
+def fetch(city, endpoint, attempts=4, backoff=(30, 60, 120), sleep=time.sleep):
     if city not in BOXES:
         raise ValueError("Unsupported city")
-    response = requests.get(
-        f"{API}/{city}/{endpoint}",
-        timeout=(10, 45),
-        headers={"User-Agent": "NitoZenin/1.0 (public bus analysis)"},
-    )
-    response.raise_for_status()
-    return response.json()
+    for attempt in range(attempts):
+        try:
+            response = requests.get(
+                f"{API}/{city}/{endpoint}",
+                timeout=(10, 45),
+                headers={"User-Agent": "NitoZenin/1.0 (public bus analysis)"},
+            )
+            response.raise_for_status()
+            return response.json()
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as error:
+            if attempt + 1 >= attempts or not transient(error):
+                raise
+            sleep(backoff[min(attempt, len(backoff) - 1)])
 
 
 def valid_speed(x):

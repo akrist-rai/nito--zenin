@@ -17,7 +17,7 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader
 
-from dataset.traffic_dataset import Scaler, load_world, make_splits
+from dataset.traffic_dataset import load_world, make_splits
 from model.baselines import HistoricalAverage
 from train import build_model
 from utils.metrics import interval_coverage, masked_mae, masked_mape, masked_rmse

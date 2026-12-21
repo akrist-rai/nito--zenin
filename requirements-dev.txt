@@ -1,0 +1,10 @@
+-r requirements-api.txt
+-r requirements-india.txt
+pytest
+httpx
+pandas
+matplotlib
+tabulate
+ruff
+onnx
+xgboost-cpu>=3.1,<4

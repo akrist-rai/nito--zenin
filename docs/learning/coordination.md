@@ -43,19 +43,20 @@ python -m controllers.replay --start-seed 100 --seeds 40 --demand 36
 python -m pytest tests/test_coordination.py tests/test_map_application.py -q
 ```
 
-The [replay](../../controllers/replay.py) uses seeds 100–139 after development on 0–19. Each seed defines a paired network run. All four policies see the same 36 half-minute windows with 36 participating trips and 54 other trips per window. Each policy carries 65% of excess load to the next window. This is a simplified congestion response. Trips on a path load all its links in the same window. There is no lane-level simulation or physical propagation of queues.
+The [replay](../../controllers/replay.py) uses seeds 100–139 after development on 0–19. Each seed defines a paired network run. All five policies see the same 36 half-minute windows with 36 participating trips and 54 other trips per window. Each policy carries 65% of excess load to the next window. This is a simplified congestion response. Trips on a path load all its links in the same window. There is no lane-level simulation or physical propagation of queues.
 
-For six minutes starting at minute 6, B's independent choice probability falls from 40% to 2% in both shift scenarios. Only one has a 90-second disruption. Direct delay reports arrive four windows late by assumption. The ordinary scenario has neither change. Fastest sends each group to its best pre-dispatch ETA. Split updates loads using the typical wait. The third policy adds learned waits. The fourth adds the choice warning.
+For six minutes starting at minute 6, B's independent choice probability falls from 40% to 2% in both shift scenarios. Only one has a 90-second disruption. Direct delay reports arrive four windows late by assumption. The ordinary scenario has neither change. Fastest sends each group to its best pre-dispatch ETA. Logit models uncoordinated riders who each choose a route by softmax of ETA with an assumed 30 s temperature that has no real-data calibration. Split updates loads using the typical wait. The next policy adds learned waits. The last adds the choice warning.
 
 Mean total vehicle-minutes across all trips are shown below. Lower is better.
 
-| Scenario | Fastest | Split | Split + learned wait | Coordinated |
-|---|---:|---:|---:|---:|
-| Ordinary | 6,477.65 | 5,958.45 | 5,935.86 | 5,935.86 |
-| Avoidance with delay | 6,881.24 | 6,301.57 | 6,274.91 | 6,255.51 |
-| Avoidance on a clear road | 6,322.69 | 5,964.56 | 5,944.13 | 5,947.48 |
+| Scenario | Fastest | Logit (30 s) | Split | Split + learned wait | Coordinated |
+|---|---:|---:|---:|---:|---:|
+| Ordinary | 6,477.65 | 5,985.91 | 5,958.45 | 5,935.86 | 5,935.86 |
+| Avoidance with delay | 6,881.24 | 6,266.73 | 6,301.57 | 6,274.91 | 6,255.51 |
+| Avoidance on a clear road | 6,322.69 | 6,030.83 | 5,964.56 | 5,944.13 | 5,947.48 |
 
 - During the delay, coordinated routing saved 625.73 vehicle-minutes on average against fastest, ranging from 513.09 to 789.67 across paired seeds. Mean peak load fell from 1.79 to 1.00 times capacity, rounded. Nonparticipants used 3,700.38 minutes versus 3,900.76 under fastest.
+- Against the logit baseline the delay-scenario saving is only 0.18% (coordinated better in 35 of 40 seeds at the assumed 30 s temperature; 0.84% with no event and 1.38% on a clear road). The fastest baseline herds every group onto one route by construction, so the 9.09% above mostly measures spreading riders. Across assumed temperatures of 5-300 s the delay-scenario saving ranges from +5.2% to -0.05% and changes sign at 60 s ([note 22](../../research/2026-12-20/22-logit-sensitivity.md)); the temperature has no real-data calibration, so no specific saving over ETA-choosing riders is claimed.
 - The warning alone saved 19.40 minutes during the disruption but cost nonparticipants 3.57 extra minutes relative to using learned waits alone. When B stayed clear, the warning cost 3.35 extra minutes overall. Counting other users separately exposes this trade-off.
 - Both large choice shifts triggered in 60 seconds in every run. No warnings occurred in the ordinary runs. The threshold requires two windows and the shift is large by design. No broad speed advantage over production traffic systems follows from this test.
 - On later synthetic arrivals the recurring-wait mean absolute error was 1.60 seconds versus 9.13 for the training median. This measures the periodic component only. No field timing or real-world congestion reduction has been established.
