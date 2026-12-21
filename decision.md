@@ -359,3 +359,9 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The pages said the schedule had not fired, which is no longer true. Frames record their times but not their collector, so the run times are cross-checked against frames collected at 16:41, 17:20 and 18:57 IST rather than proven by them.
 **Considered.** Hand-typing the new counts (rejected: the status tool exists and the test compares the page with its output); leaving the schedule as unproven (rejected: three runs are on record).
 **Cost if wrong.** If a merged frame came from the laptop rather than the cloud, the cloud run count is overstated by the operations record; the page states only what the record says.
+
+## D61 · 2026-12-22 01:05 · [data] Describe the cloud schedule as a request, and its fired runs as the measurement
+**Decision.** Every page and diagram that said the cloud job "runs every 36 minutes" now says the cron asks for a run about every 36 minutes (assumed) and that GitHub fired 3 scheduled runs in the first 10 hours (measured), with gaps of 39 and 96 minutes, so the cloud alone produced no 60 to 80 minute pair. The simulated "about 16 pairs a day" is labelled as what the schedule would give if it fired on time.
+**Why.** A cron line is a request to a free scheduler that may delay or drop runs; the record shows it did.
+**Considered.** Keeping "every 36 minutes" with a footnote (rejected: the headline would still overstate it).
+**Cost if wrong.** If later days fire closer to the request, the pages understate the cloud collector until refreshed.

@@ -20,7 +20,7 @@ decisions: D03, D08, D10, D11, D22, D23, D26, D30, D31, D32, D36, D44, D45, D46,
 | Baselines | softmax riders beside the herd | simulated: 9.09% shrinks to 0.18% |
 | Detection | CUSUM, threshold 8, warm-up 20 | simulated: no misses, fewer false alarms |
 | Training data | 60 to 80-minute pairs, 72 per city | measured: a rule in the code |
-| Collection | a cloud job every 36 minutes | assumed: about 16 pairs a day |
+| Collection | a cloud job asked to run every 36 minutes | assumed: about 16 pairs a day if it fires on time; it fired 3 times in 10 hours |
 | Idempotence | store only if newer | measured: repeat runs stored nothing twice |
 | Data rights | keep the collected data private | measured: the feed grants no redistribution |
 | Numbers | every number pinned to its source | measured: the build fails otherwise |
@@ -126,15 +126,16 @@ Rejected: it is the low point of a curve that changes sign.
 
 **Choice:** pair each snapshot with the first one 60 to 80 minutes later, never across a gap, and train adaptive models only after 72 pairs with day and night coverage. **Cost if wrong:** the gate delays learned models; until then the planner uses the typical profile. [D08](/docs/decision-log/#D08), [data pipeline](/docs/how-we-collect-city-data/#pipeline)
 
-## 9. A cloud collector every 36 minutes {#collector}
+## 9. A cloud collector asked to run every 36 minutes {#collector}
 
 :::metrics
-36 | minutes between cloud runs, 40 a day | assumed | /docs/how-we-collect-city-data/#collectors | = about 1,216 of 2,000 free minutes
+36 | minutes between cloud runs that the cron asks for, 40 a day | assumed | /docs/how-we-collect-city-data/#collectors | = about 1,216 of 2,000 free minutes
+3 | scheduled runs GitHub fired in the first 10 hours | measured | /docs/how-we-collect-city-data/#collectors | - gaps of 39 and 96 min
 :::
 
 :::compare Options we weighed
 ### Every 36 minutes (chosen) {tag:assumed}
-About 18, 16 and 14 pairs a day at 3, 6 and 12 minutes of run delay, in simulation.
+If runs fire on time: about 18, 16 and 14 pairs a day at 3, 6 and 12 minutes of delay, in simulation. Not what it delivered.
 +++
 ### Every 10 minutes
 About 4,400 minutes a month: over the free allowance.
@@ -143,7 +144,7 @@ About 4,400 minutes a month: over the free allowance.
 Loses pairs whenever a run is late: 12, 12 and 9.
 :::
 
-**Cost if wrong:** the delay model is assumed, and the schedule fired only 3 times on its first day (16:41, 17:20, 18:56 IST), far below 40. [D28](/docs/decision-log/#D28), [D30](/docs/decision-log/#D30)
+**Cost if wrong:** already partly wrong: GitHub fired 3 scheduled runs in the first 10 hours (16:41, 17:20, 18:56 IST), not about 16; gaps of 39 and 96 minutes make no pair from the cloud alone. The laptop collector still carries the pairs. [D28](/docs/decision-log/#D28), [D30](/docs/decision-log/#D30)
 
 ## 10. Store only if newer {#idempotent}
 

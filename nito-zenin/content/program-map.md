@@ -22,7 +22,7 @@ decisions: D26, D35, D45, D55
 1. **The public bus-speed feed.** One request per city returns the observed speed of every bus-covered stop-to-stop link, with a 7-day typical profile. It is the only real Indian data the project has. {tag:measured}
 2. **`india/`** fetches it (`observe.collect`), validates each row (`observe.observe`), stores a snapshot (`pipeline.archive`) and pairs snapshots an hour apart for training (`models.temporal_pairs`).
 3. **The archive.** One folder per city: `history/<source_updated>.json` per feed update, plus the latest `snapshot.json` and a `summary.json`.
-4. **Who runs collection.** A laptop watcher (`scripts/kaggle_resume_watch.py --mode local`) and a cloud job every 36 minutes. Both obey the same "only if newer" rule. See [how we collect data](/docs/how-we-collect-city-data/).
+4. **Who runs collection.** A laptop watcher (`scripts/kaggle_resume_watch.py --mode local`) and a cloud job whose cron asks for a run about every 36 minutes {tag:assumed} (3 fired in its first 10 hours {tag:measured}). Both obey the same "only if newer" rule. See [how we collect data](/docs/how-we-collect-city-data/).
 5. **`experiments/`** import the controllers and models and write the research notes' numbers: the detector comparison, the herding toy, the temperature sweep, the combiner ladder.
 6. **`model/`** defines `STMamba` and `DirectedMLP`; `train.py` trains them on METR-LA (207 Los Angeles sensors) and exports ONNX with a manifest. {tag:measured}
 7. **`service/`** is a FastAPI app: `POST /v1/forecast` runs the ONNX models through `runtime.py`, with `router.py` choosing an expert. Rate-limited to 30 requests a minute.

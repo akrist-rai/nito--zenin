@@ -198,3 +198,18 @@ test('VISUALS.md documents every directive and chart type', () => {
   for (const d of [':::metrics', '::chart', ':::compare', ':::steps', ':::matrix', ':::math', ':::walkthrough', 'decision-kinds.json', 'numbers.json', ...CHART_TYPES]) assert.ok(doc.includes(d), 'VISUALS.md lacks ' + d);
   assert.match(read('AGENTS.md'), /VISUALS\.md/);
 });
+
+test('The cloud schedule is described as a request, with what GitHub actually fired beside it', () => {
+  const log = JSON.parse(read('content/data/collection-log.json'));
+  const diagrams = read('scripts/make-diagrams.mjs');
+  for (const slug of ['how-we-collect-city-data', 'why-we-built-it', 'program-map']) {
+    const body = getPage(slug).body;
+    assert.doesNotMatch(body, /(runs|job|collector) every 36 minutes/, slug + ' states the request as a fact');
+    assert.ok(body.includes(`${log.scheduled_cloud_runs}`) && body.includes(`${log.first_hours} hours`), slug + ' gives the fired count');
+  }
+  const collect = getPage('how-we-collect-city-data').body;
+  for (const g of log.fired_gaps_minutes) assert.ok(collect.includes(String(g)), 'gap ' + g);
+  assert.match(collect, /if it fired on time, not what it delivered/);
+  assert.match(getPage('why-we-built-it').body, /about 16 pairs a day if it fires on time/);
+  assert.doesNotMatch(diagrams, /scheduled every 36 min|visits every', '36 minutes|every 36 min', \{size: 15, bold/);
+});

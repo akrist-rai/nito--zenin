@@ -1031,7 +1031,11 @@
     "00:18",
     "09:55",
     "14:35",
-    "40"
+    "40",
+    "36",
+    "10",
+    "39",
+    "96"
    ],
    "source": "nito-zenin/content/data/collection-log.json",
    "needles": [
@@ -1044,7 +1048,11 @@
     "00:18",
     "09:55",
     "14:35",
-    "\"planned_runs_per_day\": 40"
+    "\"planned_runs_per_day\": 40",
+    "\"cron_request_minutes\": 36",
+    "\"first_hours\": 10",
+    "\"fired_gaps_minutes\": [39, 96]",
+    "\"fired_gaps_minutes\": [39, 96]"
    ]
   },
   {

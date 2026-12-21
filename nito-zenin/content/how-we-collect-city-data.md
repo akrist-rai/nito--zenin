@@ -4,7 +4,7 @@ date: Dec 22, 2026
 group: Data
 order: 9
 status: {tag:measured} {tag:assumed}
-decisions: D08, D27, D28, D30, D31, D32, D38, D58, D60
+decisions: D08, D27, D28, D30, D31, D32, D38, D58, D60, D61
 ---
 
 ::tldr The only Indian data the project has is a public bus-speed feed that keeps no history, so every hour we fail to collect is lost for good. A collector fetches each city, `observe()` validates the rows, `archive()` keeps a snapshot only if it is newer, and `temporal_pairs()` pairs snapshots 60 to 80 minutes apart. At 00:23 IST on 22 December each of five cities had 21 to 25 of the 72 usable pairs the adaptive models need. The first night frames arrived at 00:18 IST, but no night pair exists yet: a pair needs a second frame 60 to 80 minutes later. Counts are {tag:measured}; the cloud schedule's pair rate is {tag:assumed}.
@@ -20,7 +20,7 @@ decisions: D08, D27, D28, D30, D31, D32, D38, D58, D60
 
 :::walkthrough data-pipeline | The data pipeline: the public feed, a collector, observe, archive, temporal pairs, the coverage gate and the 72-pair threshold for adaptive models. | Every box is a real function in `india/`. The counts in box 6 come from `content/data/data-status.json`.
 1. **The feed** returns, per city, the observed speed of up to 5,000 bus-covered links over the last hour, with a 7-day typical profile. It keeps no history.
-2. **A collector** calls `collect(city, layer)`: the laptop watcher in local mode, or the cloud job every 36 minutes.
+2. **A collector** calls `collect(city, layer)`: the laptop watcher in local mode, or the cloud job, whose cron asks for a run about every 36 minutes {tag:assumed}; GitHub fired 3 scheduled runs in the first 10 hours {tag:measured}.
 3. **`observe()`** builds one snapshot (schema 1). It refuses an update older than 1,800 s and drops rows with duplicate keys, links seen by fewer than 3 buses and speeds outside 0 to 130 km/h; it keeps the counts of what it rejected and a hash of the raw feed.
 4. **`archive()`** stores `history/<source_updated>.json` only if its source time is newer than the latest one, so two collectors can never duplicate or reorder readings.
 5. **`temporal_pairs()`** pairs each snapshot with the first one 60 to 80 minutes later, and never across a gap: a missing snapshot breaks the pairs on both sides.
@@ -46,12 +46,12 @@ u_{old}^{(k+1)} \ge u_{new}^{(k)} ;; the next pair starts after the last target:
 :::walkthrough collectors | Two collectors, the laptop watcher and the cloud job, feeding the same archive rule, with the failures each one hit. | The archive holds both collectors' snapshots since the 19:20 IST merge; the raw cloud data stay private.
 1. **The laptop collector** runs `kaggle_resume_watch.py --mode local` under `systemd-inhibit`, scheduled by wall-clock time with retries, 168 cycles of 4,200 s.
 2. **What broke it:** closing the lid still suspends the laptop, it is off at night, and on 21 December a DNS outage stopped it from about 09:55 to 14:35 IST. It was restarted at 00:18 IST on 22 December and collected the first night-window frames. {tag:measured}
-3. **The cloud collector** runs every 36 minutes on a free scheduler, all five cities per run in 35 to 50 s, with a `latest.txt` per city so it never downloads the growing archive.
-4. **What happened:** the schedule first fired at 16:41 IST on 21 December, then at 17:20 and 18:56: three scheduled runs, not the 40 a day the 36-minute spacing asks for. Its 22 frames were merged into the local archive at 19:20 IST; the raw cloud data stay private because the feed grants no right to redistribute them ([D32](/docs/decision-log/#D32)). {tag:measured}
+3. **The cloud collector**'s cron asks for a run about every 36 minutes on a free scheduler {tag:assumed}, all five cities per run in 35 to 50 s, with a `latest.txt` per city so it never downloads the growing archive.
+4. **What happened:** the schedule first fired at 16:41 IST on 21 December, then at 17:20 and 18:56: three scheduled runs in the first 10 hours, not the 40 a day the cron asks for. The gaps, 39 and 96 minutes, give no 60 to 80 minute pair from the cloud alone. Its 22 frames were merged into the local archive at 19:20 IST; the raw cloud data stay private because the feed grants no right to redistribute them ([D32](/docs/decision-log/#D32)). {tag:measured}
 5. **One rule for both:** `archive()` keeps a snapshot only if its source time is newer, so running both collectors does no harm.
 :::
 
-:::matrix Why every 36 minutes ([D30](/docs/decision-log/#D30)): simulated pairs a day by average run delay
+:::matrix Why the cron asks for 36 minutes ([D30](/docs/decision-log/#D30)): simulated pairs a day IF runs fire on time, by average delay
 | Spacing | 3 min late | 6 min late | 12 min late | Free-tier minutes a month |
 |---|---|---|---|---|
 | every 36 min | about 18 | about 16 | about 14 | about 1,216 of 2,000 |
@@ -60,7 +60,7 @@ u_{old}^{(k+1)} \ge u_{new}^{(k)} ;; the next pair starts after the last target:
 | every 10 min | not simulated | | | about 4,400: over the limit |
 :::
 
-The delay model behind that table is an assumption, not a measurement. {tag:assumed}
+These are what the schedule would give if it fired on time, not what it delivered: 3 runs in the first 10 hours and no cloud-only pair. {tag:assumed}
 
 ## When each city was actually collected {#timeline}
 
