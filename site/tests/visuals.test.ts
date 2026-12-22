@@ -6,8 +6,8 @@ import {resolve} from 'node:path';
 import {render, type RenderOptions} from '../src/lib/markdown';
 import {PRIMARY_NAV} from '../src/lib/site';
 import {chartHtml, chartNumbers, validateChart, CHART_TYPES, type ChartSpec} from '../src/lib/charts';
-import {getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber, SLUGS} from '../src/lib/content';
-import {legacy, read, repo, site} from './helpers';
+import {checkRegistry, getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber, SLUGS} from '../src/lib/content';
+import {legacy, read, repo, site, sourceRoots} from './helpers';
 
 const o: RenderOptions = {href: (u) => u, chart: (n, c) => `<chart ${n} ${c}>`};
 const base = {title: 'A test chart title', desc: 'A long enough description of a test chart for readers.', status: 'simulated', source: {label: 'x', href: '/docs/x/'}};
@@ -99,22 +99,17 @@ test('Every chart spec in content/data/charts is valid, used by a page, and ever
   expect([...used].sort(), 'every chart type is used at least once').toEqual([...CHART_TYPES].sort());
 });
 
-// Entries whose source file exists only in the main checkout (research reports that were never committed) are
-// read from NUMBERS_SOURCE_ROOT. Without it they are skipped with a log line; with it set, none may be skipped.
+// Package sources ("content/...") are checked in every run. Every other source is read from NUMBERS_SOURCE_ROOT (one root,
+// or several separated like PATH); without it those entries are skipped with a log line, with it none may be skipped.
 test('The pinned-numbers registry: every needle is in its source, every value is in a needle, derived values add up', () => {
-  const roots = [repo, process.env.NUMBERS_SOURCE_ROOT].filter((r): r is string => !!r);
-  const skipped: string[] = [];
-  let checked = 0;
+  const r = checkRegistry(resolve(site, 'content'), sourceRoots(), {explicitRoot: sourceRoots().length > 0});
+  expect(r.problems).toEqual([]);
+  console.log(`pinned numbers: ${r.checked} sources checked, ${r.skipped.length} outside the package skipped`
+    + (r.skipped.length ? ' (set NUMBERS_SOURCE_ROOT to check them)' : ''));
+  if (sourceRoots().length) expect(r.skipped, 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable').toEqual([]);
+  else expect(r.checked, 'the package entries are always checked').toBeGreaterThanOrEqual(10);
+  // derived values (a=b-c) are arithmetic on the entry itself, so they are checked in every run
   for (const e of pinnedEntries()) {
-    const root = roots.find((r) => existsSync(resolve(r, e.source)));
-    if (!root) {
-      expect(e.untracked, `${e.id}: ${e.source} is missing but not marked untracked`).toBe(true);
-      skipped.push(`${e.id} (${e.source})`);
-      continue;
-    }
-    checked++;
-    const text = readFileSync(resolve(root, e.source), 'utf8');
-    for (const n of e.needles) expect(text.includes(n), `${e.id}: "${n}" not found in ${e.source}`).toBe(true);
     for (const v of e.values) {
       const [shown, expr] = v.split('=');
       if (expr) {
@@ -126,9 +121,6 @@ test('The pinned-numbers registry: every needle is in its source, every value is
       } else expect(e.needles.some((n) => n.includes(shown.replace(/^\+/, ''))), `${e.id}: ${v} is not inside any needle`).toBe(true);
     }
   }
-  console.log(`pinned numbers: ${checked} entries checked against their source, ${skipped.length} untracked entries skipped`
-    + (skipped.length ? ` (set NUMBERS_SOURCE_ROOT to the main checkout to check them): ${skipped.join(', ')}` : ''));
-  if (process.env.NUMBERS_SOURCE_ROOT) expect(skipped, 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable').toEqual([]);
 });
 
 test('Every page leads with a tl;dr and metric cards or a figure in its first screen, and is reachable from home', () => {

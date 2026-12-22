@@ -30,3 +30,17 @@ export function splitDecisionLog(html: string): DecisionLogParts {
   if (m[3] !== undefined && !process.length) throw new Error('decision log: the folded process table has no rows');
   return {before: html.slice(0, start), after: html.slice(start + START.length + m[0].length), rows, process, processSummary: m[2] ?? ''};
 }
+
+// ---- the folded process table: when it is open ----
+// `userOpen` is what the reader (or a link into a process row) chose. A theme filter that matches process rows opens the fold
+// on its own, but that must not stick: choosing another theme, or "All", starts again from closed.
+export type FoldState = {active: string; userOpen: boolean};
+export const foldStart: FoldState = {active: 'all', userOpen: false};
+const forced = (s: FoldState, shownProcess: number) => s.active !== 'all' && shownProcess > 0;
+export const foldIsOpen = (s: FoldState, shownProcess: number) => s.userOpen || forced(s, shownProcess);
+/** A theme chip was pressed. */
+export const chooseTheme = (s: FoldState, id: string): FoldState => ({active: id, userOpen: false});
+/** The <details> toggled. A toggle caused by the filter itself is not a choice by the reader. */
+export const foldToggled = (s: FoldState, open: boolean, shownProcess: number): FoldState => (forced(s, shownProcess) ? s : {...s, userOpen: open});
+/** The address names a row: show every theme, and open the fold when the row is a process entry. */
+export const revealRow = (s: FoldState, inProcess: boolean): FoldState => ({active: 'all', userOpen: inProcess ? true : s.userOpen});

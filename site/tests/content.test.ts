@@ -179,19 +179,27 @@ describe('the scripts', () => {
   });
   test('check-content fails when a registry entry quotes text its source does not contain', () => {
     const f = fixture();
-    f.editFile('data/numbers.json', (t) => t.replace('"id": "replay-30s",', '"id": "replay-30s", "x": 0,').replace('"paired_saving(delay, \\"fastest\\") == pytest.approx(9.09"', '"this text is not in the source"'));
+    f.editFile('data/numbers.json', (t) => t.replace('"\\"usable_pairs\\": 21"', '"this text is not in the source"'));
     const r = run('check-content.ts', f.args);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/replay-30s.*not found/);
+    expect(r.stderr).toMatch(/data-now.*not found/);
   });
-  test('an unreachable untracked source is skipped with a log line, a missing tracked one is fatal', () => {
+  test('a source outside the package is skipped with a log line when NUMBERS_SOURCE_ROOT is unset; a missing package source is fatal', () => {
     const f = fixture();
     const ok = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: ''});
-    expect(ok.stdout).toMatch(/pinned numbers: \d+ registry entries checked.*untracked entries skipped|pinned numbers: \d+ registry entries checked against their source\n/);
-    f.editFile('data/numbers.json', (t) => t.replace('"source": "tests/test_site_numbers.py"', '"source": "tests/no_such_file.py"'));
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toMatch(/pinned numbers: \d+ registry entries checked against their source; \d+ registry sources outside the package skipped/);
+    f.editFile('data/numbers.json', (t) => t.replace('"source": "content/data/data-status.json"', '"source": "content/data/no_such_file.json"'));
     const bad = run('check-content.ts', f.args);
     expect(bad.status).toBe(1);
-    expect(bad.stderr).toMatch(/no_such_file\.py is missing and the entry is not marked untracked/);
+    expect(bad.stderr).toMatch(/data-now: content\/data\/no_such_file\.json is missing from the package/);
+  });
+  test('no registry source points at the old guide folder or at a checkout-relative path that only works from one place', () => {
+    const reg = JSON.parse(readFileSync(resolve(site, 'content/data/numbers.json'), 'utf8')) as {numbers: {id: string; source: string}[]; generated: {checks?: {source: string}[]}[]};
+    const sources = [...reg.numbers.map((e) => e.source), ...reg.generated.flatMap((g) => (g.checks ?? []).map((c) => c.source))];
+    for (const s of sources) expect(s, s).not.toMatch(/^nito-zenin\//);
+    expect(sources.filter((s) => s.startsWith('content/')).length).toBeGreaterThanOrEqual(10);
+    expect(reg.numbers.some((e) => 'untracked' in e)).toBe(false);
   });
   test('decisions.json and pages.json carry no account name, collector repository name or machine path', () => {
     const f = fixture();
@@ -224,14 +232,14 @@ describe('the scripts', () => {
       expect(r.status).toBe(0);
     }
   });
-  test('an untracked entry whose source is unreachable is skipped with a log line by default', () => {
+  test('an entry whose source is outside the package and unreachable is skipped with a log line by default', () => {
     const f = fixture();
     hermeticRegistry(f);
     const r = run('check-content.ts', f.args);
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/1 untracked entries skipped.*ghost/);
+    expect(r.stdout).toMatch(/1 registry sources outside the package skipped.*ghost/);
   });
-  test('NUMBERS_SOURCE_ROOT set: an unreachable source is fatal even when the entry is untracked', () => {
+  test('NUMBERS_SOURCE_ROOT set: an unreachable source outside the package is fatal', () => {
     const f = fixture();
     hermeticRegistry(f);
     const r = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root});
@@ -247,12 +255,36 @@ describe('the scripts', () => {
     expect(r.stderr).toMatch(/numbers\.json ghost: .*strict mode does not allow skipping it/);
     expect(r.stderr).toMatch(/check-content: 1 problem\b/);
   });
-  test('CI=1 alone does not enable strict mode (GitHub Actions sets CI, and the untracked sources are never there)', () => {
+  test('CI=1 alone does not enable strict mode (GitHub Actions sets CI, and the sources outside the package are never there)', () => {
     const f = fixture();
     hermeticRegistry(f);
     const r = run('check-content.ts', f.args, {CI: '1'});
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/ghost/);
+  });
+  test('a generated chart is held to its source: a wrong check needle is fatal, a missing input is fatal with a root or --strict and a logged skip otherwise', () => {
+    const f = fixture();
+    hermeticRegistry(f);
+    f.editFile('data/numbers.json', (t) => {
+      const reg = JSON.parse(t);
+      reg.numbers = reg.numbers.filter((e: {id: string}) => e.id !== 'ghost');
+      reg.generated.find((g: {chart: string}) => g.chart === 'allocator-trace').inputs = ['controllers/missing_input.py'];
+      return JSON.stringify(reg, null, 1);
+    });
+    const skip = run('check-content.ts', f.args);
+    expect(skip.status).toBe(0);
+    expect(skip.stdout).toMatch(/generated allocator-trace input \(controllers\/missing_input\.py\)/);
+    const strict = run('check-content.ts', [...f.args, '--strict']);
+    expect(strict.status).toBe(1);
+    expect(strict.stderr).toMatch(/generated allocator-trace: input controllers\/missing_input\.py is not reachable/);
+    const rooted = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root});
+    expect(rooted.status).toBe(1);
+    expect(rooted.stderr).toMatch(/generated allocator-trace: input controllers\/missing_input\.py is not reachable/);
+    // a check needle the source does not contain
+    f.editFile('data/numbers.json', (t) => t.replace(/("checks": \[\s*\{\s*"source": "[^"]+",\s*"needles": \[\s*")33"/, '$1not in the source"'));
+    const wrong = run('check-content.ts', f.args);
+    expect(wrong.status).toBe(1);
+    expect(wrong.stderr).toMatch(/generated allocator-trace: "not in the source" not found/);
   });
   test('an unknown chart name and an unpinned chart number exit 1 through check-content', () => {
     const a = fixture();

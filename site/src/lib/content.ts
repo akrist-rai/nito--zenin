@@ -61,7 +61,9 @@ export const MOVED: Record<string, string> = {
 
 // The pinned-numbers registry: every number a chart or a metric card shows must be listed here with the file
 // that reports it and the exact text it appears in (tests/visuals.test.ts checks each entry against its source).
-export type PinnedEntry = {id: string; values: string[]; source: string; needles: string[]; untracked?: boolean};
+// `source` is package-relative ("content/data/...", checked in every run) or outside the package ("web/...", "research/...",
+// "controllers/..."), which is read only from NUMBERS_SOURCE_ROOT.
+export type PinnedEntry = {id: string; values: string[]; source: string; needles: string[]};
 // Chart specs written by tools/export_technical_data.py from the repo's own code or the eval harness. Their numbers
 // are pinned by the generated file itself; the registry lists each file with the command and inputs that made it.
 export type GeneratedEntry = {chart: string; command: string; inputs: string[]; checks?: {source: string; needles: string[]}[]};
@@ -269,36 +271,65 @@ export function checkLinks(pages: Page[], contentDir: string = CONTENT_DIR, opti
   return [...new Set(problems)];
 }
 
+/** A source under the package's own content/ folder. Everything else lives outside the package. */
+export const isPackageSource = (source: string) => source.startsWith('content/');
+
 /**
- * Checks every registry entry against its source file. Sources are looked up under `roots` (the repository, then
- * NUMBERS_SOURCE_ROOT). An entry whose source cannot be found is skipped only when it is marked "untracked", the
- * caller did not name an explicit source root, and strict mode is off; every other unreachable source is a
- * problem. Skipped entries are returned so the caller can say so.
- *   explicitRoot: NUMBERS_SOURCE_ROOT was given, so the caller expects every source to be reachable.
- *   strict: any skipped entry is a problem (only the explicit --strict flag sets it; CI=1 does not).
+ * Checks every registry entry, and every `checks` block of a generated chart, against its source file.
+ *   Package sources ("content/..."): looked up next to the content folder, always checked, a missing file is a problem.
+ *   Outside sources ("web/...", "research/...", "controllers/..."): looked up only under `roots` (NUMBERS_SOURCE_ROOT, the
+ *   main checkout). Unreachable: skipped with a log line by default, a problem under --strict, and a problem whenever
+ *   NUMBERS_SOURCE_ROOT was given (explicitRoot), because then the caller expects every source to be reachable.
+ * A generated chart's `inputs` that name files are held to the same rule: with a root given (or --strict) a missing
+ * input is a problem, so a chart can no longer pass because its source silently was not there.
  */
 export function checkRegistry(contentDir: string, roots: string[], opts: {explicitRoot?: boolean; strict?: boolean} = {}): {checked: number; skipped: string[]; problems: string[]} {
   const ctx = makeCtx(contentDir);
+  const pkg = path.dirname(ctx.dir);
   const skipped: string[] = [], problems: string[] = [];
   let checked = 0;
-  for (const e of pinnedEntriesIn(ctx)) {
-    const root = roots.find((r) => fs.existsSync(path.resolve(r, e.source)));
-    if (!root) {
-      if (opts.explicitRoot) problems.push(`numbers.json ${e.id}: ${e.source} is not reachable under ${roots.join(' or ')} (NUMBERS_SOURCE_ROOT is set, so every source must be)`);
-      else if (opts.strict) problems.push(`numbers.json ${e.id}: ${e.source} is not reachable and strict mode does not allow skipping it (set NUMBERS_SOURCE_ROOT to the main checkout)`);
-      else if (e.untracked) skipped.push(`${e.id} (${e.source})`);
-      else problems.push(`numbers.json ${e.id}: ${e.source} is missing and the entry is not marked untracked`);
-      continue;
+  // returns the file to read, or undefined (already reported or skipped)
+  const locate = (who: string, source: string): string | undefined => {
+    if (isPackageSource(source)) {
+      const f = path.resolve(pkg, source);
+      if (fs.existsSync(f)) return f;
+      problems.push(`numbers.json ${who}: ${source} is missing from the package`);
+      return undefined;
     }
+    const root = roots.find((r) => fs.existsSync(path.resolve(r, source)));
+    if (root) return path.resolve(root, source);
+    if (opts.explicitRoot) problems.push(`numbers.json ${who}: ${source} is not reachable under ${roots.join(' or ')} (NUMBERS_SOURCE_ROOT is set, so every source must be)`);
+    else if (opts.strict) problems.push(`numbers.json ${who}: ${source} is not reachable and strict mode does not allow skipping it (set NUMBERS_SOURCE_ROOT to the main checkout)`);
+    else skipped.push(`${who} (${source})`);
+    return undefined;
+  };
+  for (const e of pinnedEntriesIn(ctx)) {
+    const file = locate(e.id, e.source);
+    if (!file) continue;
     checked++;
-    const text = fs.readFileSync(path.resolve(root, e.source), 'utf8');
+    const text = fs.readFileSync(file, 'utf8');
     for (const n of e.needles) if (!text.includes(n)) problems.push(`numbers.json ${e.id}: "${n}" not found in ${e.source}`);
     for (const v of e.values) {
       const shown = v.split('=')[0].replace(/^\+/, '');
       if (!v.includes('=') && !e.needles.some((n) => n.includes(shown))) problems.push(`numbers.json ${e.id}: ${v} is not inside any needle`);
     }
   }
-  return {checked, skipped, problems};
+  for (const g of generatedEntriesIn(ctx)) {
+    for (const c of g.checks ?? []) {
+      const file = locate(`generated ${g.chart}`, c.source);
+      if (!file) continue;
+      checked++;
+      const text = fs.readFileSync(file, 'utf8');
+      for (const n of c.needles) if (!text.includes(n)) problems.push(`numbers.json generated ${g.chart}: "${n}" not found in ${c.source}`);
+    }
+    for (const input of g.inputs) {
+      if (!/^[\w./-]+\.(py|json|md)$/.test(input) || isPackageSource(input)) continue; // a description, not a path
+      if (roots.some((r) => fs.existsSync(path.resolve(r, input)))) continue;
+      if (opts.explicitRoot || opts.strict) problems.push(`numbers.json generated ${g.chart}: input ${input} is not reachable under ${roots.join(' or ') || 'NUMBERS_SOURCE_ROOT'}, so the chart cannot be traced to its source`);
+      else skipped.push(`generated ${g.chart} input (${input})`);
+    }
+  }
+  return {checked, skipped: [...new Set(skipped)], problems};
 }
 
 // ---- Default site (the committed content/) ----

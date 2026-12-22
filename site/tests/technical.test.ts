@@ -7,9 +7,9 @@ import {resolve} from 'node:path';
 import {render, type RenderOptions} from '../src/lib/markdown';
 import {chartHtml, validateChart, type ChartSpec} from '../src/lib/charts';
 import {texToMathML, balancedXml} from '../src/lib/math';
-import {generatedEntries, loadChart, proseRuns, PROSE_LIMIT, getHome, getPage, getPages, SLUGS, MOVED} from '../src/lib/content';
+import {checkRegistry, generatedEntries, loadChart, proseRuns, PROSE_LIMIT, getHome, getPage, getPages, SLUGS, MOVED} from '../src/lib/content';
 import {parseDecisions, decisionListHtml} from '../src/lib/generated';
-import {legacy, repo, site as here} from './helpers';
+import {site as here, sourceRoots, withOutside} from './helpers';
 
 const base = {title: 'A test chart title', desc: 'A long enough description of a test chart for readers.', status: 'measured', source: {label: 'x', href: '/docs/x/'}};
 const link = (u: string) => u;
@@ -54,7 +54,24 @@ test('scatter, dumbbell, bars, timeline and the diverging heat render and valida
   expect(hm).toMatch(/>scenario<\/text>/);
 });
 
-test('Generated chart specs are listed in the registry with their command, and their checks hold', () => {
+// Every generated chart is pinned in one of two ways: its registry entry carries `checks` (needles in an outside source,
+// verified by check-content and by the registry test), or it is listed here with the reason it has none and, where one
+// exists, the re-derivation below. A new generated chart with neither fails the first test; an entry here that gained
+// checks, or lost its chart, fails it too.
+const NO_CHECKS: Record<string, string> = {
+  'auc-dumbbell': 'AUROC pairs are re-derived below from metrla_eval.json (a_roc_pr.<all|onset>.h30)',
+  'gate-features': 'AUROC/AP per feature are re-derived below from metrla_mlp_vs_stmamba_gate.json (gate_classification)',
+  'mae-horizon-band': 'ST-Mamba points are re-derived below from metrla_eval.json (c_error.per_horizon)',
+  'roc-all': 'legend AUROCs are re-derived below from metrla_eval.json; the curve points come from the eval cache, which no checkout holds',
+  'roc-onset': 'legend AUROCs are re-derived below from metrla_eval.json; the curve points come from the eval cache, which no checkout holds',
+  'pr-all': 'legend average precisions are re-derived below from metrla_eval.json; the curve points come from the eval cache, which no checkout holds',
+  'pr-onset': 'legend average precisions are re-derived below from metrla_eval.json; the curve points come from the eval cache, which no checkout holds',
+  reliability: 'calibration bins come from the eval cache, which no checkout holds, and no note quotes them: trusted to the export tool (provenance lists its inputs)',
+  'cusum-trace': 'one seeded simulation trace (trial seed 1000) re-run by the export tool; only the threshold and warm-up are pinned (registry entry cusum-threshold)',
+  'collection-timeline': 'drawn from the archive file names, which are not committed; each lane total is checked below against the sum of its spans',
+};
+
+test('Every generated chart is listed with its command and carries registry checks, or is in the explicit no-checks list with a reason', () => {
   const names = readdirSync(resolve(here, 'content/data/charts')).map((f) => f.replace(/\.json$/, ''));
   const generated = names.filter((n) => JSON.parse(readFileSync(resolve(here, 'content/data/charts', n + '.json'), 'utf8')).provenance);
   expect(generated.length, 'expected the generated technical charts').toBeGreaterThanOrEqual(10);
@@ -66,28 +83,69 @@ test('Generated chart specs are listed in the registry with their command, and t
   for (const e of generatedEntries()) {
     expect(generated.includes(e.chart), e.chart + ' exists').toBe(true);
     expect(e.command).toMatch(/^nito-zenin\/tools\/export_technical_data\.py (sim|eval|status)$/);
-    for (const c of e.checks ?? []) {
-      const roots = [repo, process.env.NUMBERS_SOURCE_ROOT].filter((r): r is string => !!r);
-      const root = roots.find((r) => existsSync(resolve(r, c.source)));
-      if (!root) continue;
-      const text = readFileSync(resolve(root, c.source), 'utf8');
-      for (const n of c.needles) expect(text.includes(n), `${e.chart}: "${n}" not in ${c.source}`).toBe(true);
-    }
+    const checked = (e.checks ?? []).some((c) => c.needles.length > 0);
+    if (checked) expect(NO_CHECKS[e.chart], `${e.chart} has checks, so it must not also be in the no-checks list`).toBeUndefined();
+    else expect(NO_CHECKS[e.chart]?.length, `${e.chart} has no registry checks: add some, or list it in NO_CHECKS with a reason`).toBeGreaterThan(20);
+    for (const c of e.checks ?? []) expect(c.source, `${e.chart}: a check reads a package file or an outside source, never the old folder`).not.toMatch(/^nito-zenin\//);
   }
-  // the sweep reproduces report 11's calibration rows exactly
+  for (const n of Object.keys(NO_CHECKS)) expect(generated.includes(n), `NO_CHECKS lists ${n}, which is not a generated chart`).toBe(true);
+  // the checks themselves hold: through the same function check-content uses (outside sources only with NUMBERS_SOURCE_ROOT)
+  const r = checkRegistry(resolve(here, 'content'), sourceRoots(), {explicitRoot: sourceRoots().length > 0});
+  expect(r.problems).toEqual([]);
+  // the sweep reproduces report 11's calibration rows exactly (package data)
   const sweep = JSON.parse(readFileSync(resolve(here, 'content/data/technical/cusum-sweep.json'), 'utf8')).rows as {threshold: number; onsets_per_block: number; median_delay: number}[];
   const at = (t: number) => sweep.find((r) => r.threshold === t)!;
   expect([at(7).onsets_per_block, at(8).onsets_per_block, at(9).onsets_per_block]).toEqual([20.7, 10.6, 6.1]);
   expect([at(7).median_delay, at(8).median_delay, at(9).median_delay]).toEqual([6, 7, 8]);
-  // the real-data curves were re-derived from the harness caches and matched the stored AUCs
   for (const n of ['roc-all', 'roc-onset']) expect(JSON.parse(readFileSync(resolve(here, 'content/data/charts', n + '.json'), 'utf8')).provenance.note).toMatch(/checked against metrla_eval\.json/);
-  const ev = process.env.NUMBERS_SOURCE_ROOT && resolve(process.env.NUMBERS_SOURCE_ROOT, 'research/2026-12-20/eval/results/metrla_eval.json');
-  if (ev && existsSync(ev)) {
-    const res = JSON.parse(readFileSync(ev, 'utf8'));
-    const band = JSON.parse(readFileSync(resolve(here, 'content/data/charts/mae-horizon-band.json'), 'utf8'));
-    const st = band.series.find((s: {name: string}) => s.name === 'ST-Mamba');
-    for (const [h, v] of st.points) expect(v).toBe(Math.round(res.c_error.per_horizon.stmamba[`h${h}`].mae[0] * 1000) / 1000);
+});
+
+test('The collection timeline lane totals equal the sum of their spans', () => {
+  const tl = JSON.parse(readFileSync(resolve(here, 'content/data/charts/collection-timeline.json'), 'utf8')) as {lanes: {label: string; spans: {label: string}[]}[]};
+  expect(tl.lanes.length).toBeGreaterThanOrEqual(5);
+  for (const l of tl.lanes) {
+    const total = Number(l.label.match(/\((\d+) snapshots\)/)?.[1]);
+    const sum = l.spans.reduce((a, sp) => a + Number(sp.label.match(/^(\d+) snapshot/)?.[1]), 0);
+    expect(sum, l.label).toBe(total);
   }
+});
+
+// The generated eval charts, re-derived from the harness results under NUMBERS_SOURCE_ROOT. Without the variable this logs a skip; with it, a missing
+// results file fails (withOutside throws), so a chart can never pass because its source was not there.
+test('The eval charts match the harness results they were generated from', () => {
+  const chart = (n: string) => JSON.parse(readFileSync(resolve(here, 'content/data/charts', n + '.json'), 'utf8'));
+  const R = 'research/2026-12-20/eval/results/';
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
+  const MODEL: Record<string, string> = {persistence: 'persistence', 'weekly avg': 'ha', ridge: 'ridge', 'XGBoost clf': 'xgb', 'directed MLP': 'mlp', 'MLP risk head': 'mlp_risk_head', 'ST-Mamba': 'stmamba'};
+  let ran = 0;
+  ran += +withOutside(R + 'metrla_eval.json', (text) => {
+    const res = JSON.parse(text);
+    const m = (set: 'all' | 'onset', key: string) => res.a_roc_pr[set].h30.models[MODEL[key]];
+    for (const row of chart('auc-dumbbell').rows as {label: string; a: number; b: number}[]) {
+      expect(row.a, row.label + ' all').toBe(r3(m('all', row.label).auc[0]));
+      expect(row.b, row.label + ' onset').toBe(r3(m('onset', row.label).auc[0]));
+    }
+    for (const [name, set, metric] of [['roc-all', 'all', 'auc'], ['roc-onset', 'onset', 'auc'], ['pr-all', 'all', 'ap'], ['pr-onset', 'onset', 'ap']] as const) {
+      for (const se of chart(name).series as {name: string}[]) {
+        const [, label, shown] = se.name.match(/^(.*) (\d\.\d{3})$/)!;
+        expect(Number(shown), `${name}: ${se.name}`).toBe(r3(m(set, label)[metric][0]));
+      }
+    }
+    const st = chart('mae-horizon-band').series.find((s: {name: string}) => s.name === 'ST-Mamba');
+    expect(st.points.length).toBeGreaterThan(0);
+    for (const [h, v] of st.points) expect(v).toBe(Math.round(res.c_error.per_horizon.stmamba[`h${h}`].mae[0] * 1000) / 1000);
+  });
+  ran += +withOutside(R + 'metrla_mlp_vs_stmamba_gate.json', (text) => {
+    const g = JSON.parse(text).gate_classification;
+    const KEY: Record<string, string> = {'MLP spread': 'mlp_spread', 'recent error': 'recent_err', volatility: 'volatility', 'predicted change': 'pred_change', 'share slow': 'frac_slow', 'share dropped': 'frac_drop10', 'network mean': 'net_mean', 'XGB clock only': 'xgb_time_of_day', 'XGB all 13': 'xgb_all_features', 'XGB gain': 'xgb_all_regress_gain'};
+    const pts = chart('gate-features').points as {x: number; y: number; label: string}[];
+    expect(pts.length).toBe(Object.keys(KEY).length);
+    for (const p of pts) {
+      expect(p.x, p.label + ' auc').toBe(r3(g[KEY[p.label]].auc[0]));
+      expect(p.y, p.label + ' ap').toBe(Math.round(g[KEY[p.label]].ap[0] * 100) / 100);
+    }
+  });
+  expect(ran === 0 || ran === 2, 'both result files or neither').toBe(true);
 });
 
 test('Formulas compile to well-formed MathML and unknown commands fail', () => {
@@ -171,9 +229,11 @@ test('Every JSON example on the API reference is part of the response recorded f
   for (const b of blocks) expect(recorded.some((r) => subset(b, r)), 'not recorded: ' + JSON.stringify(b).slice(0, 80)).toBe(true);
   const endpoints = getPage('api-reference')!.body.match(/^\| `(GET|POST) [^`]+` \|/gm) || [];
   expect(endpoints.length).toBe(7);
-  // The planner's Python server is still the old folder's until the swap task replaces it.
-  const server = readFileSync(legacy('web/server.py'), 'utf8') + readFileSync(legacy('web/coordination.py'), 'utf8');
-  expect((server.match(/@(city_api|router)\.(get|post)\(/g) || []).length, 'the table lists every endpoint').toBe(7);
+  // the planner's Python server is outside the package: read through NUMBERS_SOURCE_ROOT only
+  let server = '';
+  const a = withOutside('web/server.py', (t) => { server += t; });
+  const b = withOutside('web/coordination.py', (t) => { server += t; });
+  if (a && b) expect((server.match(/@(app|city_api|router)\.(get|post)\(/g) || []).length, 'the table lists every endpoint').toBe(7);
 });
 
 test('Every decision has a kind, process entries are folded in the journal, and the rationale page links real entries', () => {

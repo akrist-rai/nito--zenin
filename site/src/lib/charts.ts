@@ -26,6 +26,7 @@ import {TAGS} from './markdown';
 
 export const CHART_TYPES = ['hbar', 'vbar', 'line', 'dotci', 'multiples', 'heat', 'xy', 'scatter', 'dumbbell', 'bars', 'timeline'] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
+export const TONES = ['accent', 'muted', 'second', 'main'] as const;
 type Tone = 'accent' | 'muted' | 'second' | undefined;
 type Row = {label: string; sub?: string; value: number; lo?: number; hi?: number; tone?: Tone; display?: string; note?: string; a?: number; b?: number};
 type XYSeries = {name: string; tone?: Tone; points: [number, number][]; band?: [number, number, number][]};
@@ -62,6 +63,17 @@ export function validateChart(name: string, s: ChartSpec): void {
   if (!TAGS[s.status]) fail(`unknown status "${s.status}"`);
   if (!s.source?.label || !s.source?.href) fail('needs a source {label, href}');
   const finite = (v: unknown, what: string) => { if (typeof v !== 'number' || !Number.isFinite(v)) fail(`${what} is not a number`); };
+  // tone reaches class names (viz-line-<tone>, viz-band-<tone>, viz-span-<tone>): only the known words, wherever they sit in the spec.
+  const tones = (node: unknown, path: string) => {
+    if (Array.isArray(node)) node.forEach((n, i) => tones(n, `${path}[${i}]`));
+    else if (node && typeof node === 'object') {
+      for (const [k, v] of Object.entries(node)) {
+        if (k === 'tone' && v !== undefined && v !== null && !(TONES as readonly unknown[]).includes(v)) fail(`${path}.tone "${String(v)}" is not one of ${TONES.join(', ')}`);
+        else if (k !== 'tone') tones(v, `${path}.${k}`);
+      }
+    }
+  };
+  tones(s, 'spec');
   if (s.type === 'hbar' || s.type === 'vbar' || s.type === 'dotci') {
     if (!s.rows?.length) fail('needs rows');
     for (const r of s.rows!) {

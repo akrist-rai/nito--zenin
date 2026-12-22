@@ -5,7 +5,7 @@
 // simulator, the old shell, the Python planner pages); `legacy()` finds them in either place.
 import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {delimiter, join, resolve} from 'node:path';
 
 export const site = resolve(import.meta.dir, '..');
 export const repo = resolve(site, '..');
@@ -59,26 +59,54 @@ export function fixture(): Fixture {
 
 // NUMBERS_SOURCE_ROOT is blanked unless the test sets it, so the ambient environment cannot change a result.
 /**
- * Makes the fixture's pinned-number registry independent of the real repository: every entry's source becomes a file
- * in the fixture that holds exactly its needles (absolute path, `untracked` removed), and one extra entry, "ghost",
- * is marked untracked with an absolute source path that is never created. Returns the ghost's path.
+ * Makes the fixture's pinned-number registry independent of the real repository: every entry's source (and every
+ * `checks` block of a generated chart) becomes a package file in the fixture, content/sources/<id>.txt, that holds exactly
+ * its needles, and one extra entry, "ghost", has a source outside the package ("never-created/ghost-source.md") that no
+ * root can reach. Returns the ghost's path.
  */
 export function hermeticRegistry(f: Fixture): string {
-  const dir = join(f.root, 'sources');
+  const dir = join(f.content, 'sources');
   mkdirSync(dir, {recursive: true});
-  const ghost = join(f.root, 'never-created', 'ghost-source.md');
+  const ghost = 'never-created/ghost-source.md';
   f.editFile('data/numbers.json', (text) => {
     const reg = JSON.parse(text);
     for (const e of reg.numbers) {
-      const file = join(dir, e.id + '.txt');
-      writeFileSync(file, e.needles.join('\n'));
-      e.source = file;
-      delete e.untracked;
+      writeFileSync(join(dir, e.id + '.txt'), e.needles.join('\n'));
+      e.source = `content/sources/${e.id}.txt`;
     }
-    reg.numbers.push({id: 'ghost', values: ['1'], source: ghost, needles: ['1'], untracked: true});
+    for (const g of reg.generated ?? []) {
+      (g.checks ?? []).forEach((c: {source: string; needles: string[]}, i: number) => {
+        writeFileSync(join(dir, `gen-${g.chart}-${i}.txt`), c.needles.join('\n'));
+        c.source = `content/sources/gen-${g.chart}-${i}.txt`;
+      });
+      g.inputs = ['a description, not a path'];
+    }
+    reg.numbers.push({id: 'ghost', values: ['1'], source: ghost, needles: ['1']});
     return JSON.stringify(reg, null, 1);
   });
   return ghost;
+}
+
+/** The roots named by NUMBERS_SOURCE_ROOT (one, or several separated like PATH). Empty when it is unset. */
+export const sourceRoots = (): string[] => (process.env.NUMBERS_SOURCE_ROOT ?? '').split(delimiter).filter(Boolean);
+/**
+ * The only way a test reads a file outside the package (the Python code, research notes, the planner pages): through
+ * NUMBERS_SOURCE_ROOT. Returns undefined when the variable is unset, so the test can skip with a log line; when it is set
+ * and the file is in none of its roots that is a failure, never a skip.
+ */
+export function outsideFile(rel: string): string | undefined {
+  const roots = sourceRoots();
+  if (!roots.length) return undefined;
+  const root = roots.find((r) => existsSync(resolve(r, rel)));
+  if (!root) throw new Error(`NUMBERS_SOURCE_ROOT is set but ${rel} is in none of: ${roots.join(', ')}`);
+  return resolve(root, rel);
+}
+/** Reads `rel` from NUMBERS_SOURCE_ROOT and hands it to `fn`; without the variable, logs that the check was skipped. */
+export function withOutside(rel: string, fn: (text: string) => void): boolean {
+  const f = outsideFile(rel);
+  if (!f) { console.log(`skipped (set NUMBERS_SOURCE_ROOT): reads ${rel}`); return false; }
+  fn(readFileSync(f, 'utf8'));
+  return true;
 }
 
 export function run(script: string, args: string[], env: Record<string, string> = {}) {

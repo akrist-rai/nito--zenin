@@ -11,6 +11,7 @@ import {createApp} from '../server/app';
 import {auditBuild, cspFor, INLINE_SCRIPT_ALLOWLIST, inlineScriptHashes, inlineScripts} from '../server/csp';
 import {MOVED, SLUGS} from '../src/lib/content';
 import {repo, site} from './helpers';
+import {inlineSvgs, parseXml} from './xml';
 
 type Built = {root: string; dir: string; pages: {slug: string; title: string; decisionIds: string[]}[]; moved: {slug: string; target: string; title: string}[]};
 const BASE = '/nito--zenin';
@@ -52,6 +53,19 @@ describe('every page is prerendered', () => {
       expect(html, p.slug).toMatch(/<html lang="en"/);
     }
     expect(existsSync(join(plain.dir, '404.html'))).toBe(true);
+  });
+
+  test('every inline <svg> in the built pages (diagrams, walkthroughs, charts) is well-formed XML, under both builds', () => {
+    let n = 0;
+    for (const b of [plain, based]) {
+      for (const p of b.pages) {
+        for (const svg of inlineSvgs(htmlOf(b, p.slug))) { parseXml(svg, `${p.slug} (${b === plain ? 'plain' : 'based'})`); n++; }
+      }
+    }
+    expect(n).toBeGreaterThan(160);
+    // data-schema once leaked about 60 junk attributes onto its walkthrough <svg> (its label held a quoted word): the tag has the usual few
+    const open = inlineSvgs(htmlOf(plain, 'data-schema'))[0].match(/^<svg\b[^>]*>/)![0];
+    expect(Object.keys(parseXml(open + '</svg>')[0].attrs).sort()).toEqual(['aria-label', 'height', 'role', 'viewBox', 'width', 'xmlns']);
   });
 
   test('every old address still resolves: a static page with a meta refresh, a link and noindex, under the base too', () => {

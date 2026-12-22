@@ -274,6 +274,8 @@ export function render(md: string, o: RenderOptions): string {
       const label = attr(alt);
       svg = /<svg\b[^>]*\baria-label="/.test(svg) ? svg.replace(/(<svg\b[^>]*?\s)aria-label="[^"]*"/, `$1aria-label="${label}"`) : svg.replace('<svg', `<svg role="img" aria-label="${label}"`);
       const list = items.sort((a, b) => a.n - b.n).map((x) => `<li class="wt-item" value="${x.n}"><span class="wt-n" aria-hidden="true">${x.n}</span><span>${inline(x.text, o)}</span></li>`);
+      const open = svg.match(/^\s*<svg\b[^>]*>/)?.[0] ?? '';
+      if (!/^\s*<svg(\s+[\w:-]+="[^"<]*")*\s*>$/.test(open)) throw new Error(`Walkthrough ${name}: the diagram's <svg> tag is malformed after the label was set (an unescaped quote or "<" in its aria-label?): ${open.slice(0, 120)}`);
       html.push(`<figure class="walk"><div class="walk-fig diagram">${svg}</div>${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}<ol class="walk-list">${list.join('')}</ol></figure>`);
       continue;
     }

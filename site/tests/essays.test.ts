@@ -5,7 +5,7 @@ import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {getHome, getPage, getPages, checkEssay, MOVED, SLUGS} from '../src/lib/content';
 import {render, type RenderOptions} from '../src/lib/markdown';
-import {read, site} from './helpers';
+import {read, site, withOutside} from './helpers';
 
 // The diagrams the technical pages draw from scripts/make-diagrams.mjs; each must be used by a page.
 const NEW_FIGURES = ['program-map', 'request-lifecycle', 'allocator-steps', 'detector-cusum', 'st-mamba', 'data-pipeline', 'assignment-tree', 'ladder-design', 'collectors', 'snapshot-schema', 'serving', 'herd-vs-spread', 'layered-stack', 'collection-pipeline', 'bottleneck'];
@@ -121,8 +121,9 @@ test('The temperature bars are drawn from the same numbers as the table', () => 
     const body = getPage(slug)!.body;
     for (const [, v] of drawn) expect(body.includes(v.toFixed(2).replace(/^(\d)/, '$1')), `${slug} lacks ${v}`).toBe(true);
   }
-  const note = read('../research/2026-12-20/22-logit-sensitivity.md');
-  for (const needle of ['+5.22', '+2.76', '+0.18', '-0.05', '+0.06', '+0.16', '40/40 at theta 5 and 10', '35/40 at 30', '15/40 at 60', '24/40 at 120', '32/40 at 300']) expect(note.includes(needle), 'note 22 lacks ' + needle).toBe(true);
+  withOutside('research/2026-12-20/22-logit-sensitivity.md', (note) => {
+    for (const needle of ['+5.22', '+2.76', '+0.18', '-0.05', '+0.06', '+0.16', '40/40 at theta 5 and 10', '35/40 at 30', '15/40 at 60', '24/40 at 120', '32/40 at 300']) expect(note.includes(needle), 'note 22 lacks ' + needle).toBe(true);
+  });
 });
 
 test('The Bengaluru record on the collection page is the committed data-status record', () => {
@@ -139,29 +140,35 @@ test('The Bengaluru record on the collection page is the committed data-status r
 });
 
 test('The code on the allocator and detector pages is the code in the repository', () => {
-  const split = read('../controllers/splitting.py');
-  const fn = split.match(/^def assign_riders\([\s\S]*?(?=^def herding_index)/m)![0].trimEnd() + '\n';
-  const fenced = [...getPage('allocator')!.body.matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]);
-  expect(fenced.includes(fn), 'assign_riders on the allocator page differs from controllers/splitting.py').toBe(true);
-  const coord = read('../controllers/coordination.py');
-  for (const needle of ['limit = min(v[2] for v in scores.values()) * (1 + detour)', 'return (trips + 1) * self.time(added + 1) - trips * self.time(added)', 'self.seconds * (1 + 0.35 * (load / self.capacity) ** 2)']) expect(coord.includes(needle), needle).toBe(true);
-  const patterns = read('../controllers/patterns.py');
-  const block = getPage('detector')!.body.match(/:::annotated The detector's core step[^\n]*\n([\s\S]*?)\n:::/)![1];
-  for (const line of block.split('\n')) {
-    const code = line.replace(/ ;; .*$/, '');
-    if (code.trim()) expect(patterns.includes(code.trim()), 'not in controllers/patterns.py: ' + code).toBe(true);
-  }
-  expect(patterns).toMatch(/threshold: float = 8\.0/);
-  expect(patterns).toMatch(/drop: float = 0\.6/);
-  expect(patterns).toMatch(/warmup: int = 20/);
+  const pages = {allocator: getPage('allocator')!.body, detector: getPage('detector')!.body};
+  const fenced = [...pages.allocator.matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]);
+  withOutside('controllers/splitting.py', (split) => {
+    const fn = split.match(/^def assign_riders\([\s\S]*?(?=^def herding_index)/m)![0].trimEnd() + '\n';
+    expect(fenced.includes(fn), 'assign_riders on the allocator page differs from controllers/splitting.py').toBe(true);
+  });
+  withOutside('controllers/coordination.py', (coord) => {
+    for (const needle of ['limit = min(v[2] for v in scores.values()) * (1 + detour)', 'return (trips + 1) * self.time(added + 1) - trips * self.time(added)', 'self.seconds * (1 + 0.35 * (load / self.capacity) ** 2)']) expect(coord.includes(needle), needle).toBe(true);
+  });
+  withOutside('controllers/patterns.py', (patterns) => {
+    const block = pages.detector.match(/:::annotated The detector's core step[^\n]*\n([\s\S]*?)\n:::/)![1];
+    for (const line of block.split('\n')) {
+      const code = line.replace(/ ;; .*$/, '');
+      if (code.trim()) expect(patterns.includes(code.trim()), 'not in controllers/patterns.py: ' + code).toBe(true);
+    }
+    expect(patterns).toMatch(/threshold: float = 8\.0/);
+    expect(patterns).toMatch(/drop: float = 0\.6/);
+    expect(patterns).toMatch(/warmup: int = 20/);
+  });
 });
 
 test('Figures quoted on the technical pages match the notes and the generated worked examples', () => {
-  const n21 = read('../research/2026-12-20/21-herding-providers.md');
-  for (const v of ['+1.44', '+45.01', '+201.78', '+0.66', '+0.71', '+0.19']) expect(n21.includes(v), 'note 21 lacks ' + v).toBe(true);
+  withOutside('research/2026-12-20/21-herding-providers.md', (n21) => {
+    for (const v of ['+1.44', '+45.01', '+201.78', '+0.66', '+0.71', '+0.19']) expect(n21.includes(v), 'note 21 lacks ' + v).toBe(true);
+  });
   expect(getPage('herding')!.body.includes('201.78%')).toBe(true);
-  const n11 = read('../research/2026-12-20/11-detector-comparison.md');
-  for (const v of ['13.9', '10.6', '20.7', '1,931', '3,784']) expect(n11.includes(v), 'note 11 lacks ' + v).toBe(true);
+  withOutside('research/2026-12-20/11-detector-comparison.md', (n11) => {
+    for (const v of ['13.9', '10.6', '20.7', '1,931', '3,784']) expect(n11.includes(v), 'note 11 lacks ' + v).toBe(true);
+  });
   const detector = getPage('detector')!.body;
   for (const v of ['34.5%', '75.5%', '13.9', '10.6', '20.7', '1,931', '3,784']) expect(detector.includes(v), 'detector page lacks ' + v).toBe(true);
   const wx = JSON.parse(read('content/data/technical/worked-examples.json'));
@@ -180,7 +187,7 @@ test('The seed-7 totals on the Route lab are the replay totals the API returns',
   const api = JSON.parse(read('content/data/technical/api-examples.json')).replay.response.policies;
   for (const k of ['fastest', 'logit', 'coordinated']) expect(body.includes(Math.round(api[k].minutes).toLocaleString('en')), k).toBe(true);
   // tests/test_site_numbers.py re-runs the replay and checks the same values.
-  expect(read('../tests/test_site_numbers.py')).toMatch(/def test_replay_window_shown_in_the_essay/);
+  withOutside('tests/test_site_numbers.py', (t) => expect(t).toMatch(/def test_replay_window_shown_in_the_essay/));
 });
 
 test('Every image on every page has real alt text, and no page names the owner or a local path', () => {

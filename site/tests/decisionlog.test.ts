@@ -19,3 +19,30 @@ describe('splitDecisionLog', () => {
     expect(() => splitDecisionLog(page(row('D01', 'data') + '<tr class="dec" id="D02"><td>odd</td></tr>'))).toThrow(/parsed 1 of 2 rows/);
   });
 });
+
+import {chooseTheme, foldIsOpen, foldStart, foldToggled, revealRow} from '../src/lib/decisionlog';
+
+describe('the process fold', () => {
+  test('is closed at the start, opened by a filter that matches process rows, and closed again by the next choice', () => {
+    expect(foldIsOpen(foldStart, 13)).toBe(false);
+    let s = chooseTheme(foldStart, 'process');
+    expect(foldIsOpen(s, 13)).toBe(true);
+    // the browser reports the toggle the filter caused: that is not the reader's choice and must not stick
+    s = foldToggled(s, true, 13);
+    expect(s.userOpen).toBe(false);
+    s = chooseTheme(s, 'all');
+    expect(foldIsOpen(s, 13)).toBe(false);
+    // a theme with no process rows leaves the fold as it was
+    expect(foldIsOpen(chooseTheme(foldStart, 'data'), 0)).toBe(false);
+  });
+  test('a reader who opens the fold keeps it open until they choose a theme; a link to a process row opens it', () => {
+    let s = foldToggled(foldStart, true, 13);
+    expect(foldIsOpen(s, 13)).toBe(true);
+    s = chooseTheme(s, 'all');
+    expect(foldIsOpen(s, 13)).toBe(false);
+    s = revealRow(chooseTheme(foldStart, 'data'), true);
+    expect(s.active).toBe('all');
+    expect(foldIsOpen(s, 13)).toBe(true);
+    expect(foldIsOpen(revealRow(foldStart, false), 13)).toBe(false);
+  });
+});

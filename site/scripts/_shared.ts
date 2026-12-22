@@ -1,6 +1,6 @@
 // Shared by build-content.ts, check-content.ts and sync-decision-log.ts.
 import {existsSync, readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {delimiter, resolve} from 'node:path';
 import {parseDecisions, type Decision} from '../server/decisions';
 import {checkLinks, checkRegistry, CONTENT_DIR, loadPages, MOVED, SITE_ROOT, SLUGS, type Page} from '../src/lib/content';
 
@@ -69,10 +69,11 @@ export function runChecks(a: Args, opts: {requireFreshCopy: boolean}): Checked {
     if (!SLUGS.includes(to)) problems.push(`MOVED: "${from}" points to "${to}", which is not a page`);
   }
   const explicit = process.env.NUMBERS_SOURCE_ROOT || undefined;
-  const roots = [REPO_ROOT, explicit].filter((r): r is string => !!r);
+  // Sources outside the package are read only through NUMBERS_SOURCE_ROOT (never from the surrounding checkout), so a run is the same in a worktree, in CI and after the package moves.
+  const roots = explicit ? explicit.split(delimiter).filter(Boolean) : []; // one root, or several separated like PATH (first match wins)
   const reg = checkRegistry(a.content, roots, {explicitRoot: !!explicit, strict: a.strict});
   problems.push(...reg.problems);
   notes.push(`pinned numbers: ${reg.checked} registry entries checked against their source`
-    + (reg.skipped.length ? `; ${reg.skipped.length} untracked entries skipped because their source is not reachable (set NUMBERS_SOURCE_ROOT to the main checkout to check them): ${reg.skipped.join(', ')}` : ''));
+    + (reg.skipped.length ? `; ${reg.skipped.length} registry sources outside the package skipped because they are not reachable (set NUMBERS_SOURCE_ROOT to the main checkout to check them): ${reg.skipped.slice(0, 8).join(', ')}${reg.skipped.length > 8 ? `, and ${reg.skipped.length - 8} more` : ''}` : ''));
   return {pages, decisions, problems, notes, charts: pages.reduce((n, p) => n + p.charts.length, 0)};
 }
