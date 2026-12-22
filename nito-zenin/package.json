@@ -13,6 +13,7 @@
     "typecheck": "svelte-kit sync && tsc -p .",
     "build:content": "bun scripts/build-content.ts",
     "sync": "bun scripts/sync-decision-log.ts",
+    "precheck": "bun scripts/sync-decision-log.ts",
     "diagrams": "bun scripts/make-diagrams.mjs",
     "overflow": "bun scripts/overflow.ts",
     "preview": "cd .. && python -m scripts.preview_sites --site-root nito-zenin",

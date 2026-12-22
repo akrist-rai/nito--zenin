@@ -1,7 +1,8 @@
 // Copies the repository-root decision.md into content/generated/ so the site renders it.
 // Usage: bun scripts/sync-decision-log.ts [--check] [--content <dir>] [--decision <file>]
 //   DECISION_LOG=/path/to/decision.md overrides the source (default: ../decision.md).
-// With no source file the committed copy is kept, so a checkout without decision.md still builds.
+// The copy is git-ignored (generated); the build, the tests (tests/preload.ts) and `bun run check` all write it first.
+// With no source file an existing copy is kept.
 // Duplicate or descending decision numbers stop it before anything is copied, with the line number.
 // --check exits 1 when the copy differs from the source (use it to see if the site is stale).
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ export function sync(argv: string[]): number {
   const a = parseArgs(argv);
   const target = committedCopy(a.content);
   if (!existsSync(a.decision)) {
-    console.warn(`sync-decision-log: ${a.decision} not found; keeping the committed copy.`);
+    console.warn(`sync-decision-log: ${a.decision} not found; keeping the existing copy, if any.`);
     return 0;
   }
   try {

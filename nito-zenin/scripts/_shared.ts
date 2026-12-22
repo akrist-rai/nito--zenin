@@ -57,7 +57,7 @@ export function runChecks(a: Args, opts: {requireFreshCopy: boolean}): Checked {
       problems.push(`content/generated/decision.md is stale: run bun run sync (source ${a.decision})`);
     }
   } else {
-    notes.push(`decision.md not found at ${a.decision}; using the committed copy ${copy}`);
+    notes.push(`decision.md not found at ${a.decision}; using the existing copy ${copy}`);
     decisions = readDecisions(copy);
   }
   const decisionFile = haveSource ? a.decision : copy;

@@ -6,3 +6,5 @@ build/
 *.tsbuildinfo
 # Regenerable by scripts/build-content.ts (bun run build:content)
 src/lib/generated/
+# Copied from the repository-root decision.md by scripts/sync-decision-log.ts (the build and the tests run it)
+content/generated/decision.md

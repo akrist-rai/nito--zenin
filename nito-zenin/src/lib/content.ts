@@ -24,7 +24,7 @@ export type Page = {
 };
 
 export type LoadOptions = {
-  /** The decision log to render. Default: <contentDir>/generated/decision.md (the committed copy of the repository's decision.md). */
+  /** The decision log to render. Default: <contentDir>/generated/decision.md (a generated, git-ignored copy of the repository's decision.md). */
   decisionFile?: string;
   /** Default: <contentDir>/../src/diagrams */
   diagramsDir?: string;

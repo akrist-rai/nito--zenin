@@ -381,12 +381,14 @@ describe('decisions', () => {
 
   test('the endpoint redacts private repository names and local paths, as the rendered log does', async () => {
     const account = ['akrist', 'rai'].join('-'); // built at run time: no literal account name in the test
+    const home = '/' + 'home';
+    const media = '/' + ['run', 'media'].join('/');
     const file = join(root, 'private-decision.md');
     writeFileSync(file, [
       `## D01 · 2026-12-20 · Uses ${account}/some-private-repo`,
-      `**Decision.** Pushed to \`${account}/some-private-repo\` from /home/someone/work/notes.md.`,
+      `**Decision.** Pushed to \`${account}/some-private-repo\` from ${home}/someone/work/notes.md.`,
       `**Why.** See ${account}/other.`,
-      `**Cost if wrong.** Read /run/media/disk/data.`,
+      `**Cost if wrong.** Read ${media}/disk/data.`,
       '',
     ].join('\n'));
     const app = await listen(createApp({buildDir, decisionFile: file, statusFile, pythonUrl: 'http://127.0.0.1:9'}));
@@ -394,8 +396,8 @@ describe('decisions', () => {
       const body = await (await fetch(`${app.url}/api/decisions`)).text();
       expect(body).not.toContain(account);
       expect(body).not.toContain('some-private-repo');
-      expect(body).not.toContain('/home/');
-      expect(body).not.toContain('/run/media');
+      expect(body).not.toContain(home + '/');
+      expect(body).not.toContain(media);
       expect(body).toContain('a private repository');
       expect(body).toContain('(a local path)');
     } finally {

@@ -41,6 +41,9 @@ export function fixture(): Fixture {
   symlinkSync(resolve(site, 'static'), join(root, 'static'));
   const decision = join(root, 'decision.md');
   cpSync(resolve(repo, 'decision.md'), decision);
+  // content/generated/decision.md is git-ignored and generated, so a fixture never relies on the checkout having one: it gets a fresh copy.
+  mkdirSync(join(content, 'generated'), {recursive: true});
+  cpSync(decision, join(content, 'generated', 'decision.md'));
   const out = join(root, 'out');
   const page = (slug: string) => join(content, slug + '.md');
   const editFile = (rel: string, fn: (text: string) => string) => {

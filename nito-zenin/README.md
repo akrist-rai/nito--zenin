@@ -68,7 +68,7 @@ Edit the pages in `content/*.md` (directives, charts and the registry are in `VI
 
 Two pages are generated and must not be edited by hand:
 
-- **Decision log**: rendered from the repository-root `decision.md`. `bun run build:content` copies it to `content/generated/decision.md` (set `DECISION_LOG=/path/to/decision.md` to use another source; the committed copy is only a fallback for a checkout without the file).
+- **Decision log**: rendered from the repository-root `decision.md`. `bun run build:content` copies it to `content/generated/decision.md` (set `DECISION_LOG=/path/to/decision.md` to use another source). The copy is generated and git-ignored: the build, `bun test` and `bun run check` all write it first, so a fresh clone needs no extra step.
 - **Data status**: rendered from `content/data/data-status.json`. Refresh it from the repository root with `python -m india.status_snapshot --out nito-zenin/content/data/data-status.json` (it reads only snapshot timestamps from `output/india`). The build never reads the archive.
 
 The proposed-architecture diagram is `static/architecture/target-architecture.html`, copied from `research/2026-12-20/diagrams/`; it is the only page that may be framed. Diagrams live in `src/diagrams/`. Historical examples in `reference/` stay outside the build.

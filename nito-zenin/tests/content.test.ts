@@ -203,15 +203,21 @@ describe('the scripts', () => {
   });
   test('decisions.json and pages.json carry no account name, collector repository name or machine path', () => {
     const f = fixture();
-    // the real log has such an entry; make sure the fixture does too, so the test cannot pass vacuously
-    expect(readFileSync(f.decision, 'utf8')).toMatch(/akrist-rai\/nito-zenin-collector/);
+    // A synthetic entry that names a private repository and a machine path (built at run time, so this file never holds the names),
+    // so the test is hermetic: it does not depend on what the real log says, and cannot pass vacuously.
+    const account = ['akrist', 'rai'].join('-');
+    const privateRepo = ['nito', 'zenin', 'collector'].join('-');
+    const localPath = '/' + ['run', 'media'].join('/') + '/disk/notes.md';
+    writeFileSync(f.decision, readFileSync(f.decision, 'utf8') + `\n## D99 · 2026-12-22 · Synthetic entry\n**Decision.** Created \`${account}/${privateRepo}\` with --private and read ${localPath}.\n**Why.** Test.\n**Cost if wrong.** None.\n`);
+    f.editFile('data/decision-kinds.json', (t) => t.replace('"kinds": {', '"kinds": {"D99": "design", '));
+    expect(readFileSync(f.decision, 'utf8')).toContain(`${account}/${privateRepo}`);
     expect(run('build-content.ts', f.args).status).toBe(0);
     const decisions = readFileSync(resolve(f.out, 'decisions.json'), 'utf8');
     const pages = readFileSync(resolve(f.out, 'pages.json'), 'utf8');
     for (const [name, text] of [['decisions.json', decisions], ['pages.json', pages]]) {
       expect(text, name).not.toMatch(/akrist/i);
-      expect(text, name).not.toMatch(/nito-zenin-collector/);
-      expect(text, name).not.toMatch(/\/run\/media/);
+      expect(text, name).not.toContain(privateRepo);
+      expect(text, name).not.toContain('/' + ['run', 'media'].join('/'));
     }
     expect(decisions).toMatch(/the private collector repository/);
     // redaction touches the text, not the structure: same entries, numbers and dates
