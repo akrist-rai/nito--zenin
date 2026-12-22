@@ -5,8 +5,9 @@
 import {resolve} from 'node:path';
 
 const root = resolve(import.meta.dir, '..');
+const devPort = process.env.NITO_DEV_PORT ?? '5173';
 const koa = Bun.spawn([process.execPath, '--watch', 'server/index.ts'], {cwd: root, env: process.env, stdout: 'inherit', stderr: 'inherit'});
-const vite = Bun.spawn(['node', resolve(root, 'node_modules/vite/bin/vite.js'), 'dev', '--host', '127.0.0.1', '--port', '5173', '--strictPort'], {cwd: root, env: process.env, stdout: 'inherit', stderr: 'inherit'});
+const vite = Bun.spawn(['node', resolve(root, 'node_modules/vite/bin/vite.js'), 'dev', '--host', '127.0.0.1', '--port', devPort, '--strictPort'], {cwd: root, env: process.env, stdout: 'inherit', stderr: 'inherit'});
 
 let stopping = false;
 const stop = (code: number) => {
