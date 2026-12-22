@@ -40,12 +40,13 @@ decisions: D26, D35, D45, D55
 | `model/` + `train.py` | `STMamba`, `DirectedMLP`, `train.py --model stmamba` | METR-LA tensors | checkpoints, ONNX, manifest | {tag:measured} |
 | `service/` | `app.py` (`POST /v1/forecast`), `runtime.ForecastRuntime`, `router.py` | ONNX files | JSON forecasts | {tag:measured} |
 | `controllers/` | `allocate`, `shares_from_counts`, `floor_shares`, `damp`, `assign_riders`, `herding_index`, `ShareCusum`, `ShareMonitor`, `logit_counts`, `replay` | link loads, choice counts | counts, alarms | {tag:simulated} |
-| `nito-zenin/web/` | `server.py create_app`, `coordination.py`, `main.js`, `lab.js` | the archive | the planner API, the Route lab | {tag:measured} |
+| `nito-zenin/web/` | `server.py create_app`, `coordination.py` | the archive | the planner API and the allocator | {tag:measured} |
+| `nito-zenin/server/`, `nito-zenin/src/` | Koa `createApp`, the proxy, the strict CSP; the Svelte planner, Route lab and guide pages | the build, the Python API | pages, `/api` forwarded to Python | {tag:measured} |
 | `experiments/` | `detector_compare`, `herding_providers`, `logit_sensitivity`, `stack_ladder`, `benchmark_onnx` | everything above | research-note tables | {tag:simulated} |
 
 ## What runs where {#serving}
 
-::figure serving | Serving: the browser loads the static guide and the planner page; the planner page talks to nito-zenin/web/server.py, which exposes the city, network, plan, collect, base-map and coordination endpoints; service/app.py serves forecasts separately; a Koa on Bun front end is planned and not deployed. | Two Python servers, both local today. Nothing stores a rider identifier.
+::figure serving | Serving: the browser loads the guide, the planner and the Route lab from Koa on Bun, which proxies /api to nito-zenin/web/server.py, which exposes the city, network, plan, collect, base-map and coordination endpoints; service/app.py serves forecasts separately; GitHub Pages holds the static guide only. | Koa in front, two Python servers behind it, all local today. Nothing stores a rider identifier.
 
 ## Built against proposed {#proposed}
 

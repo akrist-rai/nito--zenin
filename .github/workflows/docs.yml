@@ -17,28 +17,33 @@ jobs:
     defaults:
       run:
         working-directory: nito-zenin
+    env:
+      # Pinned-number sources that git tracks are checked against the checkout; research reports that only the
+      # author's main checkout holds are skipped and named in the log (see nito-zenin/VISUALS.md).
+      NUMBERS_SOURCE_ROOT: ${{ github.workspace }}
+      NUMBERS_SKIP_UNTRACKED: '1'
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      # The Vite build (SvelteKit) runs under Node, the server and the tests under Bun.
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: nito-zenin/package-lock.json
-      - run: npm ci
-      - run: npm test
-      - run: npm --prefix web ci
-      - run: npm --prefix web test
-      - run: npm --prefix web run build
-      - run: npm run build
+          node-version: '22.17'
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run check
+      - run: bun run check:types
+      - run: bun run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /nito--zenin
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
-      - run: npx astryx doctor --built out
-      - run: touch out/.nojekyll
+          BASE_PATH: /nito--zenin
+          PLANNER_URL: ${{ vars.PLANNER_URL }}
+      - run: touch build/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: nito-zenin/out
+          path: nito-zenin/build
   deploy:
     environment:
       name: github-pages

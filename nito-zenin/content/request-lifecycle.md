@@ -19,7 +19,7 @@ decisions: D19, D26, D55
 ## The sequence {#sequence}
 
 :::walkthrough request-lifecycle | Sequence diagram of one plan request across the rider app, the planner page, server.py, corridors.py and the allocator. | Solid arrows run today in the local planner; dashed arrows are proposed.
-1. The planner page (`web/main.js`) sends `POST /api/{city}/plan` with the two stop ids and the `stamp`, the feed time of the snapshot it loaded.
+1. The planner page (`src/lib/planner-api.ts`) sends `POST /api/{city}/plan` with the two stop ids and the `stamp`, the feed time of the snapshot it loaded.
 2. `plan()` loads `snapshot(city)`. If the stamp differs, a newer snapshot arrived: **409**, reload. If no connected path exists in the chosen period: **422**.
 3. `compare(rows, a, b)` builds the link graph for the period and runs Dijkstra three times: by seconds, by metres and by litres of fuel under the petrol scenario.
 4. It returns up to three paths with their links, seconds, metres, cost, delay, signal and bump counts and a 24-hour profile.

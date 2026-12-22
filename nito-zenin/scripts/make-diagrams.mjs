@@ -456,8 +456,8 @@ svg('program-map', 640, 930, 'Program map. Left column, data: the public bus-spe
 }, 301);
 
 // T2. Request lifecycle: the planner's plan request, as a sequence diagram. Solid: built. Dashed: proposed.
-svg('request-lifecycle', 640, 860, 'Sequence diagram with five lifelines: a rider app (not built), the planner page web/main.js, server.py plan(), india/corridors.py compare() and controllers/coordination.py allocate(). The planner posts origin, destination, period and stamp; plan() loads snapshot.json and answers 409 if the stamp is stale; compare() runs three Dijkstra searches for fastest, shortest and lowest fuel; corridor_split() calls allocate() for 36 hypothetical trips at capacity 24; the JSON answer returns paths and the coordination split. Dashed messages are proposed only: a rider app would send choice counts to a detector, ShareCusum, whose alarm would add caution seconds to a link in the next allocation.', (p) => {
-  const L = [['rider app', 'not built', 64, true], ['web/main.js', 'planner page', 186, false], ['server.py', 'plan()', 316, false], ['corridors.py', 'compare()', 446, false], ['coordination', 'allocate()', 570, false]];
+svg('request-lifecycle', 640, 860, 'Sequence diagram with five lifelines: a rider app (not built), the planner page (planner-api.ts), server.py plan(), india/corridors.py compare() and controllers/coordination.py allocate(). The planner posts origin, destination, period and stamp; plan() loads snapshot.json and answers 409 if the stamp is stale; compare() runs three Dijkstra searches for fastest, shortest and lowest fuel; corridor_split() calls allocate() for 36 hypothetical trips at capacity 24; the JSON answer returns paths and the coordination split. Dashed messages are proposed only: a rider app would send choice counts to a detector, ShareCusum, whose alarm would add caution seconds to a link in the next allocation.', (p) => {
+  const L = [['rider app', 'not built', 64, true], ['planner-api.ts', 'planner page', 186, false], ['server.py', 'plan()', 316, false], ['corridors.py', 'compare()', 446, false], ['coordination', 'allocate()', 570, false]];
   for (const [a, b, x, dashed] of L) {
     box(p, x - 58, 20, 116, 62, {dash: dashed ? '8 6' : undefined, w: 2.8});
     code(p, x, 46, a, {anchor: 'middle', size: 15, bold: true}); code(p, x, 70, b, {anchor: 'middle', size: 15});
@@ -678,16 +678,18 @@ svg('snapshot-schema', 640, 722, 'The snapshot record. A snapshot has schema 1, 
 }, 310);
 
 // T11. Serving: what runs where, and what reaches the network.
-svg('serving', 640, 560, 'Serving. The guide is static HTML built from markdown. The planner page is a static build served by nito-zenin/web/server.py, which also answers the same-origin API: cities, network, plan, collect (local and opt-in only), base map image, and the coordination allocate and replay endpoints. The browser fetches map tiles from OpenStreetMap. The forecast service, service/app.py, is a separate FastAPI app with POST /v1/forecast. No rider identifier is stored anywhere. A Koa and Bun front end that proxies to the Python service is planned, not deployed.', (p) => {
-  box(p, 20, 20, 250, 110); hand(p, 36, 54, 'browser', {size: 26}); code(p, 36, 84, 'guide: static HTML', {size: 15}); code(p, 36, 106, 'planner: web/main.js', {size: 15}); mark(p, 260, 30, 1);
-  box(p, 360, 20, 260, 110, {dash: '9 7'}); hand(p, 376, 54, 'map services', {size: 24}); code(p, 376, 84, 'OpenStreetMap tiles', {size: 15}); code(p, 376, 106, 'directions: on click', {size: 15}); arr(p, 272, 75, 356, 75);
-  arr(p, 145, 132, 145, 176);
-  box(p, 20, 180, 600, 196, {w: 4}); code(p, 36, 208, 'nito-zenin/web/server.py  create_app(dist)', {bold: true, size: 17}); mark(p, 610, 190, 2);
+svg('serving', 640, 650, 'Serving. Koa on Bun, from nito-zenin/server, serves the guide, the planner and the Route lab as static pages built by SvelteKit, adds the security headers, and proxies /api to the Python planner server, nito-zenin/web/server.py, on the same machine. That server answers the same-origin API: cities, network, plan, collect (local and opt-in only), base map image, and the coordination allocate and replay endpoints. The browser fetches map tiles from OpenStreetMap. The forecast service, service/app.py, is a separate FastAPI app with POST /v1/forecast. No rider identifier is stored anywhere. GitHub Pages serves only the static guide: the planner and the lab need a Python host, so on Pages the lab falls back to an in-browser replay.', (p) => {
+  box(p, 20, 20, 250, 110); hand(p, 36, 54, 'browser', {size: 26}); code(p, 36, 84, 'guide, planner, lab:', {size: 15}); code(p, 36, 106, 'Svelte pages', {size: 15}); mark(p, 260, 30, 1);
+  box(p, 360, 20, 260, 110, {dash: '9 7'}); hand(p, 376, 54, 'map services', {size: 24}); code(p, 376, 84, 'OpenStreetMap tiles', {size: 15}); code(p, 376, 106, 'directions: new tab', {size: 15}); arr(p, 272, 75, 356, 75);
+  arr(p, 145, 132, 145, 170);
+  box(p, 20, 174, 600, 80, {w: 4}); code(p, 36, 204, 'Koa on Bun  nito-zenin/server', {bold: true, size: 17}); code(p, 36, 230, 'static pages, security headers, proxy /api', {size: 15}); mark(p, 610, 184, 2);
+  arr(p, 145, 256, 145, 290);
+  box(p, 20, 294, 600, 196, {w: 4}); code(p, 36, 322, 'nito-zenin/web/server.py  create_app()', {bold: true, size: 17}); mark(p, 610, 304, 3);
   const eps = ['GET  /api/cities', 'GET  /api/{city}/network', 'POST /api/{city}/plan', 'POST /api/{city}/collect  (local, header)', 'GET  /api/{city}/base', 'POST /api/coordination/allocate', 'GET  /api/coordination/replay'];
-  eps.forEach((e, i) => code(p, 36 + (i > 3 ? 300 : 0) - (i > 3 ? 0 : 0), 236 + (i > 3 ? (i - 4) : i) * 26, e, {size: 14}));
-  code(p, 36, 360, 'GZip; no rider ids; no trip storage', {size: 14, fill: '#444'});
-  box(p, 20, 410, 290, 120); code(p, 36, 438, 'service/app.py', {bold: true, size: 17}); code(p, 36, 462, 'POST /v1/forecast', {size: 15}); code(p, 36, 484, 'GET /v1/models, /healthz', {size: 15}); code(p, 36, 506, 'ONNX runtime, 30/min', {size: 15}); mark(p, 300, 420, 3);
-  box(p, 330, 410, 290, 120, {dash: '9 7'}); code(p, 346, 438, 'Koa on Bun (planned)', {bold: true, size: 17}); code(p, 346, 462, 'static pages + proxy', {size: 15}); code(p, 346, 484, 'to the Python service', {size: 15}); code(p, 346, 506, 'not deployed', {size: 15}); mark(p, 610, 420, 4);
+  eps.forEach((e, i) => code(p, 36 + (i > 3 ? 300 : 0), 350 + (i > 3 ? (i - 4) : i) * 26, e, {size: 14}));
+  code(p, 36, 474, 'GZip; no rider ids; no trip storage', {size: 14, fill: '#444'});
+  box(p, 20, 520, 290, 120); code(p, 36, 548, 'service/app.py', {bold: true, size: 17}); code(p, 36, 572, 'POST /v1/forecast', {size: 15}); code(p, 36, 594, 'GET /v1/models, /healthz', {size: 15}); code(p, 36, 616, 'ONNX runtime, 30/min', {size: 15}); mark(p, 300, 530, 4);
+  box(p, 330, 520, 290, 120, {dash: '9 7'}); code(p, 346, 548, 'GitHub Pages', {bold: true, size: 17}); code(p, 346, 572, 'the static guide only', {size: 15}); code(p, 346, 594, 'no Python, no /api: the lab', {size: 15}); code(p, 346, 616, 'runs its in-browser replay', {size: 15}); mark(p, 610, 530, 5);
 }, 311);
 
 

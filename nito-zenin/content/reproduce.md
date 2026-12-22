@@ -19,7 +19,7 @@ decisions: D47, D54
 :::steps From a clean checkout
 Python 3.12 | `python -m pip install -r requirements-dev.txt` (the API, India and test dependencies). | measured
 Python tests | `python -m pytest`: includes `tests/test_site_numbers.py`, which re-runs the replay and checks the numbers this site quotes. | measured
-The guide | `npm --prefix nito-zenin ci`, then `npm --prefix nito-zenin test` and `npm --prefix nito-zenin run build:all`. | measured
+The guide | In `nito-zenin/`: `bun install --frozen-lockfile`, then `bun test`, `bun run check` and `bun run build` (Bun 1.3 and Node 22.17 or later). | measured
 Generated charts | `python nito-zenin/tools/export_technical_data.py sim` rewrites the detector, allocator, worked-example and API data. | simulated
 :::
 

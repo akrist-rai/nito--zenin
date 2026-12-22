@@ -184,9 +184,9 @@ Rejected: no text alternative, blurry on phones.
 
 ## 14. Content that survives a rewrite {#stack}
 
-::figure serving | Serving: the browser, the planner server, the forecast service and the planned Koa on Bun front end that proxies to the Python service. | The problem: the website is being rewritten on Bun, Svelte and Koa; the Python code is not.
+::figure serving | Serving: the browser, the Koa on Bun front end that proxies to the Python planner server, the forecast service and GitHub Pages. | The problem: the website was rewritten on Bun, Svelte and Koa; the Python code was not.
 
-**Choice:** markdown directives, JSON data and standalone SVG files that move unchanged; Koa fronts the Python service instead of replacing it. **Cost if wrong:** two stacks exist until the swap lands. {tag:not-built} [D44](/docs/decision-log/#D44), [D45](/docs/decision-log/#D45)
+**Choice:** markdown directives, JSON data and standalone SVG files that moved unchanged; Koa fronts the Python service instead of replacing it. **Cost if wrong:** two languages in one repository, and the planner and the lab's Python mode need a Python host that GitHub Pages does not provide. {tag:measured} [D44](/docs/decision-log/#D44), [D45](/docs/decision-log/#D45)
 
 :::callout claim
 - These are the reasons we had; several rest on simulations or on one 13-day block, and each card says which.

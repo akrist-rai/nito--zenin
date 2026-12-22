@@ -20,17 +20,15 @@ decisions: D09, D19, D36, D37
 
 ```bash
 python -m pip install -r requirements-india.txt -r requirements-api.txt
-npm --prefix nito-zenin ci
-npm --prefix nito-zenin/web ci
-npm --prefix nito-zenin run build:all
-npm --prefix nito-zenin run preview
+(cd nito-zenin && bun install && bun run build)
+python -m scripts.preview_sites --site-root nito-zenin
 ```
 
 :::matrix What runs where
 | Item | Value | Status |
 |---|---|---|
-| Planner | port 8787 | measured |
-| This guide | port 8788 | measured |
+| This guide, the planner and the Route lab | port 8787, served by Koa | measured |
+| The Python service behind them | port 8000, reached only through Koa | measured |
 | Signals and bumps layer | `python -m scripts.india_overpass bengaluru`, then `python -m india.pipeline --city bengaluru` | measured |
 | Exposure | localhost only; do not put it on the internet | measured |
 :::

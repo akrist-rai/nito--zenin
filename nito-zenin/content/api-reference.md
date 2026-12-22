@@ -16,7 +16,7 @@ decisions: D45, D59
 0 | rider identifiers stored | measured | #privacy |
 :::
 
-::figure serving | Serving: the browser, the planner server with its endpoints, the separate forecast service and the planned Koa front end. | Two local Python servers. The forecast service has its own API: `POST /v1/forecast`, `GET /v1/models`, `GET /healthz`.
+::figure serving | Serving: the browser, the Koa front end, the planner server with its endpoints, and the separate forecast service. | Koa proxies `/api` to the planner server; the forecast service is a second, separate Python server with its own API: `POST /v1/forecast`, `GET /v1/models`, `GET /healthz`.
 
 ## Endpoints {#endpoints}
 

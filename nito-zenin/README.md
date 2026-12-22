@@ -1,27 +1,53 @@
 # Nito Zenin
 
-This folder contains the illustrated guide, the trip planner and the Route lab. The guide exports static HTML. The planner reads saved Indian bus observations through a local FastAPI server. The Route lab uses synthetic departures and runs with an empty archive.
+The illustrated guide, the trip planner and the Route lab, as one app: **Koa** (the server), **Svelte** (SvelteKit pages, built to static files) and **Bun** (package manager, test runner, server runtime). The Python service stays Python; Koa proxies `/api` to it.
 
-## Start both sites
-
-Use Linux, Python 3.12 in a virtual environment, Node 22.13 or later and npm. Run these commands from the **repository root**, one level above this file.
-
-```sh
-python -m pip install -r requirements-india.txt -r requirements-api.txt
-npm --prefix nito-zenin ci
-npm --prefix nito-zenin/web ci
-npm --prefix nito-zenin run build:all
-npm --prefix nito-zenin run preview
+```
+browser ─► Koa (server/, loopback only) ─┬─► build/   static pages: guide, planner, Route lab
+                                         └─► /api/*   proxied to the Python service (web/server.py, port 8000)
 ```
 
-Open the [planner](http://127.0.0.1:8787/), [Route lab](http://127.0.0.1:8787/lab.html) or [guide](http://127.0.0.1:8788/). Keep the local service on loopback. The preview command selects the combined folder explicitly. Running `python -m scripts.preview_sites` without `--site-root nito-zenin` selects the earlier sites.
+## Run it
 
-Both builds embed links to the other site. For a second preview alongside the earlier sites, set both addresses when building.
+From this folder. You need [Bun](https://bun.sh) (1.3) and Node 22.17 or later (the Vite build runs under Node). Run the Python commands from the **repository root**, one level up.
 
 ```sh
-NEXT_PUBLIC_APP_URL=http://127.0.0.1:8791/ VITE_GUIDE_URL=http://127.0.0.1:8792/ npm --prefix nito-zenin run build:all
-npm --prefix nito-zenin run preview -- --app-port 8791 --guide-port 8792
+bun install
+bun run build        # content checks, then the static site into build/
+bun run start        # Koa on http://127.0.0.1:8787 serving build/
 ```
+
+For the planner, start the Python service in a second terminal, from the repository root, in a virtual environment with `requirements-india.txt` and `requirements-api.txt`:
+
+```sh
+python -m uvicorn nito-zenin.web.server:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+(`web.server:app` from inside this folder is not importable: the service needs the repository's `india/` and `controllers/` packages on the path, so it runs from the root.) Koa finds it at `http://127.0.0.1:8000`; set `NITO_PY_URL` to use another address and `PORT` for Koa (default 8787). The guide and the Route lab work with the service down: the lab falls back to an in-browser replay that is labelled as approximate.
+
+One command for both, from the repository root: `python -m scripts.preview_sites --site-root nito-zenin` (builds are not run for you; `--app-port`, `--api-port`).
+
+Open the [guide](http://127.0.0.1:8787/), [planner](http://127.0.0.1:8787/planner/) and [Route lab](http://127.0.0.1:8787/lab/). `/index.html` and `/lab.html` redirect to the planner and the lab.
+
+## Develop and verify
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Koa and the Vite dev server together; open http://127.0.0.1:5173/. `/api` is forwarded to Koa. |
+| `bun test` | All tests (guide content, renderer, charts, CSP, server, planner and lab code). Builds the git-ignored generated files first if they are missing or stale. |
+| `bun run check` | The content checks alone (links, pinned numbers, charts, decision log). Exit 1 on any problem. |
+| `bun run check:types` | `svelte-check` over the Svelte and TypeScript sources (`bun run typecheck` runs `tsc` only). |
+| `bun run build` | `build:content`, then `vite build` (under Node) into `build/`. |
+| `bun scripts/overflow.ts` | Every built page in headless Chrome at 390 and 1280 px, light and dark; fails on sideways scrolling. `--shots <dir>` writes screenshots, `--base /nito--zenin` checks a Pages build. |
+| `bun run diagrams` | Redraws `src/diagrams/*.svg` from `scripts/make-diagrams.mjs`. |
+
+`src/lib/generated/` (rendered pages, moved addresses, the parsed decision log) is git-ignored and made by `bun run build:content`; `dev`, `build` and `test` run it first, and `bun test` run directly does too (`tests/preload.ts`).
+
+Python checks, from the repository root: `python -m pytest -q`.
+
+### Pinned numbers
+
+Every number on a chart or metric card is listed in `content/data/numbers.json` with its source file and the exact text. Sources inside this package (`content/`, `src/`, `web/`) are checked on every run; others (`controllers/`, `research/`, `tests/`) only when `NUMBERS_SOURCE_ROOT` names a checkout that holds them. The Pages workflow sets it to its own checkout plus `NUMBERS_SKIP_UNTRACKED=1`; run `NUMBERS_SOURCE_ROOT=<main checkout> bun run check -- --strict` locally for the full gate. See `VISUALS.md`.
 
 ## City data
 
@@ -32,44 +58,23 @@ python -m scripts.india_overpass bengaluru
 python -m india.pipeline --city bengaluru
 ```
 
-The server reads `output/india/<city>/snapshot.json` and the matching `output/india/<city>-osm.json` from the repository root. Set `INDIA_DIR` to an absolute path to serve a different archive. The CLI collector defaults to the repository archive. If the optional map changes, collect a newer snapshot to refresh distance matches. The overview images in `public/maps/` work without online tiles.
+The Python service reads `output/india/<city>/snapshot.json` and the matching `output/india/<city>-osm.json` from the repository root. Set `INDIA_DIR` to an absolute path to serve a different archive, and `NITO_READONLY=1` to refuse fresh collection (a public copy). If the optional map changes, collect a newer snapshot to refresh distance matches. The overview images in `static/maps/` work without online tiles.
 
 See [trip planning and collection](../docs/learning/trip-planner.md) and the [routing experiment](../docs/learning/coordination.md) for details.
 
-## Develop and verify
-
-From the repository root, use separate terminals for the services you need.
-
-```sh
-python -m uvicorn nito-zenin.web.server:app --host 127.0.0.1 --port 8787 --no-access-log
-npm --prefix nito-zenin/web run dev
-npm --prefix nito-zenin run dev
-```
-
-Vite proxies `/api` to port 8787. Next serves the guide on port 3000 by default. To preview only an existing static export, use `npm --prefix nito-zenin start`.
-
-For release checks, install pytest and httpx in the Python environment. The browser check also uses Playwright, Chromium and local city snapshots with mapped signals.
-
-```sh
-npm --prefix nito-zenin run test:all
-npm --prefix nito-zenin run build:all
-(cd nito-zenin && npx astryx doctor --built out)
-python -m pytest tests/test_map_application.py tests/test_coordination.py -q
-# With both sites running on the default ports
-python scripts/check_sites.py
-```
-
-For custom ports, set `NITO_APP_URL` and `NITO_GUIDE_URL` when running the browser check. The check intercepts external requests and supplies a simulated driving response.
-
 ## Publishing
 
-Edit the homepage and the articles in `content/`. Keep the article list (`SLUGS`) in `src/lib/content.ts`, the homepage links and `tests/traffic.test.mjs` in sync. Every number on a page needs its scope next to it (simulated or real, which data, how many runs, which assumption); use the `{tag:measured}`, `{tag:simulated}`, `{tag:assumed}`, `{tag:unproven}` and `{tag:not-built}` labels.
+Edit the pages in `content/*.md` (directives, charts and the registry are in `VISUALS.md`). The page list is `SLUGS` in `src/lib/content.ts`; the header links are `src/lib/site.ts`. Every number on a page needs its scope next to it (simulated or real, which data, how many runs, which assumption); use the `{tag:measured}`, `{tag:simulated}`, `{tag:assumed}`, `{tag:unproven}` and `{tag:not-built}` labels.
 
 Two pages are generated and must not be edited by hand:
 
-- **Decision log**: rendered from the repository-root `decision.md`. `npm run build` and `npm test` first run `tools/sync-decision-log.mjs`, which copies it to `content/generated/decision.md`. Set `DECISION_LOG=/path/to/decision.md` to use another source. The committed copy is only a fallback for a checkout without the file.
+- **Decision log**: rendered from the repository-root `decision.md`. `bun run build:content` copies it to `content/generated/decision.md` (set `DECISION_LOG=/path/to/decision.md` to use another source; the committed copy is only a fallback for a checkout without the file).
 - **Data status**: rendered from `content/data/data-status.json`. Refresh it from the repository root with `python -m india.status_snapshot --out nito-zenin/content/data/data-status.json` (it reads only snapshot timestamps from `output/india`). The build never reads the archive.
 
-The proposed-architecture diagram is `public/architecture/target-architecture.html`, copied from `research/2026-12-20/diagrams/`. Diagrams live in `src/diagrams/`. Historical examples in `reference/` stay outside the export.
+The proposed-architecture diagram is `static/architecture/target-architecture.html`, copied from `research/2026-12-20/diagrams/`; it is the only page that may be framed. Diagrams live in `src/diagrams/`. Historical examples in `reference/` stay outside the build.
 
-The Pages workflow tests both frontends and publishes only `nito-zenin/out/`. Set `NEXT_PUBLIC_BASE_PATH` to the host subdirectory and `NEXT_PUBLIC_APP_URL` to a separately configured planner URL before building. With no planner URL the guide links to the reader’s own loopback service. The local API, archives and city routes stay off Pages.
+### GitHub Pages
+
+The workflow (`.github/workflows/docs.yml`) installs with Bun, runs `bun test`, `bun run check`, `bun run check:types` and `BASE_PATH=/nito--zenin bun run build`, adds `.nojekyll` and publishes `build/`. `BASE_PATH` is baked into every link; `PLANNER_URL` (a repository variable) is where the guide's planner links point, and with none they point at the reader's own loopback service. The planner and the lab's Python-backed mode need a Python host: Pages serves the guide, the planner page (which says so when `/api` is missing) and the lab's in-browser fallback only. A `lab.html` address on a static host lands on `/lab/` without its query string; only Koa's redirect keeps it.
+
+Security headers (strict CSP with hashed inline scripts, `frame-ancestors 'none'` except for the framed architecture document) are Koa's: `server/csp.ts` pins which pages may carry an inline script. A static host cannot send them.
