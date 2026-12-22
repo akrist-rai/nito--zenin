@@ -29,8 +29,9 @@ const aborted = (e: unknown) => (e as {name?: string})?.name === 'AbortError';
 const cancelled = (signal: AbortSignal): Error => (signal.reason instanceof Error && aborted(signal.reason) ? signal.reason : Object.assign(new Error('Replay cancelled'), {name: 'AbortError'}));
 
 /**
- * Ask the Python service for the replay. When it is unreachable (502/503/504, a refused connection, or no answer
- * within 30 s), run the in-browser port instead and return a notice saying so. A refusal (4xx) is an error:
+ * Ask the Python service for the replay. When it is absent (a 5xx, a 404 or 405, any reply that is not JSON such as
+ * the HTML 404 page GitHub Pages serves, a refused connection, or no answer within 30 s), run the in-browser port
+ * instead and return a notice saying so. A refusal with a JSON body (other 4xx) is an error:
  * another model must not stand in for a request the service rejected. A run cancelled by the caller rejects
  * with an AbortError. One AbortController is chained to the caller's signal and a timer, instead of
  * AbortSignal.any / AbortSignal.timeout, which older Safari and Firefox lack.
@@ -50,7 +51,9 @@ export async function runLab(settings: LabSettings, {apiBase, fetchImpl = fetch,
       if (signal?.aborted) throw cancelled(signal);
       return fallback(); // refused connection or timeout: the service is not there
     }
-    if (response.status >= 500) return fallback();
+    // "Service absent": a server error, or a host with no such route. GitHub Pages answers the API path with a 404 HTML page, so 404, 405 and any non-JSON reply count too.
+    if (response.status >= 500 || response.status === 404 || response.status === 405) return fallback();
+    if (!/\bjson\b/i.test(response.headers.get('content-type') ?? '')) return fallback();
     if (!response.ok) {
       const detail = await response.json().then((b: {detail?: unknown; error?: unknown}) => b.detail ?? b.error).catch(() => undefined);
       throw new Error(typeof detail === 'string' ? detail : 'Replay unavailable. Check the local server and try again.');

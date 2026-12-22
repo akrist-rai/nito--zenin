@@ -7,6 +7,7 @@
 //   bun scripts/overflow.ts --shots /tmp/shots                                # also write full-page screenshots (light and dark)
 //   bun scripts/overflow.ts --only 'docs/(math|glossary)' --widths 390
 //
+// With --base, /api/ answers a 404 HTML page like Pages does, and the lab page must show its in-browser fallback.
 // It also fails when a same-origin file a page asks for (script, stylesheet, font, image) is missing.
 // Options: --build <dir> (default build) --base <prefix> --widths 390,1280 --only <regex on the path> --shots <dir>
 // (screenshots in both themes; the overflow check runs in both too) --python <url> (default: none, so the planner and lab show their offline state).
@@ -50,6 +51,8 @@ const server = http.createServer((req, res) => {
     const url = req.url ?? '/';
     if (url !== base && !url.startsWith(base + '/') && !url.startsWith(base + '?')) { res.statusCode = 404; res.end('outside the base path'); return; }
     req.url = url.slice(base.length) || '/';
+    // GitHub Pages has no API: an /api/ path gets its HTML 404 page, not a proxy error. The lab must still show its in-browser fallback.
+    if (req.url.startsWith('/api/')) { res.statusCode = 404; res.setHeader('content-type', 'text/html; charset=utf-8'); res.end('<!DOCTYPE html><title>Page not found</title><h1>404</h1>'); return; }
   }
   callback(req, res);
 });
@@ -88,6 +91,12 @@ try {
         // Same-origin failures count, except /api/ (the Python service is deliberately down here); other hosts (map tiles) are ignored.
         const missing = page.failed.splice(0).filter((f) => f.includes(origin) && !f.includes('/api/'));
         if (missing.length) { failed++; console.log(`FAIL ${label}: ${[...new Set(missing)].slice(0, 4).join(', ')}`); }
+        // Under --base (the Pages model) the lab's replay request gets a 404 page; the lab must fall back, not show an error.
+        if (base && path === 'lab/') {
+          await new Promise((r) => setTimeout(r, 1500));
+          const text = await page.eval<string>('document.body.innerText');
+          if (text.includes('Replay unavailable') || !/approximate/i.test(text)) { failed++; console.log(`FAIL ${label}: the lab did not fall back to the in-browser replay on a 404 API`); }
+        }
         if (shots) await page.screenshot(join(shots, `${(path.replace(/\/$/, '') || 'home').replaceAll('/', '_')}-${width}-${dark ? 'dark' : 'light'}.png`));
       }
       await page.close();

@@ -44,6 +44,30 @@ describe('Route lab runner', () => {
     expect(out.notice).toBe(FALLBACK_NOTICE);
   });
 
+  test('falls back on GitHub Pages: the API path answers a 404 HTML page', async () => {
+    const page = () => new Response('<!DOCTYPE html><title>Page not found</title>', {status: 404, headers: {'content-type': 'text/html; charset=utf-8'}});
+    const out = await runLab(settings, {apiBase: '/nito--zenin', fetchImpl: async () => page()});
+    expect(out.source).toBe('browser');
+    expect(out.notice).toBe(FALLBACK_NOTICE);
+    expect(out.result.approximate).toBe(true);
+  });
+
+  test('falls back on a 405, and on a 200 reply that is not JSON (a catch-all page)', async () => {
+    expect((await runLab(settings, {apiBase: '', fetchImpl: async () => new Response('', {status: 405})})).source).toBe('browser');
+    const html = async () => new Response('<!DOCTYPE html><title>Home</title>', {status: 200, headers: {'content-type': 'text/html'}});
+    const out = await runLab(settings, {apiBase: '', fetchImpl: html});
+    expect(out.source).toBe('browser');
+    expect(out.notice).toBe(FALLBACK_NOTICE);
+    const bare = await runLab(settings, {apiBase: '', fetchImpl: async () => new Response('plain', {status: 200})});
+    expect(bare.source).toBe('browser');
+  });
+
+  test('a JSON refusal (422, 400) is still an error', async () => {
+    for (const status of [400, 422]) {
+      await expect(runLab(settings, {apiBase: '', fetchImpl: async () => json({detail: 'bad seed'}, status)})).rejects.toThrow(/bad seed/);
+    }
+  });
+
   test('a rejected request is an error, not a reason to substitute another model', async () => {
     await expect(runLab(settings, {apiBase: '', fetchImpl: async () => json({detail: 'bad seed'}, 422)})).rejects.toThrow(/Replay unavailable|bad seed/);
   });
