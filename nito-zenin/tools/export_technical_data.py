@@ -139,7 +139,7 @@ def allocator_trace():
 
 def worked_examples():
     from controllers.baselines import logit_counts
-    from controllers.coordination import Batch, Link, allocate, network_seconds
+    from controllers.coordination import allocate, network_seconds
     from controllers.patterns import ShareCusum
     from controllers.replay import SECONDS, paired_saving, replay
     from controllers.splitting import assign_riders, damp, floor_shares, herding_index, shares_from_counts
@@ -411,7 +411,7 @@ def eval_curves(eval_dir, cache):
 
     sys.path.insert(0, str(eval_dir))
     from bank_io import Bank
-    from common import HORIZONS_EVENT, SLOW_MPH, boot_auc_ap, day_hist, make_edges, reliability_points, roc_from_hist
+    from common import HORIZONS_EVENT, SLOW_MPH, day_hist, make_edges, reliability_points, roc_from_hist
 
     B = Bank(cache / "bank_metrla_val.npz", cache / "metrla_val_repo_preds.npz")
     res = json.loads((eval_dir / "results/metrla_eval.json").read_text())
