@@ -130,8 +130,18 @@ export function createProxy(opts: ProxyOptions): Middleware {
       });
       const payload = ctx.method === 'HEAD' ? null : Buffer.from(await res.arrayBuffer());
       res.headers.forEach((value, name) => {
+        if (name.toLowerCase() === 'location') return; // rewritten below: the service's own address must never reach the browser
         if (!DROP_RESPONSE.has(name.toLowerCase())) ctx.set(name, value);
       });
+      const location = res.headers.get('location');
+      if (location !== null) {
+        // A redirect to the service itself (FastAPI's trailing-slash 307 names http://127.0.0.1:8000/...) becomes a path on this server;
+        // a redirect anywhere else is dropped, so the browser never learns where the service lives or follows it off-site.
+        try {
+          const to = new URL(location, target);
+          if (to.origin === base.origin) ctx.set('Location', to.pathname + to.search + to.hash);
+        } catch { /* unparseable: dropped */ }
+      }
       ctx.status = res.status;
       ctx.body = payload ?? '';
       if (payload === null) ctx.res.removeHeader('content-length');

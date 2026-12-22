@@ -102,6 +102,9 @@ beforeAll(async () => {
       if (url.pathname === '/api/hops') {
         return new Response('hops', {headers: {'content-type': 'text/plain', 'keep-alive': 'timeout=5', 'proxy-authenticate': 'Basic', te: 'trailers', 'x-custom': 'kept', 'set-cookie': 'sid=1', 'content-security-policy': 'default-src *'}});
       }
+      if (url.pathname === '/api/cities/') return new Response(null, {status: 307, headers: {location: `http://127.0.0.1:${stub.port}/api/cities?x=1#top`}});
+      if (url.pathname === '/api/rel') return new Response(null, {status: 302, headers: {location: '/api/cities'}});
+      if (url.pathname === '/api/elsewhere') return new Response(null, {status: 302, headers: {location: 'https://elsewhere.example/api/cities'}});
       if (url.pathname === '/api/echo') return Response.json({method: req.method, path: url.pathname + url.search, body: seen[seen.length - 1].body});
       return Response.json({upstream: true, path: url.pathname});
     },
@@ -519,6 +522,19 @@ describe('proxy', () => {
     expect(res.headers.get('x-custom')).toBe('kept');
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
     expect(res.headers.get('content-security-policy')).not.toContain('*');
+  });
+
+  test("an upstream 3xx never exposes the service's address: same-service Location becomes a path, any other Location is dropped", async () => {
+    const abs = await fetch(`${main.url}/api/cities/`, {redirect: 'manual'});
+    expect(abs.status).toBe(307);
+    expect(abs.headers.get('location')).toBe('/api/cities?x=1#top');
+    const rel = await fetch(`${main.url}/api/rel`, {redirect: 'manual'});
+    expect(rel.status).toBe(302);
+    expect(rel.headers.get('location')).toBe('/api/cities');
+    const away = await fetch(`${main.url}/api/elsewhere`, {redirect: 'manual'});
+    expect(away.status).toBe(302);
+    expect(away.headers.get('location')).toBeNull();
+    for (const r of [abs, rel, away]) expect([...r.headers.values()].join('\n')).not.toContain(String(stub.port));
   });
 
   test('proxy returns 502 JSON when upstream is down and 504 after the timeout', async () => {
