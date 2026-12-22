@@ -277,12 +277,12 @@ export const isPackageSource = (source: string) => /^(content|src|web)\//.test(s
 
 /**
  * Whether git tracks `source` in any of `roots`. Throws (never guesses) when git cannot answer: git missing, or a root that is not a
- * repository. `git ls-files --error-unmatch` exits 0 for a tracked path and 1 for an untracked one; anything else is an error.
+ * repository. The path goes to git as a literal pathspec, so a `*`, `?` or `[` in it is never a pattern. `git ls-files --error-unmatch` exits 0 for a tracked path and 1 for an untracked one; anything else is an error.
  */
 export function gitState(roots: string[], source: string): 'tracked' | 'untracked' {
   if (!roots.length) throw new Error('no root to ask git about');
   for (const r of roots) {
-    const res = spawnSync('git', ['-C', r, 'ls-files', '--error-unmatch', '--', source], {encoding: 'utf8'});
+    const res = spawnSync('git', ['-C', r, 'ls-files', '--error-unmatch', '--', `:(literal)${source}`], {encoding: 'utf8'});
     if (res.error) throw new Error(`git is not available (${res.error.message})`);
     if (res.status === 0) return 'tracked';
     if (res.status !== 1) throw new Error(`git failed in ${r} (exit ${res.status}): ${String(res.stderr).trim().split('\n')[0]}`);

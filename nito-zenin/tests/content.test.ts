@@ -333,6 +333,18 @@ describe('the scripts', () => {
       expect(judgeMissing([f.root], 'other.md', new Map())).toHaveProperty('problem');
       expect(judgeMissing([f.root], GHOST, new Map([[GHOST, 'a reason that is long enough']]))).toHaveProperty('problem');
     });
+    test('allowlist keys reach git as literal paths: a glob character is never a pattern', () => {
+      const f = fixture();
+      gitRepo(f.root, ['research/x.md', 'research/a1.md', 'research/a[12].md']);
+      expect(gitState([f.root], 'research/*.md'), '* does not match the tracked research/x.md').toBe('untracked');
+      expect(gitState([f.root], 'research/a[1-2].md'), '[1-2] does not match the tracked research/a1.md').toBe('untracked');
+      expect(gitState([f.root], 'research/?.md')).toBe('untracked');
+      expect(gitState([f.root], 'research/a[12].md'), 'a file really named a[12].md is found by its own name').toBe('tracked');
+      expect(gitState([f.root], 'research/x.md')).toBe('tracked');
+      // an allowlisted glob key whose pattern would match a tracked file is still skippable only as the literal name
+      expect(judgeMissing([f.root], 'research/*.md', new Map([['research/*.md', 'a reason that is long enough']]))).toEqual({skip: 'a reason that is long enough'});
+      expect(judgeMissing([f.root], 'research/x.md', new Map([['research/x.md', 'a reason that is long enough']]))).toHaveProperty('problem');
+    });
     test('an allowlist entry needs a reason', () => {
       const f = fixture();
       hermeticRegistry(f, {allow: {[GHOST]: 'x'}});
