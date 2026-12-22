@@ -1,0 +1,22 @@
+:root{
+  --nz-junction: #1100FF; /* Primary. Links, marks, key numbers, primary buttons. */
+  --nz-deep-grid: #0A0A7A; /* Large dark surfaces, footers, hero grounds. */
+  --nz-midnight: #05052B; /* Sidebar, code-adjacent dark UI, darkest ground. */
+  --nz-halftone: #7F7FFF; /* Dither and halftone highlights, secondary series. */
+  --nz-mist: #ECECFF; /* Tinted panels, hover washes, inline code ground. */
+  --nz-paper: #FFFFFF; /* Reading surface. */
+  --nz-chalk: #F6F6FB; /* Quiet panels on paper. */
+  --nz-ink: #0C0C24; /* Body text on paper. */
+  --nz-slate: #565A7C; /* Secondary text, captions, axes. */
+  --nz-free-flow: #00A86B; /* Semantic: free-flowing, passing, better. */
+  --nz-slow: #E89B00; /* Semantic: slowing, assumed, caution. */
+  --nz-jam: #E8280F; /* Semantic: congested, herding baseline, worse. */
+  --nz-font-display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  --nz-font-text: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --nz-font-hand: 'Kalam', 'Comic Sans MS', 'Segoe Print', cursive;
+  --nz-font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --nz-space: 8px;
+  --nz-radius: 4px;
+  --nz-radius-lg: 14px;
+  --nz-ease: cubic-bezier(.2,.7,.2,1);
+}

@@ -32,7 +32,7 @@ The Indian map uses sampled bus corridors for a separate group-routing scenario 
 
 ## Planner and guide
 
-The [combined app](nito-zenin/README.md) (Koa server, Svelte pages, Bun; the Python service stays Python) serves the [trip planner](http://127.0.0.1:8787/planner/), [Route lab](http://127.0.0.1:8787/lab/) and [illustrated guide](http://127.0.0.1:8787/) on one port. Use the commands above to run them together. The planner reads saved bus observations, supports signal search, compares three route objectives and exports GeoJSON. The Pages workflow publishes the static guide (and the planner and lab pages, which need a Python host to do anything beyond their offline state).
+The [combined app](nito-zenin/README.md) (Koa server, Svelte pages, Bun; the Python service stays Python) serves the [trip planner](http://127.0.0.1:8787/planner/), [Route lab](http://127.0.0.1:8787/lab/) and [illustrated guide](http://127.0.0.1:8787/) on one port. Use the commands above to run them together. The planner reads saved bus observations, supports signal search, compares three route objectives and exports GeoJSON. GitHub Pages serves the separate [documentation site](deployment-documentation/README.md); the planner and lab need a Python host to do anything beyond their offline state.
 
 The first-generation guide (`docs/nito-zenin/`) and planner (root `web/`) were retired. They stay retrievable from the git tag `legacy-sites-2026-12-20`. Use `python -m scripts.preview_sites --site-root nito-zenin` for the combined build.
 

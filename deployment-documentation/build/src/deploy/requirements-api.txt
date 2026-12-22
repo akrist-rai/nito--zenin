@@ -1,0 +1,7 @@
+# CPU inference only. Keep training, CUDA, Jupyter and export tools off the server.
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+numpy==2.5.5
+onnxruntime==1.32.0
+tzdata==2026.6

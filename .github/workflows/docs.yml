@@ -1,4 +1,4 @@
-name: Publish documentation
+name: Guide and planner app
 on:
   push:
     branches: [main]
@@ -6,10 +6,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: app-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -35,22 +33,7 @@ jobs:
       - run: bun test
       - run: bun run check
       - run: bun run check:types
+      # a build with a base path, so the app stays deployable under a sub-path; the result is not published
       - run: bun run build
         env:
           BASE_PATH: /nito--zenin
-          PLANNER_URL: ${{ vars.PLANNER_URL || vars.NEXT_PUBLIC_APP_URL }}
-      - run: touch build/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: nito-zenin/build
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4

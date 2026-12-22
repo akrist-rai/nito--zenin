@@ -20,7 +20,7 @@ python -m scripts.preview_sites --site-root nito-zenin
 
 Open [the trip planner](http://127.0.0.1:8787/planner/) and [the documentation](http://127.0.0.1:8787/). The map download is optional. Repeat the map and collection commands for delhi, mumbai, hyderabad and chennai. Reload the browser after adding cities. Keep the service on localhost.
 
-The [combined website README](../../nito-zenin/README.md) covers the Bun commands, the content checks, the Pages workflow and its variables, and which pages need the Python service. Koa listens on `PORT` (default 8787) and finds the Python service at `NITO_PY_URL` (default `http://127.0.0.1:8000`). Set `BASE_PATH` (the address prefix the guide is published under) and `PLANNER_URL` (where the guide's planner links point) at build time to change those links. The static guide publishes only the traveller articles. Local research stays outside its export.
+The [combined website README](../../nito-zenin/README.md) covers the Bun commands, the content checks, the app workflow, what GitHub Pages serves, and which pages need the Python service. Koa listens on `PORT` (default 8787) and finds the Python service at `NITO_PY_URL` (default `http://127.0.0.1:8000`). Set `BASE_PATH` (the address prefix the guide is published under) and `PLANNER_URL` (where the guide's planner links point) at build time to change those links. The static guide publishes only the traveller articles. Local research stays outside its export.
 
 ## Watcher status and verification
 

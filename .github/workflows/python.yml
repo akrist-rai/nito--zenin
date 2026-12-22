@@ -4,9 +4,9 @@ name: Python
 # tests/test_map_application.py reads nito-zenin/static/maps, so a change to any of them must run the suite.
 on:
   push:
-    paths: ['**.py', 'requirements*.txt', '.github/workflows/python.yml', '.github/workflows/docs.yml', '.gitignore', 'nito-zenin/.gitignore', 'nito-zenin/package.json', 'nito-zenin/package-lock.json', 'nito-zenin/tsconfig.json', 'nito-zenin/bun.lock', 'nito-zenin/*.mjs', 'nito-zenin/public/**', 'nito-zenin/static/**', 'site/**', 'nito-zenin/src/**', 'nito-zenin/scripts/**', 'nito-zenin/tools/**', 'nito-zenin/web/**', 'nito-zenin/reference/**', 'nito-zenin/README.md', 'docs/learning/trip-planner.md']
+    paths: ['**.py', 'requirements*.txt', '.github/workflows/python.yml', '.github/workflows/docs.yml', '.gitignore', 'nito-zenin/.gitignore', 'nito-zenin/package.json', 'nito-zenin/package-lock.json', 'nito-zenin/tsconfig.json', 'nito-zenin/bun.lock', 'nito-zenin/*.mjs', 'nito-zenin/public/**', 'nito-zenin/static/**', 'site/**', 'nito-zenin/src/**', 'nito-zenin/scripts/**', 'nito-zenin/tools/**', 'nito-zenin/web/**', 'nito-zenin/reference/**', 'nito-zenin/README.md', 'docs/learning/trip-planner.md', 'deployment-documentation/**', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['**.py', 'requirements*.txt', '.github/workflows/python.yml', '.github/workflows/docs.yml', '.gitignore', 'nito-zenin/.gitignore', 'nito-zenin/package.json', 'nito-zenin/package-lock.json', 'nito-zenin/tsconfig.json', 'nito-zenin/bun.lock', 'nito-zenin/*.mjs', 'nito-zenin/public/**', 'nito-zenin/static/**', 'site/**', 'nito-zenin/src/**', 'nito-zenin/scripts/**', 'nito-zenin/tools/**', 'nito-zenin/web/**', 'nito-zenin/reference/**', 'nito-zenin/README.md', 'docs/learning/trip-planner.md']
+    paths: ['**.py', 'requirements*.txt', '.github/workflows/python.yml', '.github/workflows/docs.yml', '.gitignore', 'nito-zenin/.gitignore', 'nito-zenin/package.json', 'nito-zenin/package-lock.json', 'nito-zenin/tsconfig.json', 'nito-zenin/bun.lock', 'nito-zenin/*.mjs', 'nito-zenin/public/**', 'nito-zenin/static/**', 'site/**', 'nito-zenin/src/**', 'nito-zenin/scripts/**', 'nito-zenin/tools/**', 'nito-zenin/web/**', 'nito-zenin/reference/**', 'nito-zenin/README.md', 'docs/learning/trip-planner.md', 'deployment-documentation/**', '.github/workflows/pages.yml']
 permissions:
   contents: read
 jobs:

@@ -1,5 +1,5 @@
 """The guide and planner are one Koa + Svelte + Bun app in nito-zenin/. The Next, Astryx and Vite sources are gone,
-the Python service stays, and the Pages workflow builds the new app."""
+the Python service stays, the app workflow checks the new app, and Pages publishes the documentation site."""
 
 import ast
 import json
@@ -69,7 +69,7 @@ def test_generated_files_are_built_before_dev_build_and_test():
     assert "src/lib/generated" in ignored
 
 
-def test_workflow_builds_with_bun_and_publishes_the_build_folder():
+def test_workflow_checks_the_bun_app_and_does_not_publish_it():
     text = WORKFLOW.read_text()
     assert "oven-sh/setup-bun@v2" in text
     assert "cache: npm" not in text and "package-lock.json" not in text
@@ -80,12 +80,24 @@ def test_workflow_builds_with_bun_and_publishes_the_build_folder():
         assert re.search(rf"run: {re.escape(step)}\s*$", text, re.M), step
     assert "BASE_PATH: /nito--zenin" in text
     assert re.search(r"NUMBERS_SOURCE_ROOT: \$\{\{ github\.workspace \}\}", text)
-    assert "touch build/.nojekyll" in text
-    assert "path: nito-zenin/build" in text
     assert "working-directory: nito-zenin" in text
+    # the documentation site, not this app, is what GitHub Pages serves
+    assert "upload-pages-artifact" not in text and "deploy-pages" not in text and "pages: write" not in text
     paths = re.search(r"paths: \[(.*?)\]", text).group(1)
     for path in ("nito-zenin/**", "decision.md", ".github/workflows/docs.yml"):
         assert f"'{path}'" in paths, path
+
+
+def test_pages_publishes_the_documentation_site():
+    text = (ROOT / ".github/workflows/pages.yml").read_text()
+    assert "path: deployment-documentation/site" in text
+    assert "actions/upload-pages-artifact" in text and "actions/deploy-pages" in text
+    assert "touch deployment-documentation/site/.nojekyll" in text
+    assert "nito-zenin/build" not in text
+    paths = re.search(r"paths: \[(.*?)\]", text).group(1)
+    for path in ("deployment-documentation/site/**", ".github/workflows/pages.yml"):
+        assert f"'{path}'" in paths, path
+    assert (ROOT / "deployment-documentation/site/index.html").is_file()
 
 
 def files_read_by_this_module() -> set[str]:
@@ -111,6 +123,7 @@ def files_read_by_this_module() -> set[str]:
     found.discard("nito-zenin")  # APP's own definition
     found.discard(".git")  # only asks whether this is a checkout
     found.add(".github/workflows/docs.yml")
+    found.update((".github/workflows/pages.yml", "deployment-documentation/site/index.html"))
     found.update(f"nito-zenin/{p}" for p in GONE)
     return found
 
@@ -198,9 +211,8 @@ def test_the_trip_planner_guide_names_only_current_settings_and_checks():
     assert "bun scripts/overflow.ts" in text
 
 
-def test_pages_build_reads_planner_url_and_falls_back_to_the_old_variable():
-    workflow = WORKFLOW.read_text()
-    assert "PLANNER_URL: ${{ vars.PLANNER_URL || vars.NEXT_PUBLIC_APP_URL }}" in workflow
-    assert not re.search(r"https?://", workflow.split("PLANNER_URL:")[1].splitlines()[0]), "no address is hard-coded"
+def test_app_workflow_reads_no_repository_variable_and_readme_says_what_pages_serves():
+    assert "vars." not in WORKFLOW.read_text(), "the app is not published, so no repository variable is needed"
     readme = (APP / "README.md").read_text()
-    assert "`PLANNER_URL`" in readme and "`NEXT_PUBLIC_APP_URL`" in readme and "preferred" in readme
+    assert "deployment-documentation" in readme and "PLANNER_URL" in readme
+    assert "Before merging, set the repository variable" not in readme
