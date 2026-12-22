@@ -26,7 +26,7 @@
   .cmp-key {color:var(--paper)}
   .step-n {background:var(--blue);color:#14141c}
   /* the hand-drawn figures are black ink: keep them on a paper-coloured card so the look is unchanged */
-  .post figure.diagram svg {background:#fafaf5;border:1px solid var(--rule)}
+  .post figure.diagram svg, .post .walk-fig svg {background:#fafaf5;border:1px solid var(--rule)}
   .post figure.annotated figcaption.acap {background:#07070b}
   /* technical blocks: formulas, walkthrough markers, the chart bands and spans that carry a literal light fill */
   .post figure.formula {background:#1b1b26}

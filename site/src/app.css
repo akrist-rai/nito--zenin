@@ -78,6 +78,7 @@ main {display:block;margin-top:2.9rem}
 /* prose: a 66 character measure; figures, tables and callouts use the whole column */
 .post p, .post ul, .post ol, .post table, .post figure, .post pre {margin:0 0 1em}
 .post p, .post ul, .post ol {max-width:66ch}
+.post .post-group, .post .post-date, .post.moved p {max-width:none}
 .post strong {font-weight:700}
 .post h2, .post h3 {font:500 1.55rem/1.35 var(--mono);margin:1.9em 0 .93em}
 .post h3 {font-size:1.3rem}

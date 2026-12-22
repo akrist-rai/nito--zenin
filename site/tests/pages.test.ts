@@ -56,6 +56,9 @@ describe('every page is prerendered', () => {
 
   test('every old address still resolves: a static page with a meta refresh, a link and noindex, under the base too', () => {
     expect(plain.moved.map((m) => m.slug).sort()).toEqual(Object.keys(MOVED).sort());
+    // the 26 addresses the guide had before the redesign (SLUGS of the old content.ts at f8a9c42)
+    const before = ['big-picture', 'scoreboard', 'findings', 'evidence', 'essays', 'why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data', 'route-lab', 'herding', 'detector', 'model-ladder', 'forecasting-evidence', 'data-status', 'architecture', 'roadmap', 'decision-log', 'trip-planner', 'routes', 'explorer', 'signals', 'forecasts', 'privacy', 'errors', 'glossary'];
+    for (const old of before) expect(existsSync(join(plain.dir, 'docs', old, 'index.html')), `/docs/${old}/ still resolves`).toBe(true);
     for (const [b, prefix] of [[plain, ''], [based, BASE]] as const) {
       for (const [old, target] of Object.entries(MOVED)) {
         const html = htmlOf(b, old);
