@@ -1,9 +1,10 @@
 // The guide's page list, and the legacy traffic simulator that the old guide shipped with.
-// The simulator sources live in reference/legacy (the workspace's own, or the old nito-zenin/ folder until the swap).
+// The simulator sources are kept in reference/legacy (see its README); only the lib/ part is code, and only these tests run it.
 import {expect, test} from 'bun:test';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {legacy, site} from './helpers';
+import {site} from './helpers';
+const legacy = (p: string) => resolve(site, p);
 
 const sim = await import(legacy('reference/legacy/lib/simulation.ts'));
 const roads = await import(legacy('reference/legacy/lib/roads.ts'));

@@ -1,7 +1,7 @@
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test';
 import http from 'node:http';
 import net from 'node:net';
-import {mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {createApp} from './app';
@@ -9,7 +9,7 @@ import {parseDecisions} from './decisions';
 
 const REPO = resolve(import.meta.dir, '../..');
 const DECISION_FILE = join(REPO, 'decision.md');
-const REAL_STATUS = join(REPO, 'nito-zenin/content/data/data-status.json');
+const REAL_STATUS = resolve(import.meta.dir, '../content/data/data-status.json');
 
 // ---------- harness ----------
 
@@ -553,5 +553,54 @@ describe('proxy', () => {
     // exactly at the limit is accepted
     const ok = await fetch(`${main.url}/api/echo`, {method: 'POST', body: 'y'.repeat(64 * 1024)});
     expect(ok.status).toBe(200);
+  });
+});
+
+// ---------- the start-up audit of the build folder ----------
+
+describe('start-up audit of the build folder', () => {
+  const make = (dir: string, warn: (m: string) => void) => createApp({buildDir: dir, decisionFile: DECISION_FILE, statusFile, pythonUrl: 'http://127.0.0.1:9', warn});
+
+  test('a build folder that does not exist yet is tolerated, with one warning that says what to run', () => {
+    const warnings: string[] = [];
+    expect(() => make(join(root, 'never-built'), (m) => warnings.push(m))).not.toThrow();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('bun run build');
+  });
+
+  test('until the folder exists the site answers 503, then serves it without a restart', async () => {
+    const dir = join(root, 'built-later');
+    const app = await listen(make(dir, () => {}));
+    try {
+      const before = await fetch(`${app.url}/`);
+      expect(before.status).toBe(503);
+      expect(JSON.stringify(await before.json())).not.toContain(root);
+      mkdirSync(dir);
+      writeFileSync(join(dir, 'index.html'), '<!doctype html><title>built</title>');
+      const after = await fetch(`${app.url}/`);
+      expect(after.status).toBe(200);
+      expect(await after.text()).toContain('built');
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('any other error is not swallowed: a build "folder" that is a file fails at start', () => {
+    const file = join(root, 'a-file-not-a-folder');
+    writeFileSync(file, 'x');
+    expect(() => make(file, () => {})).toThrow(/ENOTDIR/);
+  });
+
+  test('a folder with an unreadable subfolder fails at start (not silently skipped)', () => {
+    if (process.getuid?.() === 0) return; // root can read anything
+    const dir = join(root, 'half-readable');
+    mkdirSync(join(dir, 'locked'), {recursive: true});
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>');
+    chmodSync(join(dir, 'locked'), 0o000);
+    try {
+      expect(() => make(dir, () => {})).toThrow(/EACCES/);
+    } finally {
+      chmodSync(join(dir, 'locked'), 0o755);
+    }
   });
 });

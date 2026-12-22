@@ -12,6 +12,8 @@ if (base && !/^\/[^/]/.test(base) || base.endsWith('/')) throw new Error(`BASE_P
 
 export default defineConfig({
   // Tests point #generated at a scratch directory so a build never touches src/lib/generated/.
+  // `bun run dev`: Koa (default port 8787) answers /api and proxies it to the Python service.
+  server: {proxy: {'/api': `http://127.0.0.1:${process.env.PORT ?? 8787}`}},
   resolve: process.env.NITO_GENERATED_DIR ? {alias: {'#generated': resolve(process.env.NITO_GENERATED_DIR)}} : {},
   plugins: [
     sveltekit({

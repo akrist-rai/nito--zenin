@@ -1,8 +1,8 @@
 // Tests for the content pipeline's build-time rules: what renderMarkdown and loadPages return, and which mistakes
 // in the content stop the build (scripts/build-content.ts and scripts/check-content.ts exit non-zero).
 import {describe, expect, test} from 'bun:test';
-import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {dirname, resolve} from 'node:path';
 import {renderMarkdown, type RenderOptions} from '../src/lib/markdown';
 import {loadPages, SLUGS, type Page} from '../src/lib/content';
 import {parseDecisions} from '../server/decisions';
@@ -246,6 +246,25 @@ describe('the scripts', () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/numbers\.json ghost: .*ghost-source\.md is not reachable.*NUMBERS_SOURCE_ROOT is set/);
     expect(r.stderr).toMatch(/check-content: 1 problem\b/);
+  });
+  test('NUMBERS_SKIP_UNTRACKED=1 (CI): an unreachable source that git does not track is skipped and logged; one that git tracks but the checkout lacks is still fatal', () => {
+    const f = fixture();
+    const ghost = hermeticRegistry(f);
+    const skipped = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1'});
+    expect(skipped.status).toBe(0);
+    expect(skipped.stdout).toMatch(/1 registry sources outside the package skipped.*ghost \(never-created\/ghost-source\.md, untracked\)/);
+    // now the checkout is a git repository that tracks the ghost file, but the file is gone from the working tree
+    const git = (...args: string[]) => Bun.spawnSync(['git', ...args], {cwd: f.root, stdout: 'ignore', stderr: 'ignore'}).exitCode;
+    expect(git('init', '-q')).toBe(0);
+    mkdirSync(dirname(resolve(f.root, ghost)), {recursive: true});
+    writeFileSync(resolve(f.root, ghost), '1');
+    expect(git('add', '-f', ghost)).toBe(0);
+    rmSync(resolve(f.root, ghost));
+    const tracked = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1'});
+    expect(tracked.status).toBe(1);
+    expect(tracked.stderr).toMatch(/numbers\.json ghost: .*ghost-source\.md is not reachable/);
+    // --strict wins over the skip
+    expect(run('check-content.ts', [...f.args, '--strict'], {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1'}).status).toBe(1);
   });
   test('--strict: a skipped entry is fatal', () => {
     const f = fixture();

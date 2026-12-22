@@ -7,7 +7,7 @@ import {render, type RenderOptions} from '../src/lib/markdown';
 import {PRIMARY_NAV} from '../src/lib/site';
 import {chartHtml, chartNumbers, validateChart, CHART_TYPES, type ChartSpec} from '../src/lib/charts';
 import {checkRegistry, getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber, SLUGS} from '../src/lib/content';
-import {legacy, read, repo, site, sourceRoots} from './helpers';
+import {read, registryOptions, repo, site, skipUntracked, sourceRoots} from './helpers';
 
 const o: RenderOptions = {href: (u) => u, chart: (n, c) => `<chart ${n} ${c}>`};
 const base = {title: 'A test chart title', desc: 'A long enough description of a test chart for readers.', status: 'simulated', source: {label: 'x', href: '/docs/x/'}};
@@ -102,11 +102,11 @@ test('Every chart spec in content/data/charts is valid, used by a page, and ever
 // Package sources ("content/...") are checked in every run. Every other source is read from NUMBERS_SOURCE_ROOT (one root,
 // or several separated like PATH); without it those entries are skipped with a log line, with it none may be skipped.
 test('The pinned-numbers registry: every needle is in its source, every value is in a needle, derived values add up', () => {
-  const r = checkRegistry(resolve(site, 'content'), sourceRoots(), {explicitRoot: sourceRoots().length > 0});
+  const r = checkRegistry(resolve(site, 'content'), sourceRoots(), registryOptions());
   expect(r.problems).toEqual([]);
   console.log(`pinned numbers: ${r.checked} sources checked, ${r.skipped.length} outside the package skipped`
     + (r.skipped.length ? ' (set NUMBERS_SOURCE_ROOT to check them)' : ''));
-  if (sourceRoots().length) expect(r.skipped, 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable').toEqual([]);
+  if (sourceRoots().length) expect(r.skipped.filter((s) => !(skipUntracked && s.endsWith(', untracked)'))), 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable (untracked ones may be skipped only with NUMBERS_SKIP_UNTRACKED=1)').toEqual([]);
   else expect(r.checked, 'the package entries are always checked').toBeGreaterThanOrEqual(10);
   // derived values (a=b-c) are arithmetic on the entry itself, so they are checked in every run
   for (const e of pinnedEntries()) {
@@ -194,8 +194,8 @@ test('The collection page shows the committed snapshot as charts and states the 
 test('VISUALS.md documents every directive and chart type', () => {
   const doc = read('VISUALS.md');
   for (const d of [':::metrics', '::chart', ':::compare', ':::steps', ':::matrix', ':::math', ':::walkthrough', 'decision-kinds.json', 'numbers.json', ...CHART_TYPES]) expect(doc.includes(d), 'VISUALS.md lacks ' + d).toBe(true);
-  // AGENTS.md is the old folder's until the workspace replaces it in the swap task.
-  expect(readFileSync(legacy('AGENTS.md'), 'utf8')).toMatch(/VISUALS\.md/);
+  // AGENTS.md sends an agent to VISUALS.md before it edits a page.
+  expect(read('AGENTS.md')).toMatch(/VISUALS\.md/);
 });
 
 test('The cloud schedule is described as a request, with what GitHub actually fired beside it', () => {

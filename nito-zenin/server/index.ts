@@ -2,7 +2,7 @@ import http from 'node:http';
 import {resolve} from 'node:path';
 import {createApp} from './app';
 
-// site/server/index.ts -> repository root is two levels above site/
+// nito-zenin/server/index.ts -> the repository root is two levels up
 const REPO = resolve(import.meta.dir, '../..');
 
 const port = Number(process.env.PORT ?? 8787);
@@ -13,7 +13,7 @@ const app = createApp({
   buildDir: resolve(process.env.NITO_BUILD_DIR ?? resolve(import.meta.dir, '../build')),
   pythonUrl,
   decisionFile: resolve(process.env.NITO_DECISION_FILE ?? resolve(REPO, 'decision.md')),
-  statusFile: resolve(process.env.NITO_STATUS_FILE ?? resolve(REPO, 'nito-zenin/content/data/data-status.json')),
+  statusFile: resolve(process.env.NITO_STATUS_FILE ?? resolve(import.meta.dir, '../content/data/data-status.json')),
 });
 
 // Always loopback: the planner and Route lab are private same-origin tools.

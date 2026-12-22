@@ -9,7 +9,7 @@ import {chartHtml, validateChart, type ChartSpec} from '../src/lib/charts';
 import {texToMathML, balancedXml} from '../src/lib/math';
 import {checkRegistry, generatedEntries, loadChart, proseRuns, PROSE_LIMIT, getHome, getPage, getPages, SLUGS, MOVED} from '../src/lib/content';
 import {parseDecisions, decisionListHtml} from '../src/lib/generated';
-import {site as here, sourceRoots, withOutside} from './helpers';
+import {registryOptions, site as here, sourceRoots, withOutside} from './helpers';
 
 const base = {title: 'A test chart title', desc: 'A long enough description of a test chart for readers.', status: 'measured', source: {label: 'x', href: '/docs/x/'}};
 const link = (u: string) => u;
@@ -90,7 +90,7 @@ test('Every generated chart is listed with its command and carries registry chec
   }
   for (const n of Object.keys(NO_CHECKS)) expect(generated.includes(n), `NO_CHECKS lists ${n}, which is not a generated chart`).toBe(true);
   // the checks themselves hold: through the same function check-content uses (outside sources only with NUMBERS_SOURCE_ROOT)
-  const r = checkRegistry(resolve(here, 'content'), sourceRoots(), {explicitRoot: sourceRoots().length > 0});
+  const r = checkRegistry(resolve(here, 'content'), sourceRoots(), registryOptions());
   expect(r.problems).toEqual([]);
   // the sweep reproduces report 11's calibration rows exactly (package data)
   const sweep = JSON.parse(readFileSync(resolve(here, 'content/data/technical/cusum-sweep.json'), 'utf8')).rows as {threshold: number; onsets_per_block: number; median_delay: number}[];
@@ -229,11 +229,9 @@ test('Every JSON example on the API reference is part of the response recorded f
   for (const b of blocks) expect(recorded.some((r) => subset(b, r)), 'not recorded: ' + JSON.stringify(b).slice(0, 80)).toBe(true);
   const endpoints = getPage('api-reference')!.body.match(/^\| `(GET|POST) [^`]+` \|/gm) || [];
   expect(endpoints.length).toBe(7);
-  // the planner's Python server is outside the package: read through NUMBERS_SOURCE_ROOT only
-  let server = '';
-  const a = withOutside('web/server.py', (t) => { server += t; });
-  const b = withOutside('web/coordination.py', (t) => { server += t; });
-  if (a && b) expect((server.match(/@(app|city_api|router)\.(get|post)\(/g) || []).length, 'the table lists every endpoint').toBe(7);
+  // the planner's Python service is part of the package (web/server.py, web/coordination.py)
+  const server = readFileSync(resolve(here, 'web/server.py'), 'utf8') + readFileSync(resolve(here, 'web/coordination.py'), 'utf8');
+  expect((server.match(/@(app|city_api|router)\.(get|post)\(/g) || []).length, 'the table lists every endpoint').toBe(7);
 });
 
 test('Every decision has a kind, process entries are folded in the journal, and the rationale page links real entries', () => {

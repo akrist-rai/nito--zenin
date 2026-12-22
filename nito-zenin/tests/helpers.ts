@@ -1,21 +1,15 @@
 // Shared paths and fixtures for the content tests.
 //
-// `site` is the Bun workspace root (today site/, after the swap nito-zenin/). `repo` is the repository root.
-// Some files the old guide tests read live outside the workspace until the old stack is removed (the legacy
-// simulator, the old shell, the Python planner pages); `legacy()` finds them in either place.
+// `site` is the Bun workspace root (nito-zenin/). `repo` is the repository root, one level above it.
+// Files outside the package (Python code, research notes) are read only through NUMBERS_SOURCE_ROOT, see outsideFile().
 import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
+import {trackedIn} from '../src/lib/content';
 
 export const site = resolve(import.meta.dir, '..');
 export const repo = resolve(site, '..');
 export const read = (p: string) => readFileSync(resolve(site, p), 'utf8');
-
-// The directory that holds reference/, src/components/Shell.tsx, web/lab.html and AGENTS.md: the workspace
-// itself once the old stack is replaced, the old nito-zenin/ folder until then.
-export const legacyRoot = existsSync(resolve(site, 'reference/legacy')) ? site : resolve(repo, 'nito-zenin');
-export const legacy = (p: string) => resolve(legacyRoot, p);
-export const readLegacy = (p: string) => readFileSync(legacy(p), 'utf8');
 
 const scratch: string[] = [];
 process.on('exit', () => { for (const d of scratch) rmSync(d, {recursive: true, force: true}); });
@@ -31,7 +25,7 @@ export type Fixture = {
   args: string[];
 };
 
-// A scratch copy of content/ and the decision log that a test may break on purpose. src/diagrams and static/
+// A scratch copy of content/ and the decision log that a test may break on purpose. src/diagrams, src/lib, web/ and static/
 // are linked, not copied.
 export function fixture(): Fixture {
   const root = mkdtempSync(join(tmpdir(), 'nito-content-'));
@@ -40,6 +34,9 @@ export function fixture(): Fixture {
   cpSync(resolve(site, 'content'), content, {recursive: true});
   mkdirSync(join(root, 'src'), {recursive: true});
   symlinkSync(resolve(site, 'src/diagrams'), join(root, 'src/diagrams'));
+  // registry sources inside the package that are not content/: the planner's Python service and a Svelte component
+  symlinkSync(resolve(site, 'src/lib'), join(root, 'src/lib'));
+  symlinkSync(resolve(site, 'web'), join(root, 'web'));
   symlinkSync(resolve(site, 'static'), join(root, 'static'));
   const decision = join(root, 'decision.md');
   cpSync(resolve(repo, 'decision.md'), decision);
@@ -57,7 +54,7 @@ export function fixture(): Fixture {
   };
 }
 
-// NUMBERS_SOURCE_ROOT is blanked unless the test sets it, so the ambient environment cannot change a result.
+// NUMBERS_SOURCE_ROOT and NUMBERS_SKIP_UNTRACKED are blanked unless the test sets them, so the ambient environment cannot change a result.
 /**
  * Makes the fixture's pinned-number registry independent of the real repository: every entry's source (and every
  * `checks` block of a generated chart) becomes a package file in the fixture, content/sources/<id>.txt, that holds exactly
@@ -87,6 +84,11 @@ export function hermeticRegistry(f: Fixture): string {
   return ghost;
 }
 
+/** NUMBERS_SKIP_UNTRACKED=1 (CI): sources that are unreachable and not tracked by git are skipped with a log line, not failed. */
+export const skipUntracked = process.env.NUMBERS_SKIP_UNTRACKED === '1';
+/** Options for checkRegistry that mirror the environment (the same ones scripts/check-content.ts uses). */
+export const registryOptions = () => ({explicitRoot: sourceRoots().length > 0, skipUntracked});
+
 /** The roots named by NUMBERS_SOURCE_ROOT (one, or several separated like PATH). Empty when it is unset. */
 export const sourceRoots = (): string[] => (process.env.NUMBERS_SOURCE_ROOT ?? '').split(delimiter).filter(Boolean);
 /**
@@ -98,18 +100,20 @@ export function outsideFile(rel: string): string | undefined {
   const roots = sourceRoots();
   if (!roots.length) return undefined;
   const root = roots.find((r) => existsSync(resolve(r, rel)));
+  // CI (NUMBERS_SKIP_UNTRACKED=1): a file that git does not track is a research report only the author's checkout holds.
+  if (!root && skipUntracked && !trackedIn(roots, rel)) return undefined;
   if (!root) throw new Error(`NUMBERS_SOURCE_ROOT is set but ${rel} is in none of: ${roots.join(', ')}`);
   return resolve(root, rel);
 }
 /** Reads `rel` from NUMBERS_SOURCE_ROOT and hands it to `fn`; without the variable, logs that the check was skipped. */
 export function withOutside(rel: string, fn: (text: string) => void): boolean {
   const f = outsideFile(rel);
-  if (!f) { console.log(`skipped (set NUMBERS_SOURCE_ROOT): reads ${rel}`); return false; }
+  if (!f) { console.log(`skipped (NUMBERS_SOURCE_ROOT unset, or ${rel} not tracked by git): reads ${rel}`); return false; }
   fn(readFileSync(f, 'utf8'));
   return true;
 }
 
 export function run(script: string, args: string[], env: Record<string, string> = {}) {
-  const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts', script), ...args], {cwd: site, env: {...process.env, NUMBERS_SOURCE_ROOT: '', ...env}});
+  const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts', script), ...args], {cwd: site, env: {...process.env, NUMBERS_SOURCE_ROOT: '', NUMBERS_SKIP_UNTRACKED: '', ...env}});
   return {status: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString()};
 }

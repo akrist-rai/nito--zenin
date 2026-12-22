@@ -650,9 +650,9 @@
    "values": [
     "900"
    ],
-   "source": "web/main.js",
+   "source": "src/lib/components/Map.svelte",
    "needles": [
-    "let nearest,d=900"
+    "let nearest: Stop | null = null, d = 900;"
    ]
   },
   {

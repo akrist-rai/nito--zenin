@@ -5,7 +5,7 @@ import {join, resolve} from 'node:path';
 import {getPage, getPages, getHome} from '../src/lib/content';
 import {render, type RenderOptions} from '../src/lib/markdown';
 import {redact, decisionLogMarkdown, decisionListHtml, dataStatusMarkdown, parseDecisions, summaryLine, themesFor, THEMES, type DataStatus} from '../src/lib/generated';
-import {legacy, repo, run, site} from './helpers';
+import {repo, run, site} from './helpers';
 
 const options: RenderOptions = {href: (u) => u, diagram: () => ''};
 const SAMPLE = `# Decision log

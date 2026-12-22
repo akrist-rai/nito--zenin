@@ -1,4 +1,4 @@
-import {realpathSync} from 'node:fs';
+import {existsSync, realpathSync} from 'node:fs';
 import {stat} from 'node:fs/promises';
 import {join, sep} from 'node:path';
 import Koa, {type Context, type Middleware} from 'koa';
@@ -85,9 +85,10 @@ function endpoint<T>(load: () => Promise<T>, what: string): Middleware {
 
 /** Static files from buildDir only. Returns a path relative to the real build root, or null. */
 function staticMiddleware(buildDir: string): Middleware {
-  const root = realpathSync(buildDir);
+  // Resolved on the first request, not at start: a server started before the first build answers 503 until build/ exists.
+  let resolved: string | undefined;
 
-  const fileOf = async (relative: string): Promise<string | null> => {
+  const fileOf = async (root: string, relative: string): Promise<string | null> => {
     try {
       const real = realpathSync(join(root, relative));
       if (real !== root && !real.startsWith(root + sep)) return null; // symlink (or anything) escaping the root
@@ -103,8 +104,15 @@ function staticMiddleware(buildDir: string): Middleware {
       ctx.set('Allow', 'GET, HEAD');
       return json(ctx, 405, {error: 'method not allowed'});
     }
+    let root: string;
+    try {
+      root = resolved ??= realpathSync(buildDir);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      return json(ctx, 503, {error: 'the site is not built yet'});
+    }
     const notFound = async () => {
-      const page = await fileOf('404.html');
+      const page = await fileOf(root, '404.html');
       if (page) {
         await send(ctx, page, {root, hidden: false, index: false});
         ctx.set('Content-Security-Policy', cspFor(await hashesOfFile(join(root, page), page), {inlineStyles: allowsInlineStyles(page), framed: isFramedDocument(page), tiles: allowsTiles(page)}));
@@ -133,7 +141,7 @@ function staticMiddleware(buildDir: string): Middleware {
     const rel = segments.join('/');
     const candidates = rel === '' || rel.endsWith('/') ? [`${rel}index.html`] : [rel, `${rel}.html`, `${rel}/index.html`];
     for (const candidate of candidates) {
-      const found = await fileOf(candidate);
+      const found = await fileOf(root, candidate);
       if (!found) continue;
       const html = /\.html?$/.test(found);
       const hashes = html ? await hashesOfFile(join(root, found), found) : [];
@@ -182,7 +190,13 @@ export function createApp(opts: AppOptions): Koa {
 
   // Fail closed and say so: inline scripts the CSP will not hash are named once, at start.
   const warn = opts.warn ?? ((m: string) => console.warn(m));
-  try { for (const problem of auditBuild(opts.buildDir)) warn('csp: ' + problem); } catch { /* a missing build dir is reported by the static middleware */ }
+  // Only a build folder that does not exist yet is tolerated (say so, serve 404s); an unreadable folder or file is a real error.
+  try {
+    for (const problem of auditBuild(opts.buildDir)) warn('csp: ' + problem);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT' || existsSync(opts.buildDir)) throw e;
+    warn(`build folder ${opts.buildDir} does not exist yet: run "bun run build"`);
+  }
 
   app.use(guard);
   app.use(compress({threshold: 1024}));
