@@ -4,8 +4,9 @@
 // Files outside the package (Python code, research notes) are read only through NUMBERS_SOURCE_ROOT, see outsideFile().
 import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {delimiter, join, resolve} from 'node:path';
-import {trackedIn} from '../src/lib/content';
+import {delimiter, dirname, join, resolve} from 'node:path';
+import {expect} from 'bun:test';
+import {judgeMissing, untrackedAllowlist} from '../src/lib/content';
 
 export const site = resolve(import.meta.dir, '..');
 export const repo = resolve(site, '..');
@@ -54,6 +55,18 @@ export function fixture(): Fixture {
   };
 }
 
+/** Makes `root` a git repository; `tracked` files are created, added and, with `deleteTracked`, removed from the working tree again. */
+export function gitRepo(root: string, tracked: string[] = [], deleteTracked = false): void {
+  const git = (...args: string[]) => expect(Bun.spawnSync(['git', ...args], {cwd: root, stdout: 'ignore', stderr: 'ignore'}).exitCode).toBe(0);
+  git('init', '-q');
+  for (const rel of tracked) {
+    mkdirSync(dirname(resolve(root, rel)), {recursive: true});
+    writeFileSync(resolve(root, rel), '1');
+    git('add', '-f', rel);
+    if (deleteTracked) rmSync(resolve(root, rel));
+  }
+}
+
 // NUMBERS_SOURCE_ROOT and NUMBERS_SKIP_UNTRACKED are blanked unless the test sets them, so the ambient environment cannot change a result.
 /**
  * Makes the fixture's pinned-number registry independent of the real repository: every entry's source (and every
@@ -61,7 +74,7 @@ export function fixture(): Fixture {
  * its needles, and one extra entry, "ghost", has a source outside the package ("never-created/ghost-source.md") that no
  * root can reach. Returns the ghost's path.
  */
-export function hermeticRegistry(f: Fixture): string {
+export function hermeticRegistry(f: Fixture, opts: {allow?: Record<string, string>; extraGhosts?: number} = {}): string {
   const dir = join(f.content, 'sources');
   mkdirSync(dir, {recursive: true});
   const ghost = 'never-created/ghost-source.md';
@@ -79,6 +92,8 @@ export function hermeticRegistry(f: Fixture): string {
       g.inputs = ['a description, not a path'];
     }
     reg.numbers.push({id: 'ghost', values: ['1'], source: ghost, needles: ['1']});
+    for (let i = 0; i < (opts.extraGhosts ?? 0); i++) reg.numbers.push({id: `ghost${i}`, values: ['1'], source: `never-created/ghost-${i}.md`, needles: ['1']});
+    reg.untracked = opts.allow ?? {}; // the real allowlist names real research files, which a fixture does not use
     return JSON.stringify(reg, null, 1);
   });
   return ghost;
@@ -100,15 +115,19 @@ export function outsideFile(rel: string): string | undefined {
   const roots = sourceRoots();
   if (!roots.length) return undefined;
   const root = roots.find((r) => existsSync(resolve(r, rel)));
-  // CI (NUMBERS_SKIP_UNTRACKED=1): a file that git does not track is a research report only the author's checkout holds.
-  if (!root && skipUntracked && !trackedIn(roots, rel)) return undefined;
+  // CI (NUMBERS_SKIP_UNTRACKED=1): only a file numbers.json lists under "untracked" that git also does not track may be skipped.
+  if (!root && skipUntracked) {
+    const j = judgeMissing(roots, rel, untrackedAllowlist(resolve(site, 'content')));
+    if ('skip' in j) return undefined;
+    throw new Error(`NUMBERS_SOURCE_ROOT is set but ${j.problem}`);
+  }
   if (!root) throw new Error(`NUMBERS_SOURCE_ROOT is set but ${rel} is in none of: ${roots.join(', ')}`);
   return resolve(root, rel);
 }
 /** Reads `rel` from NUMBERS_SOURCE_ROOT and hands it to `fn`; without the variable, logs that the check was skipped. */
 export function withOutside(rel: string, fn: (text: string) => void): boolean {
   const f = outsideFile(rel);
-  if (!f) { console.log(`skipped (NUMBERS_SOURCE_ROOT unset, or ${rel} not tracked by git): reads ${rel}`); return false; }
+  if (!f) { console.log(`skipped (NUMBERS_SOURCE_ROOT unset, or ${rel} is an allowlisted untracked report): reads ${rel}`); return false; }
   fn(readFileSync(f, 'utf8'));
   return true;
 }

@@ -4,10 +4,10 @@ import {describe, expect, test} from 'bun:test';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {renderMarkdown, type RenderOptions} from '../src/lib/markdown';
-import {loadPages, SLUGS, type Page} from '../src/lib/content';
+import {gitState, judgeMissing, loadPages, SLUGS, untrackedAllowlist, type Page} from '../src/lib/content';
 import {parseDecisions} from '../server/decisions';
 import {redact} from '../src/lib/generated';
-import {fixture, hermeticRegistry, repo, run, site} from './helpers';
+import {fixture, gitRepo, hermeticRegistry, repo, run, site} from './helpers';
 
 const o: RenderOptions = {href: (u) => u};
 const pagesIn = (f: ReturnType<typeof fixture>) => loadPages(f.content, {decisionFile: f.decision});
@@ -188,7 +188,7 @@ describe('the scripts', () => {
     const f = fixture();
     const ok = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: ''});
     expect(ok.status).toBe(0);
-    expect(ok.stdout).toMatch(/pinned numbers: \d+ registry entries checked against their source; \d+ registry sources outside the package skipped/);
+    expect(ok.stdout).toMatch(/pinned numbers: \d+ registry entries checked against their source; \d+ skipped \(not reachable here/);
     f.editFile('data/numbers.json', (t) => t.replace('"source": "content/data/data-status.json"', '"source": "content/data/no_such_file.json"'));
     const bad = run('check-content.ts', f.args);
     expect(bad.status).toBe(1);
@@ -237,7 +237,7 @@ describe('the scripts', () => {
     hermeticRegistry(f);
     const r = run('check-content.ts', f.args);
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/1 registry sources outside the package skipped.*ghost/);
+    expect(r.stdout).toMatch(/1 skipped.*\n  skipped ghost \(never-created\/ghost-source\.md\)/);
   });
   test('NUMBERS_SOURCE_ROOT set: an unreachable source outside the package is fatal', () => {
     const f = fixture();
@@ -247,24 +247,97 @@ describe('the scripts', () => {
     expect(r.stderr).toMatch(/numbers\.json ghost: .*ghost-source\.md is not reachable.*NUMBERS_SOURCE_ROOT is set/);
     expect(r.stderr).toMatch(/check-content: 1 problem\b/);
   });
-  test('NUMBERS_SKIP_UNTRACKED=1 (CI): an unreachable source that git does not track is skipped and logged; one that git tracks but the checkout lacks is still fatal', () => {
-    const f = fixture();
-    const ghost = hermeticRegistry(f);
-    const skipped = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1'});
-    expect(skipped.status).toBe(0);
-    expect(skipped.stdout).toMatch(/1 registry sources outside the package skipped.*ghost \(never-created\/ghost-source\.md, untracked\)/);
-    // now the checkout is a git repository that tracks the ghost file, but the file is gone from the working tree
-    const git = (...args: string[]) => Bun.spawnSync(['git', ...args], {cwd: f.root, stdout: 'ignore', stderr: 'ignore'}).exitCode;
-    expect(git('init', '-q')).toBe(0);
-    mkdirSync(dirname(resolve(f.root, ghost)), {recursive: true});
-    writeFileSync(resolve(f.root, ghost), '1');
-    expect(git('add', '-f', ghost)).toBe(0);
-    rmSync(resolve(f.root, ghost));
-    const tracked = run('check-content.ts', f.args, {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1'});
-    expect(tracked.status).toBe(1);
-    expect(tracked.stderr).toMatch(/numbers\.json ghost: .*ghost-source\.md is not reachable/);
-    // --strict wins over the skip
-    expect(run('check-content.ts', [...f.args, '--strict'], {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1'}).status).toBe(1);
+  describe('NUMBERS_SKIP_UNTRACKED=1 (CI): only an allowlisted source that git does not track may be skipped', () => {
+    const ci = (f: ReturnType<typeof fixture>, extra: string[] = [], env: Record<string, string> = {}) =>
+      run('check-content.ts', [...f.args, ...extra], {NUMBERS_SOURCE_ROOT: f.root, NUMBERS_SKIP_UNTRACKED: '1', ...env});
+    const GHOST = 'never-created/ghost-source.md';
+    const allow = (...paths: string[]) => Object.fromEntries(paths.map((p) => [p, 'Author-local report, never committed.']));
+
+    test('an allowlisted source in a checkout that does not track it is skipped, and the log names it with its reason', () => {
+      const f = fixture();
+      hermeticRegistry(f, {allow: allow(GHOST)});
+      gitRepo(f.root);
+      const r = ci(f);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/1 skipped/);
+      expect(r.stdout).toContain(`skipped ghost: ${GHOST} (untracked: Author-local report, never committed.)`);
+      expect(ci(f, ['--strict']).status, '--strict wins over the skip').toBe(1);
+    });
+    test('the skip log names every skipped source on its own line, never "and N more"', () => {
+      const f = fixture();
+      const paths = [GHOST, ...Array.from({length: 14}, (_, i) => `never-created/ghost-${i}.md`)];
+      hermeticRegistry(f, {allow: allow(...paths), extraGhosts: 14});
+      gitRepo(f.root);
+      const r = ci(f);
+      expect(r.status).toBe(0);
+      const lines = r.stdout.split('\n').filter((l) => l.startsWith('  skipped '));
+      expect(lines.length, 'one line per skipped source').toBe(15);
+      expect(r.stdout).toMatch(/15 skipped/);
+      expect(r.stdout).not.toMatch(/and \d+ more/);
+      for (const p of paths) expect(r.stdout).toContain(p);
+    });
+    test('a typo in a source path is fatal even though git does not track it', () => {
+      const f = fixture();
+      hermeticRegistry(f, {allow: allow(GHOST)});
+      f.editFile('data/numbers.json', (t) => {
+        const reg = JSON.parse(t);
+        reg.numbers.find((e: {id: string}) => e.id === 'ghost').source = 'never-created/ghost-sourse.md';
+        return JSON.stringify(reg, null, 1);
+      });
+      gitRepo(f.root);
+      const r = ci(f);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(/ghost-sourse\.md is not reachable and is not in the "untracked" allowlist/);
+    });
+    test('a renamed source is fatal: the new path is not allowlisted, and the old allowlist entry is flagged as stale', () => {
+      const f = fixture();
+      hermeticRegistry(f, {allow: allow(GHOST)});
+      f.editFile('data/numbers.json', (t) => {
+        const reg = JSON.parse(t);
+        reg.numbers.find((e: {id: string}) => e.id === 'ghost').source = 'never-created/renamed-source.md';
+        return JSON.stringify(reg, null, 1);
+      });
+      gitRepo(f.root);
+      const r = ci(f);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(/renamed-source\.md is not reachable and is not in the "untracked" allowlist/);
+      expect(r.stderr).toMatch(/untracked\["never-created\/ghost-source\.md"\] is not the source or input of any entry/);
+    });
+    test('an allowlisted source that git tracks but the checkout lacks is fatal (a deletion)', () => {
+      const f = fixture();
+      hermeticRegistry(f, {allow: allow(GHOST)});
+      gitRepo(f.root, [GHOST], true);
+      const r = ci(f);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(/ghost-source\.md is tracked by git but missing from the checkout/);
+    });
+    test('a git error is fatal, never a skip: the root is not a repository, or git is not installed', () => {
+      const f = fixture();
+      hermeticRegistry(f, {allow: allow(GHOST)}); // f.root is a plain folder: git exits 128
+      const notRepo = ci(f);
+      expect(notRepo.status).toBe(1);
+      expect(notRepo.stderr).toMatch(/ghost-source\.md is not reachable and git could not say whether it is tracked \(git failed/);
+      gitRepo(f.root);
+      const noGit = ci(f, [], {PATH: '/nonexistent'});
+      expect(noGit.status).toBe(1);
+      expect(noGit.stderr).toMatch(/git could not say whether it is tracked \(git is not available/);
+    });
+    test('judgeMissing and gitState decide per source', () => {
+      const f = fixture();
+      gitRepo(f.root, [GHOST]);
+      expect(gitState([f.root], GHOST)).toBe('tracked');
+      expect(gitState([f.root], 'other.md')).toBe('untracked');
+      expect(() => gitState([], GHOST)).toThrow();
+      expect(() => gitState([resolve(f.root, 'content', 'nope')], GHOST)).toThrow(); // a folder that does not exist
+      expect(judgeMissing([f.root], 'other.md', new Map([['other.md', 'a reason that is long enough']]))).toEqual({skip: 'a reason that is long enough'});
+      expect(judgeMissing([f.root], 'other.md', new Map())).toHaveProperty('problem');
+      expect(judgeMissing([f.root], GHOST, new Map([[GHOST, 'a reason that is long enough']]))).toHaveProperty('problem');
+    });
+    test('an allowlist entry needs a reason', () => {
+      const f = fixture();
+      hermeticRegistry(f, {allow: {[GHOST]: 'x'}});
+      expect(() => untrackedAllowlist(f.content)).toThrow(/needs a reason/);
+    });
   });
   test('--strict: a skipped entry is fatal', () => {
     const f = fixture();

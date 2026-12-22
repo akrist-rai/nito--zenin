@@ -74,6 +74,6 @@ export function runChecks(a: Args, opts: {requireFreshCopy: boolean}): Checked {
   const reg = checkRegistry(a.content, roots, {explicitRoot: !!explicit, strict: a.strict, skipUntracked: process.env.NUMBERS_SKIP_UNTRACKED === '1'});
   problems.push(...reg.problems);
   notes.push(`pinned numbers: ${reg.checked} registry entries checked against their source`
-    + (reg.skipped.length ? `; ${reg.skipped.length} registry sources outside the package skipped because they are not reachable or not tracked (set NUMBERS_SOURCE_ROOT to the main checkout, without NUMBERS_SKIP_UNTRACKED, to check them all): ${reg.skipped.slice(0, 8).join(', ')}${reg.skipped.length > 8 ? `, and ${reg.skipped.length - 8} more` : ''}` : ''));
+    + (reg.skipped.length ? `; ${reg.skipped.length} skipped (not reachable here; set NUMBERS_SOURCE_ROOT to the main checkout, without NUMBERS_SKIP_UNTRACKED, to check them all):\n${reg.skipped.map((x) => `  skipped ${x}`).join('\n')}` : ''));
   return {pages, decisions, problems, notes, charts: pages.reduce((n, p) => n + p.charts.length, 0)};
 }

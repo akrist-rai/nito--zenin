@@ -106,7 +106,7 @@ test('The pinned-numbers registry: every needle is in its source, every value is
   expect(r.problems).toEqual([]);
   console.log(`pinned numbers: ${r.checked} sources checked, ${r.skipped.length} outside the package skipped`
     + (r.skipped.length ? ' (set NUMBERS_SOURCE_ROOT to check them)' : ''));
-  if (sourceRoots().length) expect(r.skipped.filter((s) => !(skipUntracked && s.endsWith(', untracked)'))), 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable (untracked ones may be skipped only with NUMBERS_SKIP_UNTRACKED=1)').toEqual([]);
+  if (sourceRoots().length) expect(r.skipped.filter((s) => !(skipUntracked && s.includes('(untracked: '))), 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable (untracked ones may be skipped only with NUMBERS_SKIP_UNTRACKED=1)').toEqual([]);
   else expect(r.checked, 'the package entries are always checked').toBeGreaterThanOrEqual(10);
   // derived values (a=b-c) are arithmetic on the entry itself, so they are checked in every run
   for (const e of pinnedEntries()) {

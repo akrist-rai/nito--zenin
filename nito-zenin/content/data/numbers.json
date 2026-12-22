@@ -1,5 +1,16 @@
 {
  "about": "Every number shown by a ::chart or a ::metrics card must be listed here. 'values' are the numbers; each must appear inside one of the 'needles', and every needle must appear verbatim in 'source'. A value written 'a=b-c' is derived: the test checks the arithmetic. A source that starts with 'content/' is a file of this package, relative to the package root, and is checked in every run. Any other source lives outside the package (web/, controllers/, india/, research/, tests/, relative to the main checkout) and is read only from NUMBERS_SOURCE_ROOT: skipped with a log line when it is unset, fatal under --strict and whenever it is set but the file is missing. 'generated' lists the chart specs written by the export tool, with the 'checks' (needles in an outside source) that pin them.",
+ "untracked_about": "Sources that exist only in the author checkout and are not tracked by git. CI (NUMBERS_SKIP_UNTRACKED=1 with NUMBERS_SOURCE_ROOT) may skip a source only if it is listed here with a reason AND git says it is untracked; any other missing source, such as a typo, a rename or a deleted file, fails. An entry that no registry source or generated input names fails too. The full run against the main checkout checks them all.",
+ "untracked": {
+  "research/2026-12-20/03-inference-cost.md": "Research report kept only in the author checkout, never committed.",
+  "research/2026-12-20/14-eval-harness-and-real-data.md": "Research report kept only in the author checkout, never committed.",
+  "research/2026-12-20/15-data-problem-report.md": "Research report kept only in the author checkout, never committed.",
+  "research/2026-12-20/18-flagship-design.md": "Research report kept only in the author checkout, never committed.",
+  "research/2026-12-20/eval/bank_io.py": "Evaluation script from the author checkout, never committed.",
+  "research/2026-12-20/eval/common.py": "Evaluation script from the author checkout, never committed.",
+  "research/2026-12-20/eval/results/metrla_eval.json": "Evaluation output from the author checkout, never committed.",
+  "research/2026-12-20/eval/results/metrla_mlp_vs_stmamba_gate.json": "Evaluation output from the author checkout, never committed."
+ },
  "numbers": [
   {
    "id": "sweep-delay",

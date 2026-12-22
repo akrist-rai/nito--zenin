@@ -276,29 +276,67 @@ export function checkLinks(pages: Page[], contentDir: string = CONTENT_DIR, opti
 export const isPackageSource = (source: string) => /^(content|src|web)\//.test(source);
 
 /**
+ * Whether git tracks `source` in any of `roots`. Throws (never guesses) when git cannot answer: git missing, or a root that is not a
+ * repository. `git ls-files --error-unmatch` exits 0 for a tracked path and 1 for an untracked one; anything else is an error.
+ */
+export function gitState(roots: string[], source: string): 'tracked' | 'untracked' {
+  if (!roots.length) throw new Error('no root to ask git about');
+  for (const r of roots) {
+    const res = spawnSync('git', ['-C', r, 'ls-files', '--error-unmatch', '--', source], {encoding: 'utf8'});
+    if (res.error) throw new Error(`git is not available (${res.error.message})`);
+    if (res.status === 0) return 'tracked';
+    if (res.status !== 1) throw new Error(`git failed in ${r} (exit ${res.status}): ${String(res.stderr).trim().split('\n')[0]}`);
+  }
+  return 'untracked';
+}
+
+/** numbers.json "untracked": {path: reason}. The only sources CI may skip, and only while git also says they are untracked. */
+export function untrackedAllowlist(contentDir: string): Map<string, string> {
+  const raw = (readJson(makeCtx(contentDir), 'data', 'numbers.json').untracked ?? {}) as Record<string, unknown>;
+  const out = new Map<string, string>();
+  for (const [file, reason] of Object.entries(raw)) {
+    if (typeof reason !== 'string' || reason.trim().length < 10) throw new Error(`numbers.json untracked["${file}"] needs a reason of at least 10 characters`);
+    out.set(file, reason.trim());
+  }
+  return out;
+}
+
+/**
+ * Decides what to do with a source that no root holds, when NUMBERS_SOURCE_ROOT is set and CI asked to skip untracked reports.
+ * Skippable only if the source is in the allowlist AND git says it is untracked. A path that is not allowlisted (a typo, a rename, a
+ * deletion), an allowlisted path that git tracks, and any git error are all problems, whatever git would say otherwise.
+ */
+export function judgeMissing(roots: string[], source: string, allow: Map<string, string>): {skip: string} | {problem: string} {
+  const reason = allow.get(source);
+  if (reason === undefined) return {problem: `${source} is not reachable and is not in the "untracked" allowlist of numbers.json (a typo, a rename or a deleted file, not an author-local report)`};
+  try {
+    return gitState(roots, source) === 'untracked'
+      ? {skip: reason}
+      : {problem: `${source} is tracked by git but missing from the checkout, although numbers.json lists it as untracked`};
+  } catch (e) {
+    return {problem: `${source} is not reachable and git could not say whether it is tracked (${(e as Error).message})`};
+  }
+}
+
+/**
  * Checks every registry entry, and every `checks` block of a generated chart, against its source file.
  *   Package sources ("content/...", "src/...", "web/..."): looked up next to the content folder, always checked, a missing file is a problem.
  *   Outside sources ("research/...", "controllers/...", "india/...", "tests/..."): looked up only under `roots` (NUMBERS_SOURCE_ROOT, the
  *   main checkout). Unreachable: skipped with a log line by default, a problem under --strict, and a problem whenever
  *   NUMBERS_SOURCE_ROOT was given (explicitRoot), because then the caller expects every source to be reachable.
- *   CI sets skipUntracked (NUMBERS_SKIP_UNTRACKED=1) next to NUMBERS_SOURCE_ROOT: a source that is not reachable AND is not tracked by
- *   git in any root (the research reports that live only in the author's main checkout) is skipped with a log line; a source that
- *   git tracks but the checkout lacks is still a problem. The full run, with the main checkout as the root and no skipUntracked, is the gate.
+ *   CI sets skipUntracked (NUMBERS_SKIP_UNTRACKED=1) next to NUMBERS_SOURCE_ROOT: a source is then skipped (and named in the log) only if
+ *   numbers.json lists it under "untracked" with a reason AND git says no root tracks it, see judgeMissing(). Everything else that is
+ *   missing is a problem, as is a git error. The full run, with the main checkout as the root and no skipUntracked, is the gate.
  * A generated chart's `inputs` that name files are held to the same rule: with a root given (or --strict) a missing
  * input is a problem, so a chart can no longer pass because its source silently was not there.
  */
-/** True when git tracks `source` in any of `roots` (false when git or the repository is missing). */
-export function trackedIn(roots: string[], source: string): boolean {
-  return roots.some((r) => {
-    try { return spawnSync('git', ['-C', r, 'ls-files', '--error-unmatch', '--', source], {stdio: 'ignore'}).status === 0; } catch { return false; }
-  });
-}
-
 export function checkRegistry(contentDir: string, roots: string[], opts: {explicitRoot?: boolean; strict?: boolean; skipUntracked?: boolean} = {}): {checked: number; skipped: string[]; problems: string[]} {
   const ctx = makeCtx(contentDir);
   const pkg = path.dirname(ctx.dir);
   const skipped: string[] = [], problems: string[] = [];
   let checked = 0;
+  const allow = untrackedAllowlist(contentDir);
+  const skipping = !!opts.explicitRoot && !!opts.skipUntracked && !opts.strict;
   // returns the file to read, or undefined (already reported or skipped)
   const locate = (who: string, source: string): string | undefined => {
     if (isPackageSource(source)) {
@@ -309,8 +347,11 @@ export function checkRegistry(contentDir: string, roots: string[], opts: {explic
     }
     const root = roots.find((r) => fs.existsSync(path.resolve(r, source)));
     if (root) return path.resolve(root, source);
-    if (opts.explicitRoot && opts.skipUntracked && !opts.strict && !trackedIn(roots, source)) skipped.push(`${who} (${source}, untracked)`);
-    else if (opts.explicitRoot) problems.push(`numbers.json ${who}: ${source} is not reachable under ${roots.join(' or ')} (NUMBERS_SOURCE_ROOT is set, so every source must be)`);
+    if (skipping) {
+      const j = judgeMissing(roots, source, allow);
+      if ('skip' in j) skipped.push(`${who}: ${source} (untracked: ${j.skip})`);
+      else problems.push(`numbers.json ${who}: ${j.problem}`);
+    } else if (opts.explicitRoot) problems.push(`numbers.json ${who}: ${source} is not reachable under ${roots.join(' or ')} (NUMBERS_SOURCE_ROOT is set, so every source must be)`);
     else if (opts.strict) problems.push(`numbers.json ${who}: ${source} is not reachable and strict mode does not allow skipping it (set NUMBERS_SOURCE_ROOT to the main checkout)`);
     else skipped.push(`${who} (${source})`);
     return undefined;
@@ -337,11 +378,17 @@ export function checkRegistry(contentDir: string, roots: string[], opts: {explic
     for (const input of g.inputs) {
       if (!/^[\w./-]+\.(py|json|md)$/.test(input) || isPackageSource(input)) continue; // a description, not a path
       if (roots.some((r) => fs.existsSync(path.resolve(r, input)))) continue;
-      if (opts.explicitRoot && opts.skipUntracked && !opts.strict && !trackedIn(roots, input)) skipped.push(`generated ${g.chart} input (${input}, untracked)`);
-      else if (opts.explicitRoot || opts.strict) problems.push(`numbers.json generated ${g.chart}: input ${input} is not reachable under ${roots.join(' or ') || 'NUMBERS_SOURCE_ROOT'}, so the chart cannot be traced to its source`);
+      if (skipping) {
+        const j = judgeMissing(roots, input, allow);
+        if ('skip' in j) skipped.push(`generated ${g.chart} input: ${input} (untracked: ${j.skip})`);
+        else problems.push(`numbers.json generated ${g.chart}: input ${j.problem}`);
+      } else if (opts.explicitRoot || opts.strict) problems.push(`numbers.json generated ${g.chart}: input ${input} is not reachable under ${roots.join(' or ') || 'NUMBERS_SOURCE_ROOT'}, so the chart cannot be traced to its source`);
       else skipped.push(`generated ${g.chart} input (${input})`);
     }
   }
+  // An allowlist that outlives its sources would excuse a future typo: every entry must still be a source or an input.
+  const named = new Set<string>([...pinnedEntriesIn(ctx).map((e) => e.source), ...generatedEntriesIn(ctx).flatMap((g) => [...(g.checks ?? []).map((c) => c.source), ...g.inputs])]);
+  for (const file of allow.keys()) if (!named.has(file)) problems.push(`numbers.json untracked["${file}"] is not the source or input of any entry; remove it`);
   return {checked, skipped: [...new Set(skipped)], problems};
 }
 
