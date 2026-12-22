@@ -115,7 +115,8 @@ test('Seven Indian cities have unique street networks, artwork, units and traffi
     expect(sections.length).toBe(60);
     expect(routes.length).toBe(10);
     expect(guide.includes(routes[0].name)).toBe(true);
-    for (const mode of ['day', 'night']) expect(existsSync(resolve(site, 'static/maps/' + city + '-' + mode + '.webp'))).toBe(true);
+    // The planner's overview image (served by web/server.py at /api/<city>/base) is the day one; the night artwork was dropped as unread.
+    expect(existsSync(resolve(site, 'static/maps/' + city + '-day.webp'))).toBe(true);
     for (const section of sections) {
       const [lon, lat] = section.geo;
       expect(lon > 72 && lon < 89 && lat > 12 && lat < 29).toBe(true);

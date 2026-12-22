@@ -16,6 +16,8 @@ export type Page = {
   requests: string[];
   /** Uncaught page errors and console errors. */
   errors: string[];
+  /** Responses with a status of 400 or more ("404 http://.../x.woff2"), including failed sub-resources. */
+  failed: string[];
   close(): Promise<void>;
 };
 
@@ -70,18 +72,21 @@ export async function launch(chrome = process.env.CHROME ?? '/usr/bin/google-chr
       await call('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: opts.dark ? 'dark' : 'light'}]});
       const requests: string[] = [];
       const errors: string[] = [];
+      const failed: string[] = [];
       let loaded: (() => void) | undefined;
       listeners.push((msg) => {
         if (msg.sessionId !== sessionId) return;
         if (msg.method === 'Page.loadEventFired') loaded?.();
         else if (msg.method === 'Network.requestWillBeSent') requests.push(msg.params.request.url);
+        else if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 400) failed.push(`${msg.params.response.status} ${msg.params.response.url}`);
+        else if (msg.method === 'Network.loadingFailed' && !msg.params.canceled) failed.push(`failed ${msg.params.errorText} (request ${msg.params.requestId})`);
         else if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text);
         else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push('console.error: ' + msg.params.args.map((a: any) => a.value ?? a.description).join(' '));
         else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') errors.push(`${msg.params.entry.source}: ${msg.params.entry.text} ${msg.params.entry.url ?? ''}`);
       });
       await call('Log.enable');
       const page: Page = {
-        requests, errors,
+        requests, errors, failed,
         async goto(url, settleMs = 400) {
           const done = new Promise<void>((res) => { loaded = res; });
           await call('Page.navigate', {url});

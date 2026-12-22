@@ -7,6 +7,7 @@
 //   bun scripts/overflow.ts --shots /tmp/shots                                # also write full-page screenshots (light and dark)
 //   bun scripts/overflow.ts --only 'docs/(math|glossary)' --widths 390
 //
+// It also fails when a same-origin file a page asks for (script, stylesheet, font, image) is missing.
 // Options: --build <dir> (default build) --base <prefix> --widths 390,1280 --only <regex on the path> --shots <dir>
 // (screenshots in both themes; the overflow check runs in both too) --python <url> (default: none, so the planner and lab show their offline state).
 import http from 'node:http';
@@ -83,6 +84,10 @@ try {
         measured++;
         const label = `${dark ? 'dark ' : 'light'} ${String(width).padStart(4)} /${path}`;
         if (m.scrollWidth > m.innerWidth) { failed++; console.log(`FAIL ${label}: scrollWidth ${m.scrollWidth} > ${m.innerWidth}; ${m.offenders.join(', ')}`); }
+        // A page that loads without its stylesheet, script or font (a wrong base path) is as broken as one that overflows.
+        // Same-origin failures count, except /api/ (the Python service is deliberately down here); other hosts (map tiles) are ignored.
+        const missing = page.failed.splice(0).filter((f) => f.includes(origin) && !f.includes('/api/'));
+        if (missing.length) { failed++; console.log(`FAIL ${label}: ${[...new Set(missing)].slice(0, 4).join(', ')}`); }
         if (shots) await page.screenshot(join(shots, `${(path.replace(/\/$/, '') || 'home').replaceAll('/', '_')}-${width}-${dark ? 'dark' : 'light'}.png`));
       }
       await page.close();
