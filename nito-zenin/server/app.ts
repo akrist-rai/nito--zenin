@@ -6,6 +6,7 @@ import compress from 'koa-compress';
 import send from 'koa-send';
 import Router from '@koa/router';
 import {allowsInlineStyles, allowsTiles, auditBuild, BASE_CSP, cspFor, hashesOfFile, isFramedDocument} from './csp';
+import {redact} from '../src/lib/generated';
 import {parseDecisions} from './decisions';
 import {createProxy} from './proxy';
 import {cachedFile, statusReader} from './status';
@@ -168,7 +169,8 @@ export function createApp(opts: AppOptions): Koa {
   router.get('/api/health', (ctx) => json(ctx, 200, {ok: true}));
   router.get(
     '/api/decisions',
-    endpoint(cachedFile(opts.decisionFile, parseDecisions), 'decision log'),
+    // Same redaction as the rendered log and decisions.json: decision.md is written for the team and may name a private repository or a local path.
+    endpoint(cachedFile(opts.decisionFile, (text) => parseDecisions(text).map((d) => ({...d, title: redact(d.title), decision: redact(d.decision), why: redact(d.why), considered: redact(d.considered), cost: redact(d.cost)}))), 'decision log'),
   );
   router.get('/api/data-status', endpoint(statusReader(opts.statusFile), 'data status snapshot'));
   // Local endpoints are never forwarded to Python, whatever the method.

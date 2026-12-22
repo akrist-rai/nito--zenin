@@ -379,6 +379,30 @@ describe('decisions', () => {
     expect(list[1].cost).toContain('inside a fence'); // fenced text stays in its paragraph; it is not an entry
   });
 
+  test('the endpoint redacts private repository names and local paths, as the rendered log does', async () => {
+    const account = ['akrist', 'rai'].join('-'); // built at run time: no literal account name in the test
+    const file = join(root, 'private-decision.md');
+    writeFileSync(file, [
+      `## D01 · 2026-12-20 · Uses ${account}/some-private-repo`,
+      `**Decision.** Pushed to \`${account}/some-private-repo\` from /home/someone/work/notes.md.`,
+      `**Why.** See ${account}/other.`,
+      `**Cost if wrong.** Read /run/media/disk/data.`,
+      '',
+    ].join('\n'));
+    const app = await listen(createApp({buildDir, decisionFile: file, statusFile, pythonUrl: 'http://127.0.0.1:9'}));
+    try {
+      const body = await (await fetch(`${app.url}/api/decisions`)).text();
+      expect(body).not.toContain(account);
+      expect(body).not.toContain('some-private-repo');
+      expect(body).not.toContain('/home/');
+      expect(body).not.toContain('/run/media');
+      expect(body).toContain('a private repository');
+      expect(body).toContain('(a local path)');
+    } finally {
+      await app.close();
+    }
+  });
+
   test('an invalid decision.md makes the endpoint a 500 JSON error naming the line, not a crash', async () => {
     const bad = join(root, 'bad-decision.md');
     writeFileSync(bad, '## D01 · 2026-12-20 · a\n**Decision.** x\n## D01 · 2026-12-20 · b\n');
