@@ -150,11 +150,16 @@ def workflow_filters(event: str) -> list[str]:
     return re.findall(r"'([^']+)'", block.group(1))
 
 
+# Files read by tests that the AST scan above cannot see, because the path is a plain string or lives in another module:
+# the layout test lists tracked files under site/, and test_map_application.py reads the overview maps from the app's static folder.
+OTHER_READS = {"site/package.json", "nito-zenin/static/maps/bengaluru-day.webp"}
+
+
 def test_python_workflow_runs_when_a_file_this_module_reads_changes():
     reads = files_read_by_this_module()
     assert {"docs/learning/trip-planner.md", "nito-zenin/package.json", ".gitignore", "nito-zenin/.gitignore"} <= reads
     for event in ("push", "pull_request"):
-        assert uncovered(reads, workflow_filters(event)) == [], event
+        assert uncovered(reads | OTHER_READS, workflow_filters(event)) == [], event
 
 
 def test_coverage_check_reports_a_file_the_filters_miss():
@@ -162,6 +167,11 @@ def test_coverage_check_reports_a_file_the_filters_miss():
     filters = workflow_filters("push")
     assert uncovered(reads, [f for f in filters if f != "docs/learning/trip-planner.md"]) == ["docs/learning/trip-planner.md"]
     assert uncovered(reads, [f for f in filters if f != "nito-zenin/package.json"]) == ["nito-zenin/package.json"]
+    # the two entries the string-built reads need: dropping either one is reported, in both events
+    for event in ("push", "pull_request"):
+        filters = workflow_filters(event)
+        assert uncovered(OTHER_READS, [f for f in filters if f != "site/**"]) == ["site/package.json"], event
+        assert uncovered(OTHER_READS, [f for f in filters if f != "nito-zenin/static/**"]) == ["nito-zenin/static/maps/bengaluru-day.webp"], event
 
 
 def test_tracked_site_files_fail_and_untracked_leftovers_pass(tmp_path):
