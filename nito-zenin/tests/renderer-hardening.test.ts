@@ -39,3 +39,12 @@ test('a ::frame is limited to a page of this site: no other host, no protocol-re
     expect(() => render(`::frame ${src} | A title`, options), src).toThrow(/Invalid frame source/);
   }
 });
+
+test('a ::frame, its "Open full page" link, an image and a figure source all go through href(), so BASE_PATH prefixes them', () => {
+  const based: RenderOptions = {...options, href: (u) => '/nito--zenin' + u};
+  const frame = render('::frame /architecture/target-architecture.html?embed=1&theme=light | The diagram', based);
+  expect(frame).toContain('<iframe src="/nito--zenin/architecture/target-architecture.html?embed=1&amp;theme=light"');
+  expect(frame).toContain('<a href="/nito--zenin/architecture/target-architecture.html?embed=1&amp;theme=light">Open full page</a>');
+  expect(render(`::image /figures/a.png | ${ALT} | cap`, based)).toContain('<img src="/nito--zenin/figures/a.png"');
+  expect(render(`::figure /figures/a.png | ${ALT} | cap`, based)).toContain('<img src="/nito--zenin/figures/a.png"');
+});
