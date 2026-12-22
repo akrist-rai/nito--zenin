@@ -3,6 +3,7 @@ the Python service stays, and the Pages workflow builds the new app."""
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +22,8 @@ def test_old_next_astryx_and_vite_sources_are_gone():
     assert [p for p in gone if (APP / p).exists()] == []
     assert [p.name for p in (APP / "web").glob("*.js")] == []
     assert [p.name for p in (APP / "web").glob("*.html")] == []
-    assert not (ROOT / "site").exists(), "site/ was moved into nito-zenin/"
+    tracked = subprocess.run(["git", "ls-files", "site/"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    assert tracked == "", "site/ was moved into nito-zenin/; no tracked file may remain there"
 
 
 def test_the_python_service_and_replay_code_stay():
@@ -65,3 +67,24 @@ def test_workflow_builds_with_bun_and_publishes_the_build_folder():
     paths = re.search(r"paths: \[(.*?)\]", text).group(1)
     for path in ("nito-zenin/**", "decision.md", ".github/workflows/docs.yml"):
         assert f"'{path}'" in paths, path
+
+
+def test_python_workflow_runs_when_a_file_this_module_reads_changes():
+    text = (ROOT / ".github/workflows/python.yml").read_text()
+    for event in ("push", "pull_request"):
+        block = re.search(rf"^  {event}:\n    paths: \[(.*?)\]", text, re.M | re.S)
+        assert block, event
+        paths = block.group(1)
+        for path in (
+            ".github/workflows/docs.yml", "nito-zenin/package.json", "nito-zenin/tsconfig.json", "nito-zenin/bun.lock",
+            ".gitignore", "nito-zenin/.gitignore", "nito-zenin/src/**", "nito-zenin/web/**", "nito-zenin/public/**",
+            "nito-zenin/reference/**", "nito-zenin/scripts/**", "nito-zenin/tools/**", "nito-zenin/*.mjs", "nito-zenin/package-lock.json",
+        ):
+            assert f"'{path}'" in paths, f"{event} filter lacks {path}"
+
+
+def test_the_trip_planner_guide_names_only_current_settings_and_checks():
+    text = (ROOT / "docs/learning/trip-planner.md").read_text()
+    assert "VITE_GUIDE_URL" not in text and "NEXT_PUBLIC" not in text
+    assert "PLANNER_URL" in text and "BASE_PATH" in text
+    assert "bun scripts/overflow.ts" in text
