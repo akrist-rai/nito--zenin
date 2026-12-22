@@ -1,0 +1,133 @@
+/* ---------- visual toolkit (VISUALS.md): metrics, charts, compare, steps, matrix ----------
+   Colours are roles: change them here, never in the content. Every coloured thing also carries a word. */
+:root {
+  --viz-main:#257de0; --viz-accent:#c2410c; --viz-muted:#9a9a9a; --viz-second:#00a888; --viz-axis:#232333; --viz-grid:#e2e2e2;
+  --viz-text:#232333; --viz-sub:#5f5f6b; --viz-surface:#fff;
+  --mx-measured-bg:#232333; --mx-measured-ink:#fff; --mx-simulated-bg:#eaf1fd; --mx-assumed-bg:#f1f1f1;
+  --mx-unproven-bg:#fff4cc; --mx-unproven-ink:#4a3a00; --mx-notbuilt-bg:#fbeaea; --mx-notbuilt-ink:#8a1c1c;
+}
+/* metric cards */
+.metrics-wrap {margin:1.6em 0 2em}
+.m-title, .cmp-head, .steps-head, .viz-mtitle {font:700 1rem/1.4 var(--mono);margin:0 0 .6rem;color:var(--ink)}
+.metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr));gap:.8rem}
+.metric {border:2px solid var(--ink);padding:.9rem 1rem .8rem;background:#fff;display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.post .metric p {margin:0}
+.m-value {font:700 2.3rem/1.1 var(--mono);letter-spacing:-.02em;overflow-wrap:anywhere}
+.m-label {font:400 1rem/1.45 var(--sans);color:#33333f}
+.m-delta {font:500 .92rem/1.4 var(--mono);color:var(--viz-sub)}
+.m-delta.m-up span {color:#0b5d3b} .m-delta.m-down span {color:#8a1c1c} .m-delta.m-flat span {color:#5f5f6b}
+.m-foot {margin-top:auto !important;padding-top:.35rem;font:400 .85rem/1.6 var(--mono)}
+/* charts */
+.post figure.chart {margin:1.6em 0 2em;line-height:1.4}
+.viz {display:block;width:100%;height:auto;max-width:38rem;overflow:visible}
+.viz-label {font:500 20px var(--mono);fill:var(--viz-text)}
+.viz-value {font:700 20px var(--mono);fill:var(--viz-text)}
+.viz-value-sm {font-size:15px}
+.viz-note, .viz-tick {font:400 17px var(--mono);fill:var(--viz-sub)}
+.viz-halo {paint-order:stroke;stroke:var(--viz-surface);stroke-width:6px;stroke-linejoin:round}
+.viz-main {fill:var(--viz-main)} .viz-second {fill:var(--viz-second)} .viz-accent {fill:var(--viz-accent)} .viz-muted {fill:var(--viz-muted)}
+.viz-second-ci {stroke:var(--viz-second)}
+.viz-main-ci, .viz-second-ci, .viz-accent-ci, .viz-muted-ci {stroke-width:3;stroke-linecap:round}
+.viz-main-ci {stroke:var(--viz-main)} .viz-accent-ci {stroke:var(--viz-accent)} .viz-muted-ci {stroke:var(--viz-muted)}
+.viz-axis {stroke:var(--viz-axis);stroke-width:2}
+.viz-grid {stroke:var(--viz-grid);stroke-width:1}
+.viz-target {stroke:var(--viz-axis);stroke-width:2;stroke-dasharray:6 5}
+.viz-line-main, .viz-line-second, .viz-line-accent, .viz-line-muted {fill:none;stroke-width:2.5;stroke-linejoin:round}
+.viz-line-main {stroke:var(--viz-main)} .viz-line-second {stroke:var(--viz-second);stroke-dasharray:2 5;stroke-linecap:round} .viz-line-accent {stroke:var(--viz-accent)} .viz-line-muted {stroke:var(--viz-muted);stroke-dasharray:6 5}
+.viz-line-main-dot {fill:var(--viz-main)} .viz-line-second-dot {fill:var(--viz-second)} .viz-line-accent-dot {fill:var(--viz-accent)} .viz-line-muted-dot {fill:var(--viz-muted)}
+.viz rect:hover, .viz circle:hover {stroke:var(--viz-axis);stroke-width:2}
+.viz-cell {stroke:var(--viz-surface);stroke-width:2}
+.viz-cellv {font:700 20px var(--mono);fill:var(--viz-text)} .viz-cellv-dark {fill:#fff}
+.viz-zero-bg {fill:#fff} .viz-zero-line {stroke:#c9c9c9;stroke-width:3}
+.viz-multiples {display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem 1.4rem}
+.viz-multiples .viz-mtitle {grid-column:1/-1;margin:0}
+.viz-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.post figure.chart figcaption {margin-top:.6rem}
+.viz-src {white-space:normal}
+.viz-data {font:400 .95rem/1.5 var(--mono);margin-top:.4rem}
+.viz-data summary {cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--blue)}
+.post .viz-table {font-size:.95rem;margin:.5rem 0 0}
+.post .viz-table th[scope="row"] {font-weight:500;border-bottom:1px solid #e4e4e4}
+/* compare panels */
+.compare-wrap {margin:1.6em 0 2em}
+.compare {display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.9rem}
+.cmp-panel {border:2px solid var(--ink);padding:.9rem 1.1rem;font-size:1.05rem;line-height:1.6;min-width:0}
+.cmp-panel:nth-child(2) {border-style:dashed}
+.post .cmp-panel p, .post .cmp-panel ul {margin:0 0 .6em}
+.post .cmp-panel > :last-child {margin-bottom:0}
+.post .cmp-panel .cmp-title {font:700 1.05rem/1.4 var(--mono);margin-bottom:.6rem}
+.cmp-key {display:inline-block;min-width:1.6em;text-align:center;background:var(--ink);color:#fff;margin-right:.3em}
+/* pipeline steps */
+.steps-wrap {margin:1.6em 0 2em}
+.post ol.steps {list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.9rem 1.3rem;counter-reset:none}
+.step {position:relative;border-top:4px solid var(--ink);padding:.6rem 0 0;min-width:0}
+.step + .step::before {content:'→';position:absolute;left:-1.15rem;top:-.95rem;font:700 1.1rem/1 var(--mono);color:var(--blue)}
+.step-n {display:inline-flex;align-items:center;justify-content:center;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--blue);color:#fff;font:700 1rem/1 var(--mono)}
+.post .step p {margin:.35rem 0 0}
+.step-title {font:700 1.02rem/1.35 var(--mono)}
+.step-text {font:400 .98rem/1.5 var(--sans);color:#33333f}
+/* evidence matrix */
+.post table.matrix {display:table;width:100%;font-size:1rem}
+.post table.matrix caption {caption-side:top;text-align:left;font:700 1rem/1.4 var(--mono);padding:0 0 .5rem}
+.post td.mx {border:2px solid var(--viz-surface);padding-left:.6rem}
+.mx-word {display:block;font:700 .82rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.mx-measured {background:var(--mx-measured-bg);color:var(--mx-measured-ink)}
+.mx-measured a {color:#fff}
+.mx-simulated {background:var(--mx-simulated-bg);outline:2px dashed var(--ink);outline-offset:-4px}
+.mx-assumed {background:var(--mx-assumed-bg);outline:2px dotted var(--ink);outline-offset:-4px}
+.mx-unproven {background:var(--mx-unproven-bg);color:var(--mx-unproven-ink)}
+.mx-not-built {background:var(--mx-notbuilt-bg);color:var(--mx-notbuilt-ink)}
+/* technical chart types (xy, scatter, dumbbell, bars, timeline) */
+.viz-axtitle {font-weight:500;fill:var(--viz-text)}
+.viz-strong {font-weight:700;fill:var(--viz-text)}
+.viz-diag {fill:none;stroke:#b8b8b8;stroke-width:1.5;stroke-dasharray:3 4}
+.viz-vline {stroke:var(--viz-axis);stroke-width:1.5;stroke-dasharray:4 4}
+.viz-band {stroke:none;opacity:.2} .viz-band-main {fill:var(--viz-main)} .viz-band-accent {fill:var(--viz-accent)} .viz-band-second {fill:var(--viz-second)} .viz-band-muted {fill:var(--viz-muted);opacity:.3}
+.viz-leader {stroke:var(--viz-sub);stroke-width:1.2}
+.viz-thin {stroke-width:1.5;stroke:var(--viz-sub)}
+.viz-open {fill:var(--viz-surface);stroke-width:3}
+.viz-main-ring {stroke:var(--viz-main)} .viz-accent-ring {stroke:var(--viz-accent)} .viz-second-ring {stroke:var(--viz-second)} .viz-muted-ring {stroke:var(--viz-muted)}
+.viz-db {stroke:#c4c4c4;stroke-width:4;stroke-linecap:round}
+.viz-alone {stroke:var(--viz-axis);stroke-width:2}
+.viz-seg {stroke:var(--viz-surface);stroke-width:1.5}
+.viz-span {stroke-width:2} .viz-span-main {fill:#d6e6fb;stroke:var(--viz-main)} .viz-span-accent {fill:#f8dccd;stroke:var(--viz-accent)} .viz-span-second {fill:#ccefe6;stroke:var(--viz-second)} .viz-span-muted {fill:#ececec;stroke:var(--viz-muted)}
+.viz-spantext {fill:var(--viz-text);font-weight:500}
+.viz-mark {fill:var(--viz-axis);stroke:var(--viz-axis);stroke-width:2}
+/* formulas (MathML) */
+.post figure.formula {margin:1.4em 0 1.8em;padding:.8rem 1rem;border-left:4px solid var(--ink);background:#fafafa;overflow-x:auto}
+.formula math {font-size:1.25rem;margin:.3rem 0}
+.formula .f-row {display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.2rem}
+.formula .f-note {font:400 .9rem/1.4 var(--mono);color:var(--viz-sub)}
+.formula figcaption {font:500 .92rem/1.45 var(--mono);color:var(--ink);margin-top:.4rem}
+.post math {font-size:1.08em}
+@media (max-width:600px){.post figure.formula{padding:.6rem .6rem}.formula math{font-size:.95rem}}
+/* walkthrough: a diagram with numbered markers, explained by the same numbers below it */
+.post figure.walk {margin:1.6em 0 2em}
+.walk-fig svg {display:block;width:100%;height:auto;max-width:44rem}
+.post ol.walk-list {list-style:none;padding:0;margin:.9rem 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.55rem 1.2rem;counter-reset:none}
+.wt-item {display:flex;gap:.6rem;align-items:flex-start;font:400 1rem/1.5 var(--sans);color:#33333f;min-width:0}
+.wt-item > span:last-child {min-width:0;overflow-wrap:anywhere}
+.wt-n {flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:50%;background:#111;color:#fff;font:700 .95rem/1 var(--mono);margin-top:.05rem}
+.walk figcaption {font:500 .95rem/1.45 var(--mono);margin-top:.5rem}
+/* wide screens: diagram left, its numbered list right (same numbers); the diagram stays in view while the list scrolls */
+@media (min-width:1000px) {
+  .post figure.walk {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(17rem,1fr);grid-template-rows:auto 1fr;column-gap:2rem;align-items:start}
+  .post figure.walk > .walk-fig {grid-column:1;grid-row:1;position:sticky;top:1rem}
+  .post figure.walk > figcaption {grid-column:1;grid-row:2}
+  .post figure.walk > ol.walk-list {grid-column:2;grid-row:1 / span 2;margin:0;grid-template-columns:1fr;gap:.7rem}
+}
+/* keyboard focus is always visible */
+a:focus-visible, summary:focus-visible, pre:focus-visible, [tabindex]:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
+@media (max-width:40rem) {
+  .metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .metric {padding:.6rem .65rem .55rem}
+  .m-value {font-size:1.45rem}
+  .m-label {font-size:.88rem;line-height:1.35}
+  .m-delta {font-size:.8rem}
+  .m-foot {font-size:.75rem}
+  .step + .step::before {content:'↓';left:0;top:-1.25rem;display:none}
+  .post table.matrix {display:block}
+  .post table.matrix caption {display:block}
+  .post td.mx {border:0;margin:.15rem 0;padding:.3rem .5rem}
+  .post .viz-table th[scope="row"] {display:block;border:0;padding:.2rem 0}
+}

@@ -1,0 +1,13 @@
+{
+ "type": "heat",
+ "from": "data-status",
+ "field": "pairs_by_day_part",
+ "zeroLabel": "0",
+ "title": "Usable pairs by city and part of the Indian day",
+ "desc": "Heat strip, one row per city and one column per part of the day in India time. The midnight to 6 a.m. column is empty and hatched for every city; the other columns hold a handful of pairs each. Darker blue means more pairs.",
+ "status": "measured",
+ "source": {
+  "label": "data-status snapshot (counts of the saved archive)",
+  "href": "/docs/how-we-collect-city-data/#pairs"
+ }
+}

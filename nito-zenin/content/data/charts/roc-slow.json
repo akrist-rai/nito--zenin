@@ -1,0 +1,56 @@
+{
+ "type": "line",
+ "title": "Slow-speed alert (below 35 mph): ROC area by horizon",
+ "desc": "Line chart of area under the ROC curve at 15, 30 and 60 minutes. Persistence 0.972, 0.946, 0.898. Tree classifier 0.985, 0.975, 0.962. ST-Mamba 0.988, 0.980, 0.969. MLP risk head 0.990, 0.983, 0.974, the highest at every horizon. The learned models are close together.",
+ "status": "measured",
+ "source": {
+  "label": "report 14, METR-LA validation block",
+  "href": "/docs/model-ladder/"
+ },
+ "digits": 3,
+ "ylabel": "ROC area",
+ "ymin": 0.89,
+ "ymax": 1.0,
+ "x": [
+  "+15 min",
+  "+30 min",
+  "+60 min"
+ ],
+ "series": [
+  {
+   "name": "persistence",
+   "values": [
+    0.972,
+    0.946,
+    0.898
+   ],
+   "tone": "muted"
+  },
+  {
+   "name": "trees",
+   "values": [
+    0.985,
+    0.975,
+    0.962
+   ],
+   "tone": "second"
+  },
+  {
+   "name": "ST-Mamba",
+   "values": [
+    0.988,
+    0.98,
+    0.969
+   ]
+  },
+  {
+   "name": "risk head",
+   "values": [
+    0.99,
+    0.983,
+    0.974
+   ],
+   "tone": "accent"
+  }
+ ]
+}

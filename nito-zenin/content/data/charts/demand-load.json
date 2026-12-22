@@ -1,0 +1,30 @@
+{
+ "type": "vbar",
+ "title": "Saving over softmax riders grows only when the junction is overloaded",
+ "desc": "Three bars, delay scenario, 30 s temperature. 36 trips per window: 0.18 percent. 90 trips: 6.96 percent. 120 trips: 8.55 percent. The two heavy loads are far beyond what the routes carry, so they are a stress test.",
+ "unit": "%",
+ "status": "simulated",
+ "source": {
+  "label": "replay, pinned by the Python site-number tests",
+  "href": "/docs/route-lab/#one-run-is-one-draw"
+ },
+ "rows": [
+  {
+   "label": "36 trips",
+   "sub": "default",
+   "value": 0.18
+  },
+  {
+   "label": "90 trips",
+   "sub": "overloaded",
+   "value": 6.96,
+   "tone": "muted"
+  },
+  {
+   "label": "120 trips",
+   "sub": "overloaded",
+   "value": 8.55,
+   "tone": "muted"
+  }
+ ]
+}

@@ -1,0 +1,199 @@
+/* Nito Zenin guide: the essay design system. A single reading column, monospace headings with a coloured "#"
+   marker, a sans body, full-width solid callouts, grey inline-code chips, dark code panels.
+   Reproduced from the old guide (nito-zenin/src/app/globals.css) in plain CSS. Colours are custom properties;
+   the dark theme redefines the same names in dark.css. The visual toolkit (metrics, charts, compare, steps,
+   matrix) is in visuals.css, a verbatim copy that is re-synced by copying. */
+
+@font-face {font-family:'Roboto';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/roboto-latin-400-normal.woff2') format('woff2')}
+@font-face {font-family:'Roboto';font-style:italic;font-weight:400;font-display:swap;src:url('/fonts/roboto-latin-400-italic.woff2') format('woff2')}
+@font-face {font-family:'Roboto';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/roboto-latin-700-normal.woff2') format('woff2')}
+@font-face {font-family:'Roboto';font-style:italic;font-weight:700;font-display:swap;src:url('/fonts/roboto-latin-700-italic.woff2') format('woff2')}
+@font-face {font-family:'Roboto Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/roboto-mono-latin-400-normal.woff2') format('woff2')}
+@font-face {font-family:'Roboto Mono';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/roboto-mono-latin-500-normal.woff2') format('woff2')}
+@font-face {font-family:'Roboto Mono';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/roboto-mono-latin-700-normal.woff2') format('woff2')}
+@font-face {font-family:'DejaVu Sans Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/dejavu-mono-latin-400-normal.woff2') format('woff2')}
+@font-face {font-family:'DejaVu Sans Mono';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/dejavu-mono-latin-700-normal.woff2') format('woff2')}
+@font-face {font-family:'Patrick Hand';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/patrick-hand-latin-400-normal.woff2') format('woff2')}
+
+:root {
+  color-scheme: light dark;
+  --ink:#232333; --muted:#757575; --blue:#0000ff; --paper:#fff; --code-bg:#272822; --inline-bg:#f1f1f1;
+  --rule:#e4e4e4; --soft:#3a3a4a; --target:#fff8d6; --on-solid:#fff;
+  --tag-measured-bg:#232333; --tag-measured-ink:#fff; --tag-simulated-bg:#fff; --tag-assumed-bg:#f1f1f1;
+  --tag-unproven-bg:#fff4cc; --tag-unproven-ink:#4a3a00; --tag-notbuilt-bg:#fff; --tag-notbuilt-ink:#8a1c1c;
+  --callout-note:#0000ff; --callout-warning:#8a1c1c; --callout-pointer:#0b5d3b; --callout-claim:#232333;
+  --chip-on-bg:#232333; --chip-on-ink:#fff; --focus:#0000ff;
+  --sans:'Roboto',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --mono:'Roboto Mono',ui-monospace,Menlo,Consolas,monospace;
+  --code:'DejaVu Sans Mono',Menlo,Consolas,monospace;
+}
+*,*::before,*::after {box-sizing:border-box}
+html {background:var(--paper);-webkit-text-size-adjust:100%}
+body {margin:0;color:var(--ink);background:var(--paper);font:400 1.48rem/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+[hidden] {display:none !important}
+
+.page {max-width:66.625rem;margin-inline:auto;padding:0 1rem 5rem}
+@media (min-width:68.7rem) {.page {padding-inline:0}}
+
+/* links: ink text with a blue rule under it */
+a {color:inherit;text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-skip-ink:none}
+a:hover {text-decoration-thickness:3px}
+
+/* header */
+.site-header {display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-family:var(--mono);padding-top:.54rem;line-height:1.2}
+.site-header a {text-decoration-thickness:4px;text-underline-offset:.313em}
+.site-header .home {font-size:1.875rem;white-space:nowrap}
+.site-header nav {font-size:1.25rem;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2rem .9rem}
+.site-header nav a {text-underline-offset:.05em}
+.site-header nav a[aria-current="page"] {text-decoration-thickness:6px}
+
+main {display:block;margin-top:2.9rem}
+
+/* status labels: text carries the meaning, colour only helps */
+.tag {display:inline-block;font:500 .72em/1.3 var(--mono);padding:.05em .5em;border:2px solid var(--ink);white-space:nowrap;vertical-align:.08em;text-decoration:none}
+.tag-measured {background:var(--tag-measured-bg);color:var(--tag-measured-ink)}
+.tag-simulated {background:var(--tag-simulated-bg);color:var(--ink);border-style:dashed}
+.tag-assumed {background:var(--tag-assumed-bg);color:var(--ink);border-style:dotted}
+.tag-unproven {background:var(--tag-unproven-bg);color:var(--tag-unproven-ink);border-color:var(--tag-unproven-ink)}
+.tag-not-built {background:var(--tag-notbuilt-bg);color:var(--tag-notbuilt-ink);border-color:var(--tag-notbuilt-ink)}
+
+/* measured plots */
+.post figure.plot {margin:1.4em 0;line-height:1.5}
+.post figure.plot img {display:block;max-width:100%;height:auto;border:1px solid var(--rule);background:#fff}
+
+/* embedded pages (the proposed-architecture diagram) */
+.post figure.frame {margin:1.4em 0;line-height:1.5}
+.post figure.frame iframe {display:block;width:100%;aspect-ratio:1.9/1;min-height:16rem;border:2px solid var(--ink);background:#fff}
+
+.post .post-group {font:400 1rem/1.3 var(--mono);color:var(--muted);margin:0 0 .3rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* title block */
+.post-title {font:500 1.55rem/1.3 var(--mono);margin:0;letter-spacing:0}
+.post-title::before, .post h2::before, .post h3::before {content:'# ';color:var(--blue)}
+.post .post-date {font:400 1.25rem/1.3 var(--mono);color:var(--muted);margin:0}
+.post .tldr {font:400 1.25rem/1.6 var(--mono);margin:1.48rem 0 1.75rem;max-width:none}
+.tldr a {text-underline-offset:.3em}
+.tldr strong {font-weight:700}
+
+/* prose: a 66 character measure; figures, tables and callouts use the whole column */
+.post p, .post ul, .post ol, .post table, .post figure, .post pre {margin:0 0 1em}
+.post p, .post ul, .post ol {max-width:66ch}
+.post .post-group, .post .post-date, .post.moved p {max-width:none}
+.post strong {font-weight:700}
+.post h2, .post h3 {font:500 1.55rem/1.35 var(--mono);margin:1.9em 0 .93em}
+.post h3 {font-size:1.3rem}
+.post ul, .post ol {padding-left:1.6em}
+.post li {margin:0}
+.post sup.fn {font-size:1em;vertical-align:baseline}
+.post sup.fn a {color:var(--blue);text-decoration:none;font-weight:400}
+.post .footnote {font-size:.8em;color:var(--muted);line-height:1.6}
+.post .footnote b {color:var(--blue);font-weight:400}
+
+/* inline code */
+.post code {font:400 1em/1 var(--code);background:var(--inline-bg);padding:.13em .2em;border-radius:0;overflow-wrap:anywhere}
+.post a code {text-decoration:none}
+
+/* code blocks */
+.post pre {background:var(--code-bg);color:#f8f8f2;padding:20px;overflow-x:auto;font:400 1.25rem/1.4 var(--code);tab-size:4;margin:0 0 1em}
+.post pre code {background:none;padding:0;font:inherit;display:block}
+.tk-c {color:#a8a38a}.tk-s {color:#e6db74}.tk-n {color:#ae81ff}.tk-k {color:#66d9ef}.tk-g {color:#a6e22e}.tk-o {color:#ff5c93}.tk-d {color:#a8a38a}
+
+/* blue notice boxes */
+.aside {background:var(--callout-note);color:var(--on-solid);padding:20px;margin:2em 0;font:400 1.25rem/1.77 var(--mono)}
+.aside p {margin:0 0 1.77em}
+.aside p:last-child {margin-bottom:0}
+.aside a {color:var(--on-solid);text-decoration-color:var(--on-solid);text-decoration-thickness:3px;text-underline-offset:.2em}
+
+/* callouts: full-width solid boxes; the title says what kind of aside it is, so colour is never the only signal */
+.callout {color:var(--on-solid);padding:20px;margin:2em 0;font:400 1.25rem/1.65 var(--mono);overflow-wrap:anywhere}
+.callout-note {background:var(--callout-note)}
+.callout-warning {background:var(--callout-warning)}
+.callout-pointer {background:var(--callout-pointer)}
+.callout-claim {background:var(--callout-claim)}
+.callout .callout-title {font-weight:700;margin:0 0 .7em}
+.callout .callout-title::before {content:'▍';margin-right:.4em}
+.post .callout p {margin:0 0 1em}
+.post .callout p:last-child, .post .callout ul:last-child {margin-bottom:0}
+.callout ul, .callout ol {margin:0 0 1em;padding-left:1.4em}
+.callout a {color:var(--on-solid);text-decoration-color:var(--on-solid);text-decoration-thickness:3px;text-underline-offset:.2em}
+.post .callout code {background:rgba(255,255,255,.2);color:var(--on-solid)}
+.callout .tag {color:inherit;background:transparent;border-color:var(--on-solid)}
+
+/* annotated artefacts: real data with grey plain-language notes beside the fields */
+.post figure.annotated {margin:1.4em 0}
+.post figure.annotated figcaption.acap {margin:0;padding:.5rem 20px;background:#111;color:#e8e8e0;font:500 1rem/1.4 var(--mono)}
+.post figure.annotated figcaption.acap code {background:#333;color:#f4f4ee}
+.post figure.annotated pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.anote {color:#c4c0a8;font-style:italic}
+
+/* diagrams */
+.post figure.diagram {margin:1.4em 0 1.1em;line-height:0}
+.post figure.diagram svg {display:block;max-width:100%;height:auto}
+.post figcaption {font:400 1rem/1.5 var(--mono);color:var(--muted);margin-top:.5rem;line-height:1.5}
+
+/* tables */
+.post table {border-collapse:collapse;font:400 1.1rem/1.5 var(--mono);display:block;overflow-x:auto}
+.post th, .post td {text-align:left;padding:.5rem 1.2rem .5rem 0;vertical-align:top;border-bottom:1px solid var(--rule)}
+.post th {font-weight:700;border-bottom:2px solid var(--ink)}
+
+/* previous / next */
+.skip {position:absolute;left:-999px}
+.skip:focus {left:1rem;top:.5rem;background:var(--paper);padding:.4rem .8rem;z-index:5}
+.post-nav {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 1.5rem;margin-top:3rem;font:400 1.25rem/1.6 var(--mono)}
+.vh {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.site-footer {margin-top:4.5rem;font:400 1.25rem/1.6 var(--mono);color:var(--muted)}
+.site-footer > span {display:block}
+.site-footer details {margin-top:1.2rem}
+.site-footer summary {cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--blue)}
+.site-map {display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem 1.6rem;margin-top:.8rem;font-size:1rem;line-height:1.5}
+.site-map h2 {font:700 1rem/1.4 var(--mono);margin:0 0 .3rem;color:var(--ink)}
+.site-map ul {list-style:none;margin:0;padding:0}
+.site-map li {margin:0 0 .2rem}
+
+@media (max-width:40rem) {
+  /* wide tables become one block per row, each cell labelled by its column */
+  .post table, .post tbody, .post tr, .post td {display:block;overflow:visible}
+  .post .dec-table {width:auto}
+  .post thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .post tr {border-bottom:2px solid var(--ink);padding:.6rem 0}
+  .post td {border:0;padding:.2rem 0}
+  .post td::before {content:attr(data-label);display:block;font-weight:700;color:var(--muted);font-size:.85em}
+  .site-header {flex-direction:column;align-items:flex-start;gap:.4rem}
+  .site-header nav {justify-content:flex-start}
+  body {font-size:1.2rem}
+  .site-header .home {font-size:1.5rem}
+  .site-header nav {font-size:1rem}
+  .tldr, .aside, .callout, .post pre {font-size:1rem}
+  .post-title, .post h2 {font-size:1.3rem}
+}
+
+/* decision log: theme chips are real buttons; the table is complete without script */
+.declog {margin:1em 0 2em}
+.dec-filter {border:0;margin:0 0 .6rem;padding:0;display:flex;flex-wrap:wrap;gap:.5rem .6rem;font:400 1rem/1.3 var(--mono)}
+.dec-filter legend {padding:0;margin-bottom:.5rem;color:var(--muted)}
+.dec-chip {font:400 1rem/1.3 var(--mono);color:var(--ink);padding:.35rem .7rem;border:2px solid var(--ink);cursor:pointer;background:var(--paper);border-radius:0}
+.dec-chip[aria-pressed="true"] {background:var(--chip-on-bg);color:var(--chip-on-ink)}
+.dec-count {font:400 .95rem/1.4 var(--mono);color:var(--muted);margin:0 0 1rem}
+.post .dec-table {display:table;width:100%;table-layout:fixed}
+.dec-table th:first-child {width:9.5rem}
+.dec-table th:last-child {width:30%}
+.dec-table td {overflow-wrap:anywhere}
+.dec-id {font-weight:700}
+.dec-title {font-weight:500}
+.dec-sum {font:400 1rem/1.5 var(--sans);color:var(--soft)}
+.dec-chips {margin:.35rem 0}
+.dec-theme {display:inline-block;font:400 .8rem/1.3 var(--mono);border:1px solid var(--ink);padding:0 .4rem;margin-right:.3rem}
+.dec details {margin-top:.4rem;font:400 1rem/1.55 var(--sans)}
+.dec details summary {cursor:pointer;font:400 .9rem/1.4 var(--mono);color:var(--ink);text-decoration:underline;text-decoration-color:var(--blue)}
+.dec details p {margin:.5rem 0 0}
+.post tr.dec:target {background:var(--target)}
+
+/* keyboard focus is always visible (links, summaries and scrollable panels are covered again in visuals.css) */
+a:focus-visible, button:focus-visible, summary:focus-visible, pre:focus-visible, [tabindex]:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+
+@media print {.site-header nav, .post-nav, .dec-filter {display:none}}
+.app {display:contents}
+
+/* labelled cells of the evidence matrix on a phone: the label takes the cell's own colour, not the muted grey */
+@media (max-width:40rem) {.post td.mx::before {color:inherit}}

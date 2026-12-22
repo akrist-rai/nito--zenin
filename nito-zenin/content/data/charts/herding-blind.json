@@ -1,0 +1,28 @@
+{
+ "type": "vbar",
+ "title": "Extra network seconds against one central allocator, blind providers (toy)",
+ "desc": "Vertical bars. Providers that each optimise their own riders without seeing the others cost 1.44 percent more than a central allocator with 2 providers, 45.01 percent with 4 and 201.78 percent with 8. The size depends on the toy and must not be quoted as a general figure.",
+ "unit": "%",
+ "status": "simulated",
+ "source": {
+  "label": "research note 21, multi-provider toy",
+  "href": "/docs/herding/#toy"
+ },
+ "rows": [
+  {
+   "label": "2 providers",
+   "value": 1.44,
+   "tone": "muted"
+  },
+  {
+   "label": "4 providers",
+   "value": 45.01,
+   "tone": "muted"
+  },
+  {
+   "label": "8 providers",
+   "value": 201.78,
+   "tone": "muted"
+  }
+ ]
+}

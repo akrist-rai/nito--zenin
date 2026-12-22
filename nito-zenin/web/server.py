@@ -24,7 +24,7 @@ from .coordination import corridor_split, router
 
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parent
-MAPS = SITE / "public/maps"
+MAPS = SITE / "static/maps"
 STORE = Path(os.environ.get("INDIA_DIR", ROOT / "output/india"))
 city_api = APIRouter()
 
@@ -231,14 +231,16 @@ def plan(city: str, request: Plan):
     )
 
 
-def create_app(dist: Path) -> FastAPI:
-    """Serve a planner build while keeping map and archive paths in this backend."""
+def create_app(dist: Path | None = None) -> FastAPI:
+    """The planner API and the Route lab's allocator. The pages are the Koa server's (nito-zenin/server), which proxies /api here;
+    pass `dist` only to serve a static folder from this process as well."""
     app = FastAPI(title="Nito Zenin • local traffic", docs_url=None, redoc_url=None)
     app.include_router(router)
     app.include_router(city_api)
     app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=3)
-    app.mount("/", StaticFiles(directory=dist, html=True, check_dir=False), name="app")
+    if dist is not None:
+        app.mount("/", StaticFiles(directory=dist, html=True, check_dir=False), name="app")
     return app
 
 
-app = create_app(SITE / "web/dist")
+app = create_app()

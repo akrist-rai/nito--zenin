@@ -1,56 +1,64 @@
-"""Preview the built traffic app and product guide on loopback only."""
+"""Preview the built guide, planner and Route lab on loopback only.
+
+Starts the Koa server from nito-zenin/ (needs Bun and a finished `bun run build`) on --app-port and the Python
+service on --api-port; Koa serves every page and proxies /api to Python.
+"""
 
 import argparse
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+import shutil
+import subprocess
 from pathlib import Path
-from threading import Thread
 
 import uvicorn
 
+COMBINED_BACKEND = "nito-zenin.web.server:app"
+
 
 def preview_targets(root: Path, site_root: str = "nito-zenin"):
+    """Return (the Python backend to run, the folder of built pages) or exit when the pages are not built."""
     guide = root / site_root
-    planner = guide / "web"
-    backend = f"{site_root}.web.server:app"
-    for folder, output in ((planner, planner / "dist"), (guide, guide / "out")):
-        if not (output / "index.html").is_file():
-            raise SystemExit(f"Build the site first with npm --prefix {folder} run build")
+    if not (guide / "build/index.html").is_file():
+        raise SystemExit(f"Build the site first with: cd {guide} && bun install && bun run build")
+    return COMBINED_BACKEND, guide / "build"
 
-    return backend, guide / "out"
+
+def koa_command(app_dir: Path):
+    """The command that starts the Koa server of the combined app (loopback only, PORT and NITO_PY_URL from the environment)."""
+    bun = shutil.which("bun")
+    if not bun:
+        raise SystemExit("Bun is required for the combined preview: https://bun.sh")
+    return [bun, "run", "server/index.ts"], app_dir
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description=__doc__,
-        epilog="For custom ports, set NEXT_PUBLIC_APP_URL and VITE_GUIDE_URL when building "
-        "the two sites so their links point to each other.",
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "--site-root",
         choices=["nito-zenin"],
         default="nito-zenin",
-        help="Folder holding the combined planner and guide (the only one left)",
+        help="Folder holding the combined guide, planner and Route lab (the only one left)",
     )
-    parser.add_argument("--app-port", type=int, default=8787)
-    parser.add_argument("--guide-port", type=int, default=8788)
+    parser.add_argument("--app-port", type=int, default=8787, help="Where Koa serves the site")
+    parser.add_argument("--api-port", type=int, default=8000, help="Python service port")
     args = parser.parse_args()
-    if args.app_port == args.guide_port or not all(
-        1 <= port <= 65535 for port in (args.app_port, args.guide_port)
-    ):
+    if args.app_port == args.api_port or not all(1 <= port <= 65535 for port in (args.app_port, args.api_port)):
         parser.error("Choose distinct ports between 1 and 65535")
-    backend, guide = preview_targets(Path(__file__).resolve().parents[1], args.site_root)
+    root = Path(__file__).resolve().parents[1]
+    backend, _pages = preview_targets(root, args.site_root)
 
-    handler = partial(SimpleHTTPRequestHandler, directory=str(guide))
-    with ThreadingHTTPServer(("127.0.0.1", args.guide_port), handler) as server:
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
+    command, cwd = koa_command(root / args.site_root)
+    env = dict(os.environ, PORT=str(args.app_port), NITO_PY_URL=f"http://127.0.0.1:{args.api_port}")
+    koa = subprocess.Popen(command, cwd=cwd, env=env)
+    try:
+        print(f"Guide, planner and Route lab at http://127.0.0.1:{args.app_port}/ (Python service on {args.api_port})", flush=True)
+        uvicorn.run(backend, host="127.0.0.1", port=args.api_port, access_log=False)
+    finally:
+        koa.terminate()
         try:
-            print(f"Product guide at http://127.0.0.1:{args.guide_port}/", flush=True)
-            uvicorn.run(backend, host="127.0.0.1", port=args.app_port, access_log=False)
-        finally:
-            server.shutdown()
-            thread.join()
+            koa.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            koa.kill()
 
 
 if __name__ == "__main__":

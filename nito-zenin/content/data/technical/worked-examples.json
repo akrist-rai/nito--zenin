@@ -1,0 +1,147 @@
+{
+ "link": {
+  "fast": {
+   "seconds": 600,
+   "capacity": 30
+  },
+  "slow": {
+   "seconds": 780,
+   "capacity": 70
+  },
+  "fast_time_at_30": 810.0,
+  "slow_time_at_70": 1053.0,
+  "fast_marginal_at_0": 600.2,
+  "fast_marginal_at_29": 1209.2,
+  "slow_marginal_at_0": 780.1,
+  "slow_marginal_at_60": 1391.8
+ },
+ "allocate": {
+  "trips": 100,
+  "counts": {
+   "fast": 33,
+   "slow": 67
+  },
+  "overflow_trips": 3,
+  "network_seconds": 97202.0,
+  "all_fast_seconds": 293333.0,
+  "saving_vs_all_fast_pct": 66.86
+ },
+ "split": {
+  "shares": {
+   "fast": 0.33,
+   "slow": 0.67
+  },
+  "eps": 0.02,
+  "floored": {
+   "fast": 0.3368,
+   "slow": 0.6632
+  },
+  "prev": {
+   "fast": 0.5,
+   "slow": 0.5
+  },
+  "lam": 0.5,
+  "damped": {
+   "fast": 0.4184,
+   "slow": 0.5816
+  },
+  "seed": 7,
+  "riders": {
+   "r1": "slow",
+   "r2": "fast",
+   "r3": "slow",
+   "r4": "fast",
+   "r5": "slow",
+   "r6": "fast",
+   "r7": "slow",
+   "r8": "fast",
+   "r9": "slow",
+   "r10": "slow"
+  },
+  "fast_riders": 4
+ },
+ "herding": {
+  "argmax": 10.0,
+  "sampled": 0.96,
+  "windows": 100,
+  "riders": 100,
+  "p": 0.3
+ },
+ "logit": {
+  "theta_5": {
+   "A": 3,
+   "B": 21,
+   "C": 0
+  },
+  "theta_30": {
+   "A": 8,
+   "B": 12,
+   "C": 4
+  },
+  "theta_300": {
+   "A": 8,
+   "B": 8,
+   "C": 8
+  },
+  "times": {
+   "A": 90,
+   "B": 80,
+   "C": 110
+  },
+  "trips": 24,
+  "share_B_theta_30": 0.4798
+ },
+ "cusum": {
+  "p0": 0.4,
+  "drop": 0.6,
+  "p1": 0.24,
+  "n": 20,
+  "evidence_by_chosen": {
+   "8": -1.25,
+   "5": 0.992,
+   "2": 3.233
+  },
+  "sequence": [
+   4,
+   3,
+   5,
+   2,
+   3,
+   4
+  ],
+  "score_path": [
+   1.739,
+   4.225,
+   5.217,
+   8.45,
+   10.936,
+   12.675
+  ],
+  "threshold": 8.0,
+  "warmup": 20
+ },
+ "saving": {
+  "seed": 7,
+  "demand": 36,
+  "event": "delay",
+  "minutes": {
+   "fastest": 6917.9,
+   "logit": 6262.6,
+   "coordinated": 6258.4
+  },
+  "vs_fastest_pct": 9.53,
+  "vs_logit_pct": 0.07
+ },
+ "provenance": {
+  "generated_by": "nito-zenin/tools/export_technical_data.py sim",
+  "inputs": [
+   "controllers/coordination.py",
+   "controllers/splitting.py",
+   "controllers/baselines.py",
+   "controllers/patterns.py",
+   "controllers/replay.py",
+   "experiments/herding_providers.py"
+  ],
+  "generated": "2026-12-21"
+ }
+}

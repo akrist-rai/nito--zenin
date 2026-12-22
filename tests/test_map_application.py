@@ -108,20 +108,39 @@ def test_local_coordination_without_city_files(tmp_path, monkeypatch, server):
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("site", [None, "nito-zenin"])
-def test_preview_pairs_matching_backend_and_guide(tmp_path, site):
+@pytest.mark.parametrize(
+    "site, guide, backend",
+    [("nito-zenin", "nito-zenin/build", "nito-zenin.web.server:app")],
+)
+def test_preview_pairs_matching_backend_and_guide(tmp_path, site, guide, backend):
     from scripts.preview_sites import preview_targets
 
-    dist = tmp_path / "nito-zenin/web/dist"
-    export = tmp_path / "nito-zenin/out"
-    dist.mkdir(parents=True)
+    export = tmp_path / guide
     export.mkdir(parents=True)
-    (dist / "index.html").write_text("planner")
-    args = (tmp_path,) if site is None else (tmp_path, site)
     with pytest.raises(SystemExit, match="Build the site first"):
-        preview_targets(*args)
+        preview_targets(tmp_path, site)
     (export / "index.html").write_text("guide")
-    assert preview_targets(*args) == ("nito-zenin.web.server:app", export)
+    assert preview_targets(tmp_path, site) == (backend, export)
+
+
+def test_combined_preview_starts_koa_from_the_app_folder(tmp_path, monkeypatch):
+    from scripts import preview_sites
+
+    monkeypatch.setattr(preview_sites.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit, match="Bun is required"):
+        preview_sites.koa_command(tmp_path)
+    monkeypatch.setattr(preview_sites.shutil, "which", lambda name: "/usr/bin/bun")
+    assert preview_sites.koa_command(tmp_path) == (["/usr/bin/bun", "run", "server/index.ts"], tmp_path)
+
+
+def test_plan_server_reads_the_overview_maps_from_the_app_static_folder():
+    from importlib import import_module
+
+    server = import_module("nito-zenin.web.server")
+    assert server.MAPS.parts[-2:] == ("static", "maps")
+    assert (server.MAPS / "india.json").is_file() and (server.MAPS / "bengaluru-day.webp").is_file()
+    # the planner pages are Koa's: a bare create_app() serves no static folder
+    assert [route.path for route in server.create_app().routes if getattr(route, "name", "") == "app"] == []
 
 
 def test_unreadable_city_file_is_reported_without_blocking_replay(tmp_path, monkeypatch, server):

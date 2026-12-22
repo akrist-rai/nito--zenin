@@ -1,5 +1,5 @@
-# Earlier documentation components
+# Earlier documentation code
 
-This directory retains the retired demo, synthetic sensor data and illustrative road networks for reference. The simulation tests exercise the original calculations. The archived React components are historical source material and depend on the earlier site’s import aliases and providers.
+This directory keeps the retired demo's simulator (`lib/simulation.ts`, `lib/roads.ts`), its synthetic sensor data and its illustrative road networks for reference. `tests/traffic.test.ts` exercises the original calculations. The React components that once drew them were removed with the Next and Astryx stack.
 
-The active guide uses Markdown in `content/`. The trip planner and Route lab live in `web/`. Only the generated guide in `out/` goes to Pages.
+The active guide is markdown in `content/`, rendered by the Svelte app. The trip planner and Route lab are Svelte pages (`src/routes/`), with the Python service in `web/`. Only `build/` goes to Pages.

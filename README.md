@@ -8,17 +8,15 @@ Nito Zenin is a prototype for opt-in routing across ride-hailing and navigation 
 
 ## Try the Route lab
 
-From the repository root, use Python 3.12 and Node 22 with a virtual environment.
+From the repository root, use Python 3.12 in a virtual environment, [Bun](https://bun.sh) 1.3 and Node 22.17 or later.
 
 ```bash
 python -m pip install -r requirements-india.txt -r requirements-api.txt
-npm --prefix nito-zenin ci
-npm --prefix nito-zenin/web ci
-npm --prefix nito-zenin run build:all
-npm --prefix nito-zenin run preview
+(cd nito-zenin && bun install && bun run build)
+python -m scripts.preview_sites --site-root nito-zenin
 ```
 
-Open [Route lab](http://127.0.0.1:8787/lab.html). It runs without city files. Compare a simulated delay with avoidance of a clear road. Move the slider through minute 7, then raise demand and watch what happens at junction J.
+Open [Route lab](http://127.0.0.1:8787/lab/). It runs without city files. Compare a simulated delay with avoidance of a clear road. Move the slider through minute 7, then raise demand and watch what happens at junction J.
 
 - **Learn recurring delays.** Estimate wait at arrival from past timestamps and observed waits without receiving a light schedule. A timing pattern alone cannot identify a signal's state or cause.
 - **Detect changes.** Monitor the share of independent riders taking route B. A sustained fall triggers temporary caution while delay reports catch up.
@@ -34,7 +32,7 @@ The Indian map uses sampled bus corridors for a separate group-routing scenario 
 
 ## Planner and guide
 
-The [combined site](nito-zenin/README.md) contains the [trip planner](http://127.0.0.1:8787/), [Route lab](http://127.0.0.1:8787/lab.html) and [illustrated guide](http://127.0.0.1:8788/). Use the commands above to run them together. The planner reads saved bus observations, supports signal search, compares three route objectives and exports GeoJSON. The Pages workflow publishes the static guide only.
+The [combined app](nito-zenin/README.md) (Koa server, Svelte pages, Bun; the Python service stays Python) serves the [trip planner](http://127.0.0.1:8787/planner/), [Route lab](http://127.0.0.1:8787/lab/) and [illustrated guide](http://127.0.0.1:8787/) on one port. Use the commands above to run them together. The planner reads saved bus observations, supports signal search, compares three route objectives and exports GeoJSON. The Pages workflow publishes the static guide (and the planner and lab pages, which need a Python host to do anything beyond their offline state).
 
 The first-generation guide (`docs/nito-zenin/`) and planner (root `web/`) were retired. They stay retrievable from the git tag `legacy-sites-2026-12-20`. Use `python -m scripts.preview_sites --site-root nito-zenin` for the combined build.
 

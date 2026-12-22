@@ -2,27 +2,25 @@
 
 ## Start with coordinated routing
 
-The [Route lab](http://127.0.0.1:8787/lab.html) runs on the planner server without city files. You can skip both the map download and city collection commands below to use it. See the [experiment and local API](coordination.md) for the routing assumptions.
+The [Route lab](http://127.0.0.1:8787/lab/) runs behind the planner's Koa server without city files. You can skip both the map download and city collection commands below to use it. See the [experiment and local API](coordination.md) for the routing assumptions.
 
 On a saved city route, open **What if 36 trips leave together?** to compare a group split with sending all the trips down the fastest corridor. The planner reuses the chosen hour, merges identical paths and counts each shared link against one assumed budget. The totals cover the extra trips only. Real vehicle demand and spare capacity are unknown.
 
 ## Start both sites
 
-Use Node 22, Python 3.12 and Linux from the repository root. The map reads private data from the local collector. The documentation is a static export and needs no data files.
+Use Bun 1.3, Node 22.17 or later, Python 3.12 and Linux from the repository root. The map reads private data from the local collector. The documentation is a static export and needs no data files.
 
 ```bash
 python -m pip install -r requirements-india.txt -r requirements-api.txt
 python -m scripts.india_overpass bengaluru
 python -m india.pipeline --city bengaluru
-npm --prefix nito-zenin ci
-npm --prefix nito-zenin/web ci
-npm --prefix nito-zenin run build:all
-npm --prefix nito-zenin run preview
+(cd nito-zenin && bun install && bun run build)
+python -m scripts.preview_sites --site-root nito-zenin
 ```
 
-Open [the trip planner](http://127.0.0.1:8787) and [the documentation](http://127.0.0.1:8788). The map download is optional. Repeat the map and collection commands for delhi, mumbai, hyderabad and chennai. Reload the browser after adding cities. Keep the service on localhost.
+Open [the trip planner](http://127.0.0.1:8787/planner/) and [the documentation](http://127.0.0.1:8787/). The map download is optional. Repeat the map and collection commands for delhi, mumbai, hyderabad and chennai. Reload the browser after adding cities. Keep the service on localhost.
 
-The [combined website README](../../nito-zenin/README.md) covers development servers, custom ports, separate deployment and browser checks. Set `VITE_GUIDE_URL` and `NEXT_PUBLIC_APP_URL` at build time to change links between sites. The static guide publishes only the traveller articles. Local research stays outside its export.
+The [combined website README](../../nito-zenin/README.md) covers the Bun commands, the content checks, the Pages workflow and its variables, and which pages need the Python service. Koa listens on `PORT` (default 8787) and finds the Python service at `NITO_PY_URL` (default `http://127.0.0.1:8000`). Set `BASE_PATH` (the address prefix the guide is published under) and `PLANNER_URL` (where the guide's planner links point) at build time to change those links. The static guide publishes only the traveller articles. Local research stays outside its export.
 
 ## Watcher status and verification
 
@@ -33,7 +31,7 @@ python scripts/kaggle_resume_watch.py --mode local --city all --cycles 120 --int
 
 The first command only reads saved summaries. The second starts a bounded collection loop across Bengaluru, Delhi, Mumbai, Hyderabad and Chennai. A failed city is logged while other cities continue. A nonzero exit reports any failures in the final sweep. Allow a 60–80 minute source gap and at least an hour after collection. Even 120 cycles can yield fewer than 72 usable pairs. The watcher scores the last issued estimates against matching future readings. Each city's history files retain issued values and subsequent scores. The first collection after upgrading may have no earlier forecasts to score.
 
-The optional browser check uses Python Playwright and Chromium. With both sites and the five saved cities available, run `python scripts/check_sites.py`. The check blocks external requests, so it tests the local map fallback and uses simulated driving directions.
+The browser check for the combined site is `bun scripts/overflow.ts` in `nito-zenin/` (headless Chrome through the real Koa server, 390 and 1280 px, light and dark; add `--base /nito--zenin` after a `BASE_PATH` build). It loads every guide page, the planner and the Route lab with the Python service absent, so it tests the offline states. `python scripts/check_sites.py` (Playwright) targets the older two-site layout (planner on port 8787, guide on 8788) and does not fit this combined site.
 
 ## Compare corridors
 
