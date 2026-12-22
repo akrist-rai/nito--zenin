@@ -203,7 +203,7 @@ In the Bun workspace (`site/`) the same registry is checked by `bun run check` (
 
 ## Colour and contrast notes
 
-`bun test` (tests/contrast.test.ts) measures 51 text pairs per theme (4.5:1 or better) and the chart marks (3:1). One exemption
+`bun test` (tests/contrast.test.ts) measures 66 text pairs per theme (4.5:1 or better) and the chart marks (3:1). One exemption
 is deliberate: the light-theme `--viz-muted` (#9a9a9a, 2.81:1) is not held to the 3:1 chart-mark rule, because `src/styles/visuals.css`
 is a verbatim copy of the old design's colours and the mark it colours is the dashed, always-labelled baseline. Light
 `--viz-second` (3.02:1) passes. In the dark theme every mark passes. A contrast pair that names a selector no stylesheet rule

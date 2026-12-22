@@ -121,6 +121,19 @@ const PAIRS: Pair[] = [
   pair('matrix unproven', '.mx-unproven', '.mx-unproven'),
   pair('matrix not built', '.mx-not-built', '.mx-not-built'),
   pair('matrix measured link', '.mx-measured a', '.mx-measured'),
+  // the technical blocks: metric value, formulas, walkthrough markers and text, the numeric chart labels and spans
+  pair('metric value', '.m-value', '.metric'),
+  pair('formula note', '.formula .f-note', '.post figure.formula'),
+  pair('formula caption', '.formula figcaption', '.post figure.formula'),
+  pair('formula text', '.post figure.formula', '.post figure.formula'),
+  pair('walkthrough text', '.wt-item', 'body'),
+  pair('walkthrough marker', '.wt-n', '.wt-n'),
+  pair('walkthrough caption', '.walk figcaption', 'body'),
+  pair('chart axis title', '.viz-axtitle', '.viz', FG, ['--viz-surface']),
+  pair('chart strong label', '.viz-strong', '.viz', FG, ['--viz-surface']),
+  pair('chart span text', '.viz-spantext', '.viz', FG, ['--viz-surface']),
+  ...['main', 'accent', 'second', 'muted'].map((t) => pair(`chart span text on the ${t} span`, '.viz-spantext', `.viz-span-${t}`, FG, ['fill'])),
+  pair('annotated caption code', '.post figure.annotated figcaption.acap code', '.post figure.annotated figcaption.acap code'),
 ];
 
 const selectorExists = (sel: string) => all.some((r) => r.selectors.includes(sel));

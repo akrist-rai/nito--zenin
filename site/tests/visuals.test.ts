@@ -11,6 +11,8 @@ import {legacy, read, repo, site} from './helpers';
 
 const o: RenderOptions = {href: (u) => u, chart: (n, c) => `<chart ${n} ${c}>`};
 const base = {title: 'A test chart title', desc: 'A long enough description of a test chart for readers.', status: 'simulated', source: {label: 'x', href: '/docs/x/'}};
+// the numeric chart types carry fields (points, a, b) that ChartSpec's loose row types do not name
+const loose = (s: object) => s as unknown as ChartSpec;
 const specs: Record<string, ChartSpec> = {
   hbar: {...base, type: 'hbar', rows: [{label: 'a', value: 1}, {label: 'b', value: -2, tone: 'accent'}], target: {value: 1.5, label: 'goal'}},
   vbar: {...base, type: 'vbar', rows: [{label: 'a', value: 3}, {label: 'b', value: -1}]},
@@ -18,9 +20,9 @@ const specs: Record<string, ChartSpec> = {
   dotci: {...base, type: 'dotci', rows: [{label: 'a', value: 1, lo: 0.5, hi: 1.5}], ref: {value: 0, label: 'zero'}},
   multiples: {...base, type: 'multiples', panels: [{title: 'P1', rows: [{label: 'a', value: 1}]}, {title: 'P2', rows: [{label: 'b', value: 2}]}]},
   heat: {...base, type: 'heat', cols: ['c1', 'c2'], heat: [{label: 'r1', values: [0, 4]}]},
-  xy: {...base, type: 'xy', xlabel: 'x axis', ylabel: 'y axis', series: [{name: 's1', points: [[1, 2], [2, 3]], band: [[1, 1.5, 2.5], [2, 2.5, 3.5]], tone: 'accent'}], hlines: [{y: 2.5, label: 'ref'}], vlines: [{x: 1.5, label: 'event'}]},
+  xy: loose({...base, type: 'xy', xlabel: 'x axis', ylabel: 'y axis', series: [{name: 's1', points: [[1, 2], [2, 3]], band: [[1, 1.5, 2.5], [2, 2.5, 3.5]], tone: 'accent'}], hlines: [{y: 2.5, label: 'ref'}], vlines: [{x: 1.5, label: 'event'}]}),
   scatter: {...base, type: 'scatter', xlabel: 'x axis', ylabel: 'y axis', path: true, points: [{x: 1, y: 2, label: 'p1'}, {x: 2, y: 1, label: 'p2', tone: 'accent'}]},
-  dumbbell: {...base, type: 'dumbbell', aLabel: 'before', bLabel: 'after', rows: [{label: 'r1', a: 0.9, b: 0.7}]},
+  dumbbell: loose({...base, type: 'dumbbell', aLabel: 'before', bLabel: 'after', rows: [{label: 'r1', a: 0.9, b: 0.7}]}),
   bars: {...base, type: 'bars', mode: 'stack', cats: ['c1', 'c2'], series: [{name: 's1', values: [1, 2]}, {name: 's2', values: [3, 1], tone: 'accent'}]},
   timeline: {...base, type: 'timeline', start: 0, end: 10, unit: 'h', lanes: [{label: 'lane', spans: [{from: 1, to: 4, label: 'span'}], marks: [{at: 6, label: 'mark'}]}]},
 };
