@@ -1,29 +1,47 @@
 """The guide and planner are one Koa + Svelte + Bun app in nito-zenin/. The Next, Astryx and Vite sources are gone,
 the Python service stays, and the Pages workflow builds the new app."""
 
+import ast
 import json
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "nito-zenin"
 WORKFLOW = ROOT / ".github/workflows/docs.yml"
 
 
+def tracked_files(prefix: str, root: Path = ROOT) -> list[str]:
+    """Files under `prefix` that git tracks in `root` (untracked leftovers are not listed)."""
+    out = subprocess.run(["git", "ls-files", "--", prefix], cwd=root, capture_output=True, text=True, check=True).stdout
+    return out.splitlines()
+
+
+def assert_site_moved(root: Path = ROOT, lister=tracked_files) -> None:
+    left = lister("site/", root)
+    assert left == [], f"site/ was moved into nito-zenin/; tracked files remain: {left[:5]}"
+
+
+# Old sources (paths inside nito-zenin/) that must not come back.
+GONE = [
+    "next.config.mjs", "package-lock.json", "src/astryx-themes.ts", "src/themes", "src/app", "src/components",
+    "scripts/dev.mjs", "scripts/serve.mjs", "tools/sync-decision-log.mjs", "web/vite.config.js", "public",
+    "web/index.html", "web/lab.html", "web/main.js", "web/lab.js", "web/replay.js", "web/trip.js", "web/signals.js",
+    "web/savings.js", "web/package.json", "web/package-lock.json", "web/style.css", "web/lab.css", "web/base.css",
+    "reference/legacy/components", "reference/legacy/app",
+]
+
+
 def test_old_next_astryx_and_vite_sources_are_gone():
-    gone = [
-        "next.config.mjs", "package-lock.json", "src/astryx-themes.ts", "src/themes", "src/app", "src/components",
-        "scripts/dev.mjs", "scripts/serve.mjs", "tools/sync-decision-log.mjs", "web/vite.config.js", "public",
-        "web/index.html", "web/lab.html", "web/main.js", "web/lab.js", "web/replay.js", "web/trip.js", "web/signals.js",
-        "web/savings.js", "web/package.json", "web/package-lock.json", "web/style.css", "web/lab.css", "web/base.css",
-        "reference/legacy/components", "reference/legacy/app",
-    ]
-    assert [p for p in gone if (APP / p).exists()] == []
+    assert [p for p in GONE if (APP / p).exists()] == []
     assert [p.name for p in (APP / "web").glob("*.js")] == []
     assert [p.name for p in (APP / "web").glob("*.html")] == []
-    tracked = subprocess.run(["git", "ls-files", "site/"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    assert tracked == "", "site/ was moved into nito-zenin/; no tracked file may remain there"
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout, so tracked files cannot be listed")
+    assert_site_moved(ROOT)
 
 
 def test_the_python_service_and_replay_code_stay():
@@ -55,7 +73,8 @@ def test_workflow_builds_with_bun_and_publishes_the_build_folder():
     text = WORKFLOW.read_text()
     assert "oven-sh/setup-bun@v2" in text
     assert "cache: npm" not in text and "package-lock.json" not in text
-    assert "NEXT_PUBLIC" not in text and "astryx" not in text.lower()
+    # the old variable is named once, as the fallback for PLANNER_URL; no old build setting survives
+    assert text.replace("vars.NEXT_PUBLIC_APP_URL", "").count("NEXT_PUBLIC") == 0 and "astryx" not in text.lower()
     assert "actions/setup-node" in text and re.search(r"node-version: ['\"]?(22\.(1[7-9]|[2-9]\d)|2[3-9]|[3-9]\d)", text)
     for step in ("bun install --frozen-lockfile", "bun test", "bun run check", "bun run build"):
         assert re.search(rf"run: {re.escape(step)}\s*$", text, re.M), step
@@ -69,18 +88,97 @@ def test_workflow_builds_with_bun_and_publishes_the_build_folder():
         assert f"'{path}'" in paths, path
 
 
-def test_python_workflow_runs_when_a_file_this_module_reads_changes():
+def files_read_by_this_module() -> set[str]:
+    """Every repository path this module builds from ROOT, APP or WORKFLOW (found in its own source) plus the GONE paths."""
+    tree = ast.parse(Path(__file__).read_text())
+    bases = {"ROOT": "", "APP": "nito-zenin", "WORKFLOW": ".github/workflows/docs.yml"}
+    found: set[str] = set()
+
+    def chain(node):
+        """('ROOT', ['a', 'b']) for ROOT / "a" / "b"; None for anything else."""
+        parts: list[str] = []
+        while isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            if not (isinstance(node.right, ast.Constant) and isinstance(node.right.value, str)):
+                return None
+            parts.insert(0, node.right.value)
+            node = node.left
+        return (node.id, parts) if isinstance(node, ast.Name) and node.id in bases else None
+
+    for node in ast.walk(tree):
+        got = chain(node) if isinstance(node, ast.BinOp) else None
+        if got and got[1]:
+            found.add("/".join(filter(None, [bases[got[0]], *got[1]])))
+    found.discard("nito-zenin")  # APP's own definition
+    found.discard(".git")  # only asks whether this is a checkout
+    found.add(".github/workflows/docs.yml")
+    found.update(f"nito-zenin/{p}" for p in GONE)
+    return found
+
+
+def filter_regex(pattern: str) -> re.Pattern:
+    """A GitHub Actions path filter as a regex: ** crosses folders, * does not."""
+    out = ""
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif pattern[i] == "*":
+            out += "[^/]*"
+            i += 1
+        else:
+            out += re.escape(pattern[i])
+            i += 1
+    return re.compile(out + r"\Z")
+
+
+def uncovered(paths: set[str], filters: list[str]) -> list[str]:
+    """Paths that no filter matches. A folder is covered when a filter matches something below it."""
+    regexes = [(f, filter_regex(f)) for f in filters]
+    missing = []
+    for path in sorted(paths):
+        below = path.rstrip("/") + "/"
+        if not any(r.match(path) or f.startswith(below) for f, r in regexes):
+            missing.append(path)
+    return missing
+
+
+def workflow_filters(event: str) -> list[str]:
     text = (ROOT / ".github/workflows/python.yml").read_text()
+    block = re.search(rf"^  {event}:\n    paths: \[(.*?)\]", text, re.M | re.S)
+    assert block, event
+    return re.findall(r"'([^']+)'", block.group(1))
+
+
+def test_python_workflow_runs_when_a_file_this_module_reads_changes():
+    reads = files_read_by_this_module()
+    assert {"docs/learning/trip-planner.md", "nito-zenin/package.json", ".gitignore", "nito-zenin/.gitignore"} <= reads
     for event in ("push", "pull_request"):
-        block = re.search(rf"^  {event}:\n    paths: \[(.*?)\]", text, re.M | re.S)
-        assert block, event
-        paths = block.group(1)
-        for path in (
-            ".github/workflows/docs.yml", "nito-zenin/package.json", "nito-zenin/tsconfig.json", "nito-zenin/bun.lock",
-            ".gitignore", "nito-zenin/.gitignore", "nito-zenin/src/**", "nito-zenin/web/**", "nito-zenin/public/**",
-            "nito-zenin/reference/**", "nito-zenin/scripts/**", "nito-zenin/tools/**", "nito-zenin/*.mjs", "nito-zenin/package-lock.json",
-        ):
-            assert f"'{path}'" in paths, f"{event} filter lacks {path}"
+        assert uncovered(reads, workflow_filters(event)) == [], event
+
+
+def test_coverage_check_reports_a_file_the_filters_miss():
+    reads = files_read_by_this_module()
+    filters = workflow_filters("push")
+    assert uncovered(reads, [f for f in filters if f != "docs/learning/trip-planner.md"]) == ["docs/learning/trip-planner.md"]
+    assert uncovered(reads, [f for f in filters if f != "nito-zenin/package.json"]) == ["nito-zenin/package.json"]
+
+
+def test_tracked_site_files_fail_and_untracked_leftovers_pass(tmp_path):
+    with pytest.raises(AssertionError, match="tracked files remain"):
+        assert_site_moved(ROOT, lister=lambda prefix, root: ["site/package.json"])  # a stand-in for a tracked file
+    assert_site_moved(ROOT, lister=lambda prefix, root: [])
+    # a real scratch repository: an untracked leftover passes, the same file once added (staged, never committed) fails
+    run = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    run("init", "-q")
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site/leftover.txt").write_text("x")
+    assert tracked_files("site/", tmp_path) == []
+    assert_site_moved(tmp_path)
+    run("add", "-f", "site/leftover.txt")
+    assert tracked_files("site/", tmp_path) == ["site/leftover.txt"]
+    with pytest.raises(AssertionError, match="tracked files remain"):
+        assert_site_moved(tmp_path)
 
 
 def test_the_trip_planner_guide_names_only_current_settings_and_checks():
@@ -88,3 +186,11 @@ def test_the_trip_planner_guide_names_only_current_settings_and_checks():
     assert "VITE_GUIDE_URL" not in text and "NEXT_PUBLIC" not in text
     assert "PLANNER_URL" in text and "BASE_PATH" in text
     assert "bun scripts/overflow.ts" in text
+
+
+def test_pages_build_reads_planner_url_and_falls_back_to_the_old_variable():
+    workflow = WORKFLOW.read_text()
+    assert "PLANNER_URL: ${{ vars.PLANNER_URL || vars.NEXT_PUBLIC_APP_URL }}" in workflow
+    assert not re.search(r"https?://", workflow.split("PLANNER_URL:")[1].splitlines()[0]), "no address is hard-coded"
+    readme = (APP / "README.md").read_text()
+    assert "`PLANNER_URL`" in readme and "`NEXT_PUBLIC_APP_URL`" in readme and "preferred" in readme

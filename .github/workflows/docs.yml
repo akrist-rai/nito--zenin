@@ -38,7 +38,7 @@ jobs:
       - run: bun run build
         env:
           BASE_PATH: /nito--zenin
-          PLANNER_URL: ${{ vars.PLANNER_URL }}
+          PLANNER_URL: ${{ vars.PLANNER_URL || vars.NEXT_PUBLIC_APP_URL }}
       - run: touch build/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
