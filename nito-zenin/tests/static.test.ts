@@ -16,9 +16,6 @@ test('every file in static/ is read by a stylesheet, the shell, a guide page or 
     .filter((rel) => {
       if (rel.startsWith('maps/')) return false; // read by web/server.py, checked below
       if (rel === 'fonts/LICENSES.md') return false; // the licences that travel with the font files
-      // Kept for the framed-document rule in server/csp.ts (the one page allowed to be framed, with its own pinned inline scripts).
-      // No guide page embeds it since the redesign: `::frame` still works, and /docs/architecture/ redirects to the program map.
-      if (rel === 'architecture/target-architecture.html') return !readFileSync(resolve(site, 'server/csp.ts'), 'utf8').includes(rel);
       return !readers.includes('/' + rel) && !readers.includes('%sveltekit.assets%/' + rel);
     });
   expect(unread).toEqual([]);
@@ -30,4 +27,14 @@ test('static/maps holds exactly what web/server.py reads: india.json and one day
   const server = readFileSync(resolve(site, 'web/server.py'), 'utf8');
   expect(server).toContain('MAPS / f"{city}-day.webp"');
   expect(server).not.toMatch(/-night/);
+});
+
+test('the architecture diagram is linked from the program map and honours the site base path', async () => {
+  const {loadPages} = await import('../src/lib/content');
+  const withLink = loadPages(resolve(site, 'content')).filter((p) => p.html.includes('/architecture/target-architecture.html'));
+  expect(withLink.map((p) => p.slug)).toEqual(['program-map']);
+  expect(withLink[0].html).toMatch(/<a href="\/architecture\/target-architecture\.html"[^>]*>open the full architecture diagram<\/a>/);
+  const based = loadPages(resolve(site, 'content'), {base: '/nito--zenin'}).find((p) => p.slug === 'program-map')!;
+  expect(based.html).toMatch(/<a href="\/nito--zenin\/architecture\/target-architecture\.html"[^>]*>open the full architecture diagram<\/a>/);
+  expect(based.html).not.toMatch(/href="\/architecture\//);
 });

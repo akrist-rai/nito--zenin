@@ -62,7 +62,7 @@ decisions: D26, D35, D45, D55
 | Splitter | The existing marginal-cost allocator, plus damping, a share floor, seeded per-rider sampling and a shared ledger | the allocator exists; the splitting helpers are written and tested in `controllers/splitting.py` but not called by the planner or the lab |
 | Safety and evaluation | Herding index, rider regret, vehicle-minutes against softmax riders, a circuit breaker, shadow mode, a randomised holdout | proposed, not built |
 
-All of it is proposed, not built, except the allocator. The reasoning is on [why we built it this way](/docs/why-we-built-it/).
+All of it is proposed, not built, except the allocator. The whole design is drawn as one standalone page: [open the full architecture diagram](/architecture/target-architecture.html). The reasoning is on [why we built it this way](/docs/why-we-built-it/).
 
 :::callout claim
 - The map shows code that exists; it does not show a deployed system. Both servers run on a developer's machine.
