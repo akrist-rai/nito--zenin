@@ -27,7 +27,7 @@ decisions: D26, D35, D45, D55
 6. **`model/`** defines `STMamba` and `DirectedMLP`; `train.py` trains them on METR-LA (207 Los Angeles sensors) and exports ONNX with a manifest. {tag:measured}
 7. **`service/`** is a FastAPI app: `POST /v1/forecast` runs the ONNX models through `runtime.py`, with `router.py` choosing an expert. Rate-limited to 30 requests a minute.
 8. **`controllers/`** is the coordination core: `coordination.allocate()` (the allocator), `splitting.assign_riders()` (per-rider sampling), `patterns.ShareCusum` (the detector), `baselines.logit_counts()` (softmax riders) and `replay.replay()` (the Route lab's simulation). {tag:simulated}
-9. **`nito-zenin/web/server.py`** serves the planner and its API from the latest snapshot, and calls `allocate()` for the corridor scenario. See the [API reference](/docs/api-reference/).
+9. **`nito-zenin/web/server.py`** serves the planner API from the latest snapshot (the Koa server in front of it serves the pages), and calls `allocate()` for the corridor scenario. See the [API reference](/docs/api-reference/).
 10. **This guide** turns `content/*.md` into static HTML; every number in a card or chart is pinned to its source or the build fails.
 11. **Not built:** live feeds from ride or map apps (Ola, Uber, Rapido and Google Maps are examples only), a coordinator service, advice sent to riders and rider feedback. {tag:not-built}
 :::

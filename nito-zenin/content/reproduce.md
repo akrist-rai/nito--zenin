@@ -66,7 +66,8 @@ Generated charts | `python nito-zenin/tools/export_technical_data.py sim` rewrit
 | numpy / onnxruntime | 2.5.5 / 1.32.0 | `requirements-api.txt` |
 | xgboost | 3.1 or later, below 4 | `requirements-india.txt` |
 | torch | 2.2 or later (training only) | `requirements-india.txt` |
-| next / react / typescript / tsx | 16.5.1 / 19.3.1 / 7.0.2 / 4.23.16 | `nito-zenin/package-lock.json` |
+| koa / svelte / @sveltejs/kit / vite | 3.3.1 / 5.63.0 / 3.5.3 / 8.4.5 | `package.json`, `bun.lock` |
+| bun / node | 1.3.9 / 22.17 or later | `.github/workflows/docs.yml`, `package.json` |
 :::
 
 :::callout warning | What cannot be reproduced from the repository alone
