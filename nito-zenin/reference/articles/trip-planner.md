@@ -13,9 +13,9 @@ Use Node 22, Python 3.12 and Linux from the repository root. The map reads priva
 python -m pip install -r requirements-india.txt -r requirements-api.txt
 python -m scripts.india_overpass bengaluru
 python -m india.pipeline --city bengaluru
-npm --prefix web ci
-npm --prefix web run build
-python -m uvicorn web.server:app --host 127.0.0.1 --port 8787
+npm --prefix nito-zenin/web ci
+npm --prefix nito-zenin/web run build
+python -m uvicorn nito-zenin.web.server:app --host 127.0.0.1 --port 8787
 ```
 
 Open [the trip planner](http://127.0.0.1:8787). The map download is optional. Repeat the map and collection commands for delhi, mumbai, hyderabad and chennai. Use the city switcher after loading their snapshots. The map runs on localhost and exposes route data to the local browser. Do not expose this server directly to the public internet.
@@ -23,7 +23,7 @@ Open [the trip planner](http://127.0.0.1:8787). The map download is optional. Re
 In a second terminal, build the docs separately. The static server below serves only the exported manual.
 
 ```bash
-cd docs/nito-zenin
+cd nito-zenin
 npm ci
 npm run build
 npx astryx doctor --built out

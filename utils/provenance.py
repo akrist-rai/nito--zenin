@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def source_metadata(root=ROOT):
     root = Path(root)
     files = sorted({*root.glob('*.py'), *(p for directory in
-        ('dataset', 'model', 'utils', 'experiments', 'service', 'india', 'controllers')
+        ('dataset', 'model', 'utils', 'experiments', 'experiments/legacy', 'service', 'india', 'controllers')
         for p in (root / directory).glob('*.py'))})
     hashes = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()

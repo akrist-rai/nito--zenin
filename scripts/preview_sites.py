@@ -9,15 +9,10 @@ from threading import Thread
 import uvicorn
 
 
-def preview_targets(root: Path, site_root: str | None):
-    if site_root == "nito-zenin":
-        guide = root / "nito-zenin"
-        planner = guide / "web"
-        backend = "nito-zenin.web.server:app"
-    else:
-        guide = root / "docs/nito-zenin"
-        planner = root / "web"
-        backend = "web.server:app"
+def preview_targets(root: Path, site_root: str = "nito-zenin"):
+    guide = root / site_root
+    planner = guide / "web"
+    backend = f"{site_root}.web.server:app"
     for folder, output in ((planner, planner / "dist"), (guide, guide / "out")):
         if not (output / "index.html").is_file():
             raise SystemExit(f"Build the site first with npm --prefix {folder} run build")
@@ -32,7 +27,10 @@ def main():
         "the two sites so their links point to each other.",
     )
     parser.add_argument(
-        "--site-root", choices=["nito-zenin"], help="Preview the combined planner and guide"
+        "--site-root",
+        choices=["nito-zenin"],
+        default="nito-zenin",
+        help="Folder holding the combined planner and guide (the only one left)",
     )
     parser.add_argument("--app-port", type=int, default=8787)
     parser.add_argument("--guide-port", type=int, default=8788)

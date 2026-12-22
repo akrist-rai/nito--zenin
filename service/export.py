@@ -9,7 +9,7 @@ import numpy as np
 import onnxruntime as ort
 import torch
 
-from train import build_model
+from experiments.legacy.train import build_model
 from utils.provenance import source_metadata
 from utils.metrics import SLOW_MPH
 

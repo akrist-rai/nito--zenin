@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from dataset.traffic_dataset import load_world, make_splits, time_features
-from train import file_digest
+from experiments.legacy.train import file_digest
 
 
 def evaluate_references(data, split='val', calibration=False):

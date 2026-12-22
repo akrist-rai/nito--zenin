@@ -12,12 +12,12 @@ Read the labels and follow the arrows. Each diagram has a code map and a short l
 | --- | --- | --- |
 | Data preparation | `dataset/metr_la.py`, `dataset/synthetic.py` | Timestamped speeds, sensor order, directed adjacency, metadata |
 | Windowing | `dataset/traffic_dataset.py` | Five features; train-fitted scaler; chronological partitions |
-| Model training | `train.py`, `model/` | Best weights, resumable state, config, epoch logs |
+| Model training | `experiments/legacy/train.py`, `model/` | Best weights, resumable state, config, epoch logs |
 | Evaluation | `experiments/evaluate_run.py`, `experiments/evaluate_references.py` | Per-horizon errors, reference comparisons, nominal intervals |
 | Export | `service/export.py` | ONNX, manifest, checksums, parity report, model card |
 | CPU serving | `service/app.py`, `service/runtime.py`, `service/schemas.py` | One fixed registered network; stateless HTTP forecasts |
-| Documentation | `docs/nito-zenin/src/` | Static Next.js manual, search and evidence reports |
-| Traffic application | `web/`, `india/` | Observed bus corridors, street map, trip costs and model decisions |
+| Documentation | `nito-zenin/src/` | Static Next.js manual, search and evidence reports |
+| Traffic application | `nito-zenin/web/`, `india/` | Observed bus corridors, street map, trip costs and model decisions |
 | Python routing study | `controllers/` | Synthetic closed-loop policy comparisons |
 | Research record | `research/2026-12-14/`, `results/` | Protocol, papers, historical synthetic results |
 
@@ -113,7 +113,7 @@ Video topics: **FastAPI inference · schema validation · training-serving skew 
 
 | Browser city simulation | Python routing experiments |
 | --- | --- |
-| `docs/nito-zenin/src/lib/roads.ts`, `simulation.ts` | `controllers/traffic_simulator.py`, `policies.py`, `traffic_router.py` |
+| `nito-zenin/reference/legacy/lib/roads.ts`, `simulation.ts` | `controllers/traffic_simulator.py`, `policies.py`, `traffic_router.py` |
 | City road sections, demand and incident controls | OD demand, route costs, flow splitting, queues, travel time |
 | Local interactive charts/maps and CSV export | Repeatable static/reactive/predictive/risk/oracle comparisons |
 | India: km/h; Los Angeles: mph | Synthetic research world; follow its mph / distance conversions |

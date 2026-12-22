@@ -1,4 +1,4 @@
-"""The documentation site quotes these replay numbers (nito-zenin/content/*.md and web/lab.html).
+"""The documentation site quotes these replay numbers (nito-zenin/content/*.md and nito-zenin/web/lab.html).
 If the replay or its baselines change, these fail and the pages must be updated with them."""
 
 import pytest
@@ -47,7 +47,7 @@ def test_splitting_alone_is_worse_than_softmax_riders_in_the_delay_scenario(runs
 
 # Saving of coordinated over softmax riders by assumed temperature (seconds):
 # (delay saving %, delay runs better, no-event saving %, shift saving %).
-# Quoted in findings.md, route-lab.md, evidence.md and web/lab.html; matches
+# Quoted in findings.md, route-lab.md, evidence.md and nito-zenin/web/lab.html; matches
 # research note 22-logit-sensitivity.md. The temperature has no real-data calibration.
 TEMPERATURE_SWEEP = {
     5: (5.22, 40, 3.44, 2.49),

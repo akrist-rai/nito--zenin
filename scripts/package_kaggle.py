@@ -17,7 +17,7 @@ def package(output):
     files.add(ROOT / 'README.md')
     files.update(p for p in (ROOT / 'research/2026-12-17').glob('*')
                  if p.suffix in ('.md', '.json', '.csv'))
-    for directory in ('dataset', 'model', 'utils', 'experiments', 'service', 'india', 'web', 'controllers', 'tests', 'scripts'):
+    for directory in ('dataset', 'model', 'utils', 'experiments', 'experiments/legacy', 'service', 'india', 'controllers', 'tests', 'scripts'):
         files.update((ROOT / directory).glob('*.py'))
     files.update((ROOT / 'notebooks').glob('*.ipynb'))
     files.add(ROOT / 'research/2026-12-14/experiment-plan.md')
