@@ -371,3 +371,45 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** Two front ends, two test runners and a design system that the guide no longer used were more to maintain than the one app that replaces them, and the strict content security policy (no inline scripts except a few pinned, hashed ones) only holds if one server sends it.
 **Considered.** Rewriting the Python service in TypeScript (rejected: the graph, allocator and archive code gain nothing from it); keeping the Next guide beside the new app until the next release (rejected: two sources of truth for every page); relaxing the policy to ease the move (rejected: a blank page under a strict policy is a bug to fix, not a setting).
 **Cost if wrong.** The guide's build now needs Bun and Node 22.17 or later, and the planner and Route lab's Python mode need a Python host that GitHub Pages does not give; reverting the removal commit restores the old sources.
+
+## D63 · 2026-12-21 16:30 · [site] Add a technical-depth pass: ROC, PR, reliability and horizon charts, labelled technical diagrams and reference pages
+**Decision.** The guide gets ROC, precision-recall, reliability and error-against-horizon charts, labelled technical diagrams, and reference pages for the algorithms, the math, the model internals, the data schema, the API, the inference cost and how to reproduce the results. A curve is drawn only from a saved output or from a CPU re-run that takes under 10 minutes; otherwise the page says the curve was not produced.
+**Why.** A technical reader needs the curves, the schema and the costs behind the claims, and a curve that cannot be reproduced should not look like a measurement.
+**Cost if wrong.** One extra content pass to trim or relabel what turns out to be unreproducible.
+
+## D64 · 2026-12-21 · [site] Redesign the content so text and diagram explain each other, and lead with the design rationale
+**Decision.** Every page is rewritten with the look unchanged. A `::walkthrough` block ties numbered markers in a diagram to the sentences that explain them, and the build fails when the markers do not match. "Why we built it this way" (design-rationale cards) replaces the process-style log as the main decisions page, and the full journal stays as an appendix.
+**Why.** So that a diagram and its explanation can be read together, and so the main decisions page gives the design rationale rather than the order in which the work happened.
+**Cost if wrong.** A re-sync of the content to the old structure.
+
+## D65 · 2026-12-21 19:20 · [data] Merge the cloud snapshots into the local archive, additively
+**Decision.** Frames collected by the cloud runs are merged into the local archive after a tar backup of the archive, and under the collector's lock so the local collector cannot write at the same time. The merge only adds files; it never overwrites or removes one.
+**Why.** The laptop cannot cover the night (D28), so the cloud frames have to sit in the same archive that the pair counts are computed from.
+**Cost if wrong.** Restore the backup tar.
+
+## D66 · 2026-12-21 · [process] Remove finished worktrees and the unused Vercel CLI install from the outer folder
+**Decision.** The finished worktrees and the unused Vercel CLI install were removed from the outer folder. Their branches are kept, and the task ledgers were copied to `research/2026-12-20/sdd-ledgers` first.
+**Why.** The worktrees were finished and the Vercel CLI install was unused.
+**Cost if wrong.** `git worktree add` brings a worktree back; `bun install` restores `node_modules`.
+
+## D67 · 2026-12-22 00:18 · [process] Restart the local watcher under a sleep inhibitor, twice
+**Decision.** The local watcher was restarted from the main checkout after the DNS outage killed it (00:18 IST) and again after a reboot (08:58 IST). Both times it runs under a sleep inhibitor. Closing the laptop lid still suspends it.
+**Why.** Collection stopped twice, and a gap in the archive cannot be filled afterwards.
+**Cost if wrong.** A gap in collection while the machine sleeps or the watcher is down.
+
+## D68 · 2026-12-22 08:58 · [data] Pull the new cloud frames again, now that night runs exist
+**Decision.** The cloud frames were pulled and merged again (D65's procedure). Bengaluru and Hyderabad now cover all five day-parts. The number of pairs barely moved, because the cloud runs are spaced irregularly and few frames fall 60 to 80 minutes apart.
+**Why.** Night runs now exist, and the earlier pull predated them.
+**Cost if wrong.** Restore the tar made before the merge.
+
+## D69 · 2026-12-22 · [process] Fix all four Important review findings of the page-content task now, not later
+**Decision.** The four Important findings from the review of the new stack (an unescaped chart tone, malformed SVG labels, provenance charts that skipped number pinning, and non-hermetic tests) were fixed in the new stack immediately, instead of leaving inherited bugs for a later pass. The default test run therefore pins fewer numbers than before, because entries whose source is an untracked report are skipped; CI sets `NUMBERS_SOURCE_ROOT` and `NUMBERS_SKIP_UNTRACKED` so tracked sources are still checked.
+**Why.** They were found in review of the new stack, which is the one that ships, and they were inherited bugs, so leaving them would have carried them forward.
+**Considered.** Leaving the inherited bugs for a later pass (not chosen).
+**Cost if wrong.** Entries that point at untracked reports stay skipped in CI until the reports are tracked.
+
+## D70 · 2026-12-22 11:15 · [site] Close the final-review findings: Pages fallback, endpoint redaction, a generated decision-log copy, CI filters, proxy redirects
+**Decision.** (1) The Route lab treats a 404, a 405 or any reply that is not JSON as "the service is absent" and runs its labelled in-browser replay, because GitHub Pages answers the API path with an HTML 404; a JSON refusal (400, 422) is still an error. The overflow check now answers `/api/` with that 404 page under `--base`, and fails if the lab shows an error instead of the fallback. (2) Koa's `/api/decisions` is kept, since removing it means rewriting its tests and no page calls it, and now applies the same redaction as the rendered log. (3) The copy of the decision log under `content/generated/` is generated from the root file by the build, the tests and `bun run check`, so it is no longer tracked and is git-ignored; a whole-tree test fails if a tracked file other than `decision.md` names the private collector repository or a machine path. (4) The Python workflow also runs for `site/**` and `nito-zenin/static/**`, and its coverage test fails when either entry is missing. (5) A `Location` header from the service is rewritten to a path on this server, or dropped when it points anywhere else. Entry D29 is left as written; rewording it is the owner's call.
+**Why.** Each was a way for the published guide or the public repository to differ from what the README says: a lab that shows an error on Pages, an unredacted endpoint, a committed copy of a log that names a private repository, a test suite that skipped files it reads, and a redirect that gave away the service's address.
+**Considered.** Removing `/api/decisions` (not chosen: nothing but its own tests calls it, but removing it means rewriting them); editing the earlier entry that names the private repository (not done: it needs the owner's yes).
+**Cost if wrong.** A real 404 from the Python service for a missing route now shows as the labelled approximate replay instead of an error; and a checkout without the root `decision.md` cannot render the decision log, because there is no committed copy to fall back on.
