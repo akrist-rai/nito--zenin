@@ -1,5 +1,5 @@
 {
- "about": "Every number shown by a ::chart or a ::metrics card must be listed here. 'values' are the numbers; each must appear inside one of the 'needles', and every needle must appear verbatim in 'source' (a path from the repository root). A value written 'a=b-c' is derived: the test checks the arithmetic. 'untracked' sources live only in the main checkout's research folder; the test reads them from NUMBERS_SOURCE_ROOT when set and skips them otherwise.",
+ "about": "Every number shown by a ::chart or a ::metrics card must be listed here. 'values' are the numbers; each must appear inside one of the 'needles', and every needle must appear verbatim in 'source'. A value written 'a=b-c' is derived: the test checks the arithmetic. A source that starts with 'content/' is a file of this package, relative to the package root, and is checked in every run. Any other source lives outside the package (web/, controllers/, india/, research/, tests/, relative to the main checkout) and is read only from NUMBERS_SOURCE_ROOT: skipped with a log line when it is unset, fatal under --strict and whenever it is set but the file is missing. 'generated' lists the chart specs written by the export tool, with the 'checks' (needles in an outside source) that pin them.",
  "numbers": [
   {
    "id": "sweep-delay",
@@ -385,8 +385,7 @@
     "| HistGB-L1 on lags | 2.74 [2.38, 3.12] | 3.11 [2.61, 3.55] | 3.52 [3.00, 4.00]",
     "| repo directed MLP | 2.59 [2.26, 2.92] | 2.96 [2.47, 3.38] | 3.51 [2.94, 4.06]",
     "| **repo ST-Mamba** | **2.53** [2.21, 2.87] | **2.86** [2.41, 3.24] | **3.23** [2.76, 3.66]"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "mae-all",
@@ -418,8 +417,7 @@
     "2.95 [2.48, 3.33]",
     "2.94 [2.47, 3.31]",
     "**2.82** [2.43, 3.16]"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "roc-slow",
@@ -443,8 +441,7 @@
     "| XGBoost classifier (lags) | 0.985 [0.982, 0.986] | 0.975 [0.972, 0.977] | 0.962",
     "| repo ST-Mamba (Laplace CDF) | 0.988 [0.986, 0.989] | 0.980 [0.978, 0.982] | 0.969",
     "| repo MLP risk head (binary) | **0.990** [0.988, 0.991] | **0.983** [0.981, 0.985] | **0.974**"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "onset",
@@ -464,8 +461,7 @@
    "needles": [
     "AP at +60: ST-Mamba 0.501 [0.380, 0.588], risk head 0.467, MLP 0.420, XGB 0.445, ridge 0.384, persistence 0.046",
     "**risk-head MLP 0.952 / 0.950 / 0.950**; ST-Mamba 0.930 / 0.926 / 0.926"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "ece",
@@ -487,8 +483,7 @@
     "| directed MLP, Laplace | 0.0208 | 0.0341 | 0.0062 | 0.0146",
     "| **MLP risk head** | **0.0197** | 0.0309 | **0.0009** | **0.0012**",
     "| ST-Mamba, Laplace | 0.0203 | **0.0305** | 0.0050 | 0.0115"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "regimes",
@@ -516,8 +511,7 @@
     "| onset ≥50 → <35 (7,048) | 35.9 | **22.9** | 25.6 | 28.3 | 30.2 | 24.5",
     "| realised change < 5 mph (524,553) | 1.56 | 3.34 | 2.36 | 1.72 | **1.52** | 1.62 |",
     "(realised |change| < 5 mph, 80% of all targets)"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "gate",
@@ -538,8 +532,7 @@
     "loses to always-ST-Mamba by +0.015 mph",
     "about 1/70 of ST-Mamba",
     "Slow-speed (<35 mph)"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "stmamba-lead",
@@ -550,8 +543,7 @@
    "source": "research/2026-12-20/18-flagship-design.md",
    "needles": [
     "Lead over the directed MLP is 0.135 mph (4.6%)"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "metrla-size",
@@ -561,8 +553,7 @@
    "source": "research/2026-12-20/14-eval-harness-and-real-data.md",
    "needles": [
     "real METR-LA** (207 sensors"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "toy-classifier",
@@ -576,8 +567,7 @@
    "source": "research/2026-12-20/18-flagship-design.md",
    "needles": [
     "ROC-AUC 0.986 offline fell to 0.11 at 50% adoption and 0.004 at 80%"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "data-gate",
@@ -597,7 +587,7 @@
     "25",
     "5"
    ],
-   "source": "nito-zenin/content/data/data-status.json",
+   "source": "content/data/data-status.json",
    "needles": [
     "\"usable_pairs\": 21",
     "\"usable_pairs\": 24",
@@ -631,8 +621,7 @@
     "a **private GitHub Actions collector** now runs every 36 minutes",
     "40 runs/day = about 1,216 billed minutes/month of the 2,000 free",
     "3 runs, all successful"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "replay-seed7",
@@ -654,15 +643,14 @@
    "source": "research/2026-12-20/14-eval-harness-and-real-data.md",
    "needles": [
     "**+0.75 [+0.47, +1.09]**"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "planner-snap",
    "values": [
     "900"
    ],
-   "source": "nito-zenin/web/main.js",
+   "source": "web/main.js",
    "needles": [
     "let nearest,d=900"
    ]
@@ -673,7 +661,7 @@
     "36",
     "24"
    ],
-   "source": "nito-zenin/web/coordination.py",
+   "source": "web/coordination.py",
    "needles": [
     "trips=36, capacity=24"
    ]
@@ -694,7 +682,7 @@
    "values": [
     "5"
    ],
-   "source": "nito-zenin/content/data/data-status.json",
+   "source": "content/data/data-status.json",
    "needles": [
     "\"days\": 5"
    ]
@@ -713,8 +701,7 @@
     "pydantic validate 0.14 ms → `runtime.predict` 0.79 ms → `JSONResponse` 2.84 ms",
     "`orjson` renders the same bytes in 0.15 ms",
     "150 real validation histories"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "cost-scaling",
@@ -737,8 +724,7 @@
     "| 500 | 4.1 ms | 2.0 + 2.2 MB | 225 ms |",
     "| 1,000 | 14.0 ms | 8.0 + 8.3 MB | 819 ms |",
     "| 2,000 | 51.8 ms | 32 + 32 MB | not run (memory) |"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "cost-models",
@@ -774,8 +760,7 @@
     "| 1,260 nodes / 4,898 edges (≈ one city snapshot) | 5.6 ms | 0.21 ms",
     "about 0.007% of one core",
     "costs 0.65 µs per event"
-   ],
-   "untracked": true
+   ]
   },
   {
    "id": "model-params",
@@ -791,7 +776,7 @@
     "396=25189-24793",
     "131814"
    ],
-   "source": "nito-zenin/content/data/technical/model-facts.json",
+   "source": "content/data/technical/model-facts.json",
    "needles": [
     "\"stmamba_params\": 24793",
     "\"stmamba_risk_params\": 25189",
@@ -816,7 +801,7 @@
     "3",
     "24"
    ],
-   "source": "nito-zenin/content/data/technical/model-facts.json",
+   "source": "content/data/technical/model-facts.json",
    "needles": [
     "\"history\": 12",
     "\"nodes\": 207",
@@ -848,7 +833,7 @@
     "1391.8",
     "66.86"
    ],
-   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "source": "content/data/technical/worked-examples.json",
    "needles": [
     "\"seconds\": 600",
     "\"seconds\": 780",
@@ -884,7 +869,7 @@
     "0.96",
     "10"
    ],
-   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "source": "content/data/technical/worked-examples.json",
    "needles": [
     "\"fast\": 0.33",
     "\"slow\": 0.67",
@@ -918,7 +903,7 @@
     "12.675",
     "8.0"
    ],
-   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "source": "content/data/technical/worked-examples.json",
    "needles": [
     "\"p0\": 0.4",
     "\"drop\": 0.6",
@@ -947,7 +932,7 @@
     "12",
     "24"
    ],
-   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "source": "content/data/technical/worked-examples.json",
    "needles": [
     "\"A\": 90",
     "\"B\": 80",
@@ -975,7 +960,7 @@
     "69",
     "9"
    ],
-   "source": "nito-zenin/content/data/technical/cusum-sweep.json",
+   "source": "content/data/technical/cusum-sweep.json",
    "needles": [
     "\"false_alarms_per_1000\": 2.18",
     "\"false_alarms_per_1000\": 1.06",
@@ -1005,7 +990,7 @@
     "00:23",
     "00:18"
    ],
-   "source": "nito-zenin/content/data/data-status.json",
+   "source": "content/data/data-status.json",
    "needles": [
     "\"snapshots\": 49",
     "\"snapshots\": 50",
@@ -1037,7 +1022,7 @@
     "39",
     "96"
    ],
-   "source": "nito-zenin/content/data/collection-log.json",
+   "source": "content/data/collection-log.json",
    "needles": [
     "\"scheduled_cloud_runs\": 3",
     "16:41",
@@ -1053,54 +1038,6 @@
     "\"first_hours\": 10",
     "\"fired_gaps_minutes\": [39, 96]",
     "\"fired_gaps_minutes\": [39, 96]"
-   ]
-  },
-  {
-   "id": "curve-roc-all",
-   "values": [
-    "0.980",
-    "0.983"
-   ],
-   "source": "nito-zenin/content/data/charts/roc-all.json",
-   "needles": [
-    "ST-Mamba 0.980",
-    "MLP risk head 0.983"
-   ]
-  },
-  {
-   "id": "curve-pr-all",
-   "values": [
-    "0.885",
-    "0.886"
-   ],
-   "source": "nito-zenin/content/data/charts/pr-all.json",
-   "needles": [
-    "ST-Mamba 0.885",
-    "MLP risk head 0.886"
-   ]
-  },
-  {
-   "id": "curve-roc-onset",
-   "values": [
-    "0.926",
-    "0.950"
-   ],
-   "source": "nito-zenin/content/data/charts/roc-onset.json",
-   "needles": [
-    "ST-Mamba 0.926",
-    "MLP risk head 0.950"
-   ]
-  },
-  {
-   "id": "curve-pr-onset",
-   "values": [
-    "0.400",
-    "0.395"
-   ],
-   "source": "nito-zenin/content/data/charts/pr-onset.json",
-   "needles": [
-    "ST-Mamba 0.400",
-    "MLP risk head 0.395"
    ]
   },
   {
@@ -1140,7 +1077,7 @@
     "8",
     "9999"
    ],
-   "source": "nito-zenin/web/coordination.py",
+   "source": "web/coordination.py",
    "needles": [
     "trips: int = Field(ge=1, le=1000)",
     "Query(ge=0, le=120)",

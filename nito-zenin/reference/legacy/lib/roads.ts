@@ -1,4 +1,4 @@
-import indianMaps from '../../../public/maps/india.json' with {type: 'json'};
+import indianMaps from '../../../static/maps/india.json' with {type: 'json'};
 
 export const cityNames = {
   bengaluru:'Bengaluru', delhi:'Delhi', mumbai:'Mumbai', hyderabad:'Hyderabad',

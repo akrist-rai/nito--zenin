@@ -61,7 +61,7 @@ function pen(seed) {
     },
     text(x, y, str, o = {}) {
       const rot = o.rot ?? j(1.2);
-      add(`<text x="${x}" y="${y}" font-family="'Patrick Hand','Comic Sans MS',cursive" font-size="${o.size ?? 30}" fill="#111" text-anchor="${o.anchor ?? 'start'}" transform="rotate(${f(rot)} ${x} ${y})">${str}</text>`);
+      add(`<text x="${x}" y="${y}" font-family="'Patrick Hand','Comic Sans MS',cursive" font-size="${o.size ?? 30}" fill="#111" text-anchor="${o.anchor ?? 'start'}" transform="rotate(${f(rot)} ${x} ${y})">${xmlEsc(str)}</text>`);
     },
     hatch(x, y, w, h, gap = 9) {
       for (let xx = x + gap; xx < x + w; xx += gap) api.line(xx, y + h - 2, xx - 8, y + 4, {w: 1.8});
@@ -73,11 +73,14 @@ function pen(seed) {
   return api;
 }
 
+// XML text and attribute escaping (a label such as history/<source_updated>.json or "city:from|to" must not break the file)
+function xmlEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
 function svg(name, w, h, label, build, seed = 7) {
   const p = pen(seed);
   build(p);
   const id = 'rough-' + name;
-  const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">`
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${xmlEsc(label)}">`
     + `<defs><filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4"/></filter></defs>`
     + `<g filter="url(#${id})">${p.parts.join('')}</g></svg>\n`;
   writeFileSync(resolve(out, name + '.svg'), body);
@@ -422,7 +425,7 @@ svg('bottleneck', 640, 440, 'Three rows, each a start, two possible junctions N1
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../content/data');
 const json = (rel) => JSON.parse(readFileSync(resolve(DATA, rel), 'utf8'));
 const MONO = "'Roboto Mono','DejaVu Sans Mono',monospace";
-const xml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xml = xmlEsc;
 const code = (p, x, y, str, o = {}) => p.raw(`<text x="${x}" y="${y}" font-family="${MONO}" font-size="${o.size ?? 17}" fill="${o.fill ?? '#111'}" text-anchor="${o.anchor ?? 'start'}"${o.bold ? ' font-weight="700"' : ''}>${xml(str)}</text>`);
 const hand = (p, x, y, str, o = {}) => p.text(x, y, xml(str), {rot: 0, ...o});
 const mark = (p, x, y, n) => p.raw(`<g data-step="${n}"><circle cx="${x}" cy="${y}" r="15" fill="#111"/><text x="${x}" y="${y + 7}" font-family="'Patrick Hand','Comic Sans MS',cursive" font-size="22" fill="#fff" text-anchor="middle">${n}</text></g>`);

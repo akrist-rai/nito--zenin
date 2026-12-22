@@ -1,9 +1,8 @@
 node_modules
-.next
-next-env.d.ts
-
-out/
+# SvelteKit and the static build
+build/
+.svelte-kit/
+.svelte-kit-*/
 *.tsbuildinfo
-
-web/dist/
-web/app.zip
+# Regenerable by scripts/build-content.ts (bun run build:content)
+src/lib/generated/

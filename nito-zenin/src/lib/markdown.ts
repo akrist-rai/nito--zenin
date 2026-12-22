@@ -1,4 +1,6 @@
-// Small purpose-built markdown renderer for the docs (no dependencies).
+// Small purpose-built markdown renderer for the docs (no dependencies). Moved unchanged from the old React site
+// (nito-zenin/src/lib/markdown.ts); the only addition is renderMarkdown() at the end, which wraps render() and also
+// reports the headings and the status tags the page uses.
 // Supported: ## / ### headings, paragraphs, **bold**, *italic*, `code`, [links](url), - and 1. lists,
 // | tables |, ``` fences, :::aside boxes, ::diagram name | caption, ::frame /path | title, ::image /path | alt text | caption, [^n] footnotes,
 // `## Heading {#anchor}` custom anchors, and {tag:measured} status labels.
@@ -61,6 +63,8 @@ const needDiagram = (o: RenderOptions) => {
   return o.diagram;
 };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** For text placed inside a double-quoted attribute: esc() plus the quote itself. */
+const attr = (s: string) => esc(s).replaceAll('"', '&quot;');
 const MARKS = ['*', '†', '‡', '§'];
 
 export function inline(src: string, o: RenderOptions, notes?: string[]): string {
@@ -246,7 +250,7 @@ export function render(md: string, o: RenderOptions): string {
         return `<div class="f-row">${texToMathML(tex, true)}${note ? `<span class="f-note">${inline(note, o)}</span>` : ''}</div>`;
       });
       const label = math[1] ? inline(math[1].trim(), o) : '';
-      html.push(`<figure class="formula" tabindex="0" role="group"${label ? ` aria-label="${esc(math[1].trim().replace(/[`*]/g, '')).replaceAll('"', '&quot;')}"` : ''}>${rows.join('')}${label ? `<figcaption>${label}</figcaption>` : ''}</figure>`);
+      html.push(`<figure class="formula" tabindex="0" role="group"${label ? ` aria-label="${attr(math[1].trim().replace(/[`*]/g, ''))}"` : ''}>${rows.join('')}${label ? `<figcaption>${label}</figcaption>` : ''}</figure>`);
       continue;
     }
 
@@ -267,9 +271,11 @@ export function render(md: string, o: RenderOptions): string {
       const want = items.map((x) => x.n);
       const missing = want.filter((n) => !marks.includes(n)), extra = marks.filter((n) => !want.includes(n));
       if (missing.length || extra.length || new Set(want).size !== want.length) throw new Error(`Walkthrough ${name}: markers ${JSON.stringify(marks)} and list ${JSON.stringify(want)} must match one to one`);
-      const label = esc(alt).replaceAll('"', '&quot;');
+      const label = attr(alt);
       svg = /<svg\b[^>]*\baria-label="/.test(svg) ? svg.replace(/(<svg\b[^>]*?\s)aria-label="[^"]*"/, `$1aria-label="${label}"`) : svg.replace('<svg', `<svg role="img" aria-label="${label}"`);
       const list = items.sort((a, b) => a.n - b.n).map((x) => `<li class="wt-item" value="${x.n}"><span class="wt-n" aria-hidden="true">${x.n}</span><span>${inline(x.text, o)}</span></li>`);
+      const open = svg.match(/^\s*<svg\b[^>]*>/)?.[0] ?? '';
+      if (!/^\s*<svg(\s+[\w:-]+="[^"<]*")*\s*>$/.test(open)) throw new Error(`Walkthrough ${name}: the diagram's <svg> tag is malformed after the label was set (an unescaped quote or "<" in its aria-label?): ${open.slice(0, 120)}`);
       html.push(`<figure class="walk"><div class="walk-fig diagram">${svg}</div>${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}<ol class="walk-list">${list.join('')}</ol></figure>`);
       continue;
     }
@@ -317,10 +323,12 @@ export function render(md: string, o: RenderOptions): string {
       if (name.startsWith('/')) {
         const src = o.href(name);
         if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid figure source: ' + src);
-        html.push(`<figure class="plot"><img src="${esc(src)}" alt="${esc(alt).replaceAll('"', '&quot;')}" loading="lazy">${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}</figure>`);
+        html.push(`<figure class="plot"><img src="${attr(src)}" alt="${attr(alt)}" loading="lazy">${caption.trim() ? `<figcaption>${inline(caption.trim(), o)}</figcaption>` : ''}</figure>`);
       } else {
+        // A diagram name is a file name in src/diagrams: nothing that could climb out of that folder.
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error('Invalid figure name "' + name + '" (lower-case letters, digits and hyphens only): ' + line);
         let svg = needDiagram(o)(name, caption.trim() ? inline(caption.trim(), o) : '');
-        const label = esc(alt).replaceAll('"', '&quot;');
+        const label = attr(alt);
         svg = /<svg\b[^>]*\baria-label="/.test(svg) ? svg.replace(/(<svg\b[^>]*?\s)aria-label="[^"]*"/, `$1aria-label="${label}"`) : svg.replace('<svg', `<svg role="img" aria-label="${label}"`);
         html.push(svg);
       }
@@ -331,8 +339,9 @@ export function render(md: string, o: RenderOptions): string {
     const frame = line.match(/^::frame\s+(\S+)\s*\|\s*(.+)$/);
     if (frame) {
       const src = o.href(frame[1]);
-      if (!/^(?:\/(?!\/)|https?:\/\/)/.test(src)) throw new Error('Invalid frame source: ' + src);
-      html.push(`<figure class="frame"><iframe src="${esc(src)}" title="${esc(frame[2].trim())}" loading="lazy"></iframe><figcaption>${inline(frame[2].trim(), o)} <a href="${esc(src)}">Open full page</a></figcaption></figure>`);
+      // Only a page of this site (the guide embeds just the target-architecture diagram); no content uses another host.
+      if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid frame source (a frame must be a page of this site): ' + src);
+      html.push(`<figure class="frame"><iframe src="${attr(src)}" title="${attr(frame[2].trim())}" loading="lazy"></iframe><figcaption>${inline(frame[2].trim(), o)} <a href="${attr(src)}">Open full page</a></figcaption></figure>`);
       i++; continue;
     }
 
@@ -340,7 +349,8 @@ export function render(md: string, o: RenderOptions): string {
     if (image) {
       const src = o.href(image[1]);
       if (!/^\/(?!\/)/.test(src)) throw new Error('Invalid image source: ' + src);
-      html.push(`<figure class="plot"><img src="${esc(src)}" alt="${esc(image[2]).replaceAll('"', '&quot;')}" loading="lazy"><figcaption>${inline(image[3].trim(), o)}</figcaption></figure>`);
+      if (!image[2].trim()) throw new Error('An image needs alt text: ' + line);
+      html.push(`<figure class="plot"><img src="${attr(src)}" alt="${attr(image[2])}" loading="lazy"><figcaption>${inline(image[3].trim(), o)}</figcaption></figure>`);
       i++; continue;
     }
     if (/^::image/.test(line)) throw new Error('An image needs a path, alt text and a caption: ' + line);
@@ -388,4 +398,20 @@ export function render(md: string, o: RenderOptions): string {
     flushNotes(local);
   }
   return html.join('\n');
+}
+
+export type Heading = {id: string; text: string; level: number};
+export type Rendered = {html: string; headings: Heading[]; tags: string[]};
+
+const unescapeHtml = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+// The renderer's output with the page outline (## and ### headings, in order) and the distinct status tags
+// ({tag:...} labels, metric, step, matrix and chart statuses) found in it.
+export function renderMarkdown(src: string, opts: RenderOptions): Rendered {
+  const html = render(src, opts);
+  const headings = [...html.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)].map((m) => ({
+    id: m[2], text: unescapeHtml(m[3].replace(/<[^>]+>/g, '')).trim(), level: Number(m[1]),
+  }));
+  const tags = [...new Set([...html.matchAll(/class="tag tag-([a-z-]+)"/g)].map((m) => m[1]))];
+  return {html, headings, tags};
 }

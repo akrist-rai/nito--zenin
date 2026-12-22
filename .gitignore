@@ -27,12 +27,4 @@ summary.md
 
 /.site-backup/
 !/nito-zenin/scripts/
-!/site/scripts/
 
-# Bun site workspace
-site/node_modules/
-site/build/
-# Regenerable by site/scripts/build-content.ts
-site/src/lib/generated/
-site/.svelte-kit/
-site/.svelte-kit-*/
