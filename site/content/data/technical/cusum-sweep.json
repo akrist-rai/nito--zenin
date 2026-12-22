@@ -1,0 +1,65 @@
+{
+ "rows": [
+  {
+   "threshold": 5,
+   "onsets_per_block": 87.4,
+   "false_alarms_per_1000": 2.18,
+   "median_delay": 4.0,
+   "misses": 0,
+   "trials": 200
+  },
+  {
+   "threshold": 6,
+   "onsets_per_block": 42.5,
+   "false_alarms_per_1000": 1.06,
+   "median_delay": 5.0,
+   "misses": 0,
+   "trials": 200
+  },
+  {
+   "threshold": 7,
+   "onsets_per_block": 20.7,
+   "false_alarms_per_1000": 0.52,
+   "median_delay": 6.0,
+   "misses": 0,
+   "trials": 200
+  },
+  {
+   "threshold": 8,
+   "onsets_per_block": 10.6,
+   "false_alarms_per_1000": 0.26,
+   "median_delay": 7.0,
+   "misses": 0,
+   "trials": 200
+  },
+  {
+   "threshold": 9,
+   "onsets_per_block": 6.1,
+   "false_alarms_per_1000": 0.15,
+   "median_delay": 8.0,
+   "misses": 0,
+   "trials": 200
+  },
+  {
+   "threshold": 10,
+   "onsets_per_block": 3.4,
+   "false_alarms_per_1000": 0.09,
+   "median_delay": 9.0,
+   "misses": 0,
+   "trials": 200
+  }
+ ],
+ "monitor": {
+  "onsets_per_block": 13.9,
+  "false_alarms_per_1000": 0.35,
+  "median_delay": 8,
+  "misses": 69
+ },
+ "provenance": {
+  "generated_by": "nito-zenin/tools/export_technical_data.py sim",
+  "inputs": [
+   "experiments/detector_compare.py"
+  ],
+  "generated": "2026-12-21"
+ }
+}

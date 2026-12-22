@@ -9,9 +9,10 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {createApp} from '../server/app';
 import {auditBuild, cspFor, INLINE_SCRIPT_ALLOWLIST, inlineScriptHashes, inlineScripts} from '../server/csp';
+import {MOVED, SLUGS} from '../src/lib/content';
 import {repo, site} from './helpers';
 
-type Built = {root: string; dir: string; pages: {slug: string; title: string; decisionIds: string[]}[]};
+type Built = {root: string; dir: string; pages: {slug: string; title: string; decisionIds: string[]}[]; moved: {slug: string; target: string; title: string}[]};
 const BASE = '/nito--zenin';
 const scratch = mkdtempSync(join(tmpdir(), 'nito-pages-'));
 const work: string[] = [scratch];
@@ -27,7 +28,8 @@ function build(name: string, base: string): Built {
   const r = Bun.spawnSync([process.execPath, resolve(site, 'scripts/build-site.ts')], {cwd: site, env: {...env, NITO_KIT_DIR: kit}});
   if (r.exitCode !== 0) throw new Error('site build failed:\n' + r.stdout.toString() + r.stderr.toString());
   const pages = JSON.parse(readFileSync(join(env.NITO_GENERATED_DIR, 'pages.json'), 'utf8'));
-  return {root, dir: env.NITO_BUILD_DIR, pages};
+  const moved = JSON.parse(readFileSync(join(env.NITO_GENERATED_DIR, 'moved.json'), 'utf8'));
+  return {root, dir: env.NITO_BUILD_DIR, pages, moved};
 }
 
 let plain: Built;
@@ -42,7 +44,7 @@ const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
 describe('every page is prerendered', () => {
   test('home and /docs/<slug>/ exist for every slug, with exactly one h1', () => {
-    expect(plain.pages.length).toBeGreaterThanOrEqual(27);
+    expect(plain.pages.map((p) => p.slug).sort()).toEqual(['index', ...SLUGS].sort());
     for (const p of plain.pages) {
       const html = htmlOf(plain, p.slug);
       expect(count(html, /<h1[\s>]/g), p.slug).toBe(1);
@@ -50,6 +52,23 @@ describe('every page is prerendered', () => {
       expect(html, p.slug).toMatch(/<html lang="en"/);
     }
     expect(existsSync(join(plain.dir, '404.html'))).toBe(true);
+  });
+
+  test('every old address still resolves: a static page with a meta refresh, a link and noindex, under the base too', () => {
+    expect(plain.moved.map((m) => m.slug).sort()).toEqual(Object.keys(MOVED).sort());
+    for (const [b, prefix] of [[plain, ''], [based, BASE]] as const) {
+      for (const [old, target] of Object.entries(MOVED)) {
+        const html = htmlOf(b, old);
+        const href = `${prefix}/docs/${target}/`;
+        expect(html, old).toContain(`<meta http-equiv="refresh" content="0; url=${href}"`);
+        expect(html, old).toContain(`<link rel="canonical" href="${href}"`);
+        expect(html, old).toMatch(/<meta name="robots" content="noindex"/);
+        expect(html, old).toContain(`<a href="${href}">`);
+        expect(count(html, /<h1[\s>]/g), old).toBe(1);
+        expect(html, old).not.toMatch(/<script/i);
+        expect(existsSync(join(b.dir, 'docs', target, 'index.html')), old + ' target').toBe(true);
+      }
+    }
   });
 
   test('every image and every inline svg role=img has a text alternative', () => {
@@ -94,19 +113,19 @@ describe('inline scripts, per file (BASE_PATH build)', () => {
 });
 
 describe('the header, footer and previous/next links', () => {
-  test('the header lists the guide in the old order and marks the current page', () => {
+  test('the header lists the eight links of the redesigned shell and marks the current page', () => {
     const html = htmlOf(plain, 'scoreboard');
     const nav = html.match(/<nav aria-label="Primary">([\s\S]*?)<\/nav>/)![1];
     const links = [...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
     expect(links).toEqual([
-      ['/docs/big-picture/', 'big picture'], ['/docs/scoreboard/', 'scoreboard'], ['/docs/findings/', 'findings'], ['/docs/evidence/', 'evidence'],
-      ['/docs/essays/', 'essays'], ['/docs/route-lab/', 'route lab'], ['/docs/decision-log/', 'decisions'], ['/docs/trip-planner/', 'planner'],
+      ['/docs/big-picture/', 'big picture'], ['/docs/scoreboard/', 'scoreboard'], ['/docs/program-map/', 'program'], ['/docs/how-we-collect-city-data/', 'data'],
+      ['/docs/api-reference/', 'api'], ['/docs/evidence/', 'evidence'], ['/docs/why-we-built-it/', 'why'], ['/docs/route-lab/', 'route lab'],
     ]);
     expect(nav).toMatch(/<a href="\/docs\/scoreboard\/" aria-current="page">/);
   });
 
   test('the footer says what the status chips mean and names no account', () => {
-    const html = htmlOf(plain, 'findings');
+    const html = htmlOf(plain, 'scoreboard');
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)![0];
     expect(footer).toContain('Every number is tagged measured, simulated, assumed, unproven or not built.');
     expect(footer).not.toMatch(/akrist|github\.com/i);
@@ -290,6 +309,17 @@ describe('the decision log', () => {
     expect(html).not.toMatch(/<tr class="dec"[^>]*\bhidden/);
     expect(html).toContain('Cost if wrong');
     expect(html).toMatch(/<details><summary>Full entry/);
+  });
+
+  test('process entries are folded into a closed details by default and stay in the HTML; design rows come first', () => {
+    const html = htmlOf(plain, 'decision-log');
+    const fold = html.match(/<details class="dec-process">\s*<summary>[\s\S]*?<\/summary>/);
+    expect(fold, 'the process fold is closed (no open attribute)').toBeTruthy();
+    expect(html).toMatch(/\d+ process entries \(how the work was run\), folded/);
+    const kinds = JSON.parse(readFileSync(join(site, 'content/data/decision-kinds.json'), 'utf8')).kinds as Record<string, string>;
+    const cut = html.indexOf('<details class="dec-process">');
+    const rowAt = (id: string) => html.indexOf(`<tr class="dec" id="${id}"`);
+    for (const [id, kind] of Object.entries(kinds)) expect(kind === 'process' ? rowAt(id) > cut : rowAt(id) < cut, `${id} (${kind})`).toBe(true);
   });
 
   test('the theme filters are real buttons, hidden until script runs', () => {

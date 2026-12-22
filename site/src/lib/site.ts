@@ -4,12 +4,12 @@
 export const PRIMARY_NAV: {slug: string; label: string}[] = [
   {slug: 'big-picture', label: 'big picture'},
   {slug: 'scoreboard', label: 'scoreboard'},
-  {slug: 'findings', label: 'findings'},
+  {slug: 'program-map', label: 'program'},
+  {slug: 'how-we-collect-city-data', label: 'data'},
+  {slug: 'api-reference', label: 'api'},
   {slug: 'evidence', label: 'evidence'},
-  {slug: 'essays', label: 'essays'},
+  {slug: 'why-we-built-it', label: 'why'},
   {slug: 'route-lab', label: 'route lab'},
-  {slug: 'decision-log', label: 'decisions'},
-  {slug: 'trip-planner', label: 'planner'},
 ];
 
 export const SITE_TITLE = 'Nito Zenin';

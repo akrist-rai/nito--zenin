@@ -121,6 +121,7 @@ main {display:block;margin-top:2.9rem}
 /* annotated artefacts: real data with grey plain-language notes beside the fields */
 .post figure.annotated {margin:1.4em 0}
 .post figure.annotated figcaption.acap {margin:0;padding:.5rem 20px;background:#111;color:#e8e8e0;font:500 1rem/1.4 var(--mono)}
+.post figure.annotated figcaption.acap code {background:#333;color:#f4f4ee}
 .post figure.annotated pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .anote {color:#c4c0a8;font-style:italic}
 

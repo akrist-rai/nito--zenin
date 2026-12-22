@@ -36,7 +36,7 @@ test('Generated links keep the deployment prefix and use a separate planner orig
   });
   expect(r.exitCode, r.stderr.toString()).toBe(0);
   const links = JSON.parse(r.stdout.toString().trim().split('\n').pop()!);
-  expect(links.home).toMatch(/href="\/guide\/docs\/findings\/"/);
+  expect(links.home).toMatch(/href="\/guide\/docs\/scoreboard\/"/);
   expect(links.lab).toMatch(/href="https:\/\/example.org\/traffic\/lab\/"/);
 });
 

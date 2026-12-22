@@ -57,9 +57,9 @@ describe('loadPages', () => {
     expect(pages.flatMap((p) => p.charts).length).toBeGreaterThanOrEqual(22);
   });
   test('decisions behind a page come from its frontmatter', () => {
-    const findings = pages.find((p) => p.slug === 'findings') as Page;
-    expect(findings.decisions.length).toBeGreaterThan(0);
-    expect(findings.html).toMatch(/Decisions behind this page/);
+    const scoreboard = pages.find((p) => p.slug === 'scoreboard') as Page;
+    expect(scoreboard.decisions.length).toBeGreaterThan(0);
+    expect(scoreboard.html).toMatch(/Decisions behind this page/);
   });
   test('the description strips {tag:} labels', () => {
     for (const p of pages) expect(p.description, p.slug).not.toMatch(/\{tag:|tag-/);
@@ -91,7 +91,7 @@ describe('the build fails on', () => {
   });
   test('a missing internal link target', () => {
     const f = fixture();
-    f.edit('glossary', (t) => t + '\n\nSee [nothing](/docs/no-such-page/) and [bad anchor](/docs/findings/#nope).\n');
+    f.edit('glossary', (t) => t + '\n\nSee [nothing](/docs/no-such-page/) and [bad anchor](/docs/scoreboard/#nope).\n');
     const r = run('check-content.ts', f.args);
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/glossary.*\/docs\/no-such-page\//);
@@ -130,7 +130,7 @@ describe('the build fails on', () => {
   });
   test('a metric card number that is not pinned', () => {
     const f = fixture();
-    f.edit('glossary', (t) => t + '\n\n:::metrics\n123.456 | an invented figure | simulated | /docs/findings/\n:::\n');
+    f.edit('glossary', (t) => t + '\n\n:::metrics\n123.456 | an invented figure | simulated | /docs/scoreboard/\n:::\n');
     expect(() => pagesIn(f)).toThrow(/metric "an invented figure".*123\.456.*not in content\/data\/numbers\.json/);
     expect(run('check-content.ts', f.args).status).toBe(1);
   });
@@ -166,6 +166,11 @@ describe('the scripts', () => {
   test('check-content fails when the committed decision copy is stale, and sync repairs it', () => {
     const f = fixture();
     writeFileSync(f.decision, readFileSync(f.decision, 'utf8') + '\n## D99 · 2026-12-22 · A newer entry\n**Decision.** Newer.\n');
+    // an entry without a kind (design or process) stops the build before anything else is said about it
+    const nokind = run('check-content.ts', f.args);
+    expect(nokind.status).toBe(1);
+    expect(nokind.stderr).toMatch(/D99 has no kind/);
+    f.editFile('data/decision-kinds.json', (t) => t.replace('"kinds": {', '"kinds": {"D99": "design", '));
     const r = run('check-content.ts', f.args);
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/stale/);
@@ -290,7 +295,7 @@ describe('the figures the Python replay test pins appear on their pages', () => 
     const block = py.match(/TEMPERATURE_SWEEP = \{([\s\S]*?)\n\}/)![1];
     const rows = [...block.matchAll(/(\d+): \((-?[\d.]+), (\d+), (-?[\d.]+), (-?[\d.]+)\)/g)];
     expect(rows.length).toBe(6);
-    for (const slug of ['findings', 'route-lab']) {
+    for (const slug of ['scoreboard', 'route-lab']) {
       for (const [, , delay, delayWins, none, shift] of rows) {
         for (const v of [delay, none, shift]) expect(body(slug).includes(pct(Number(v))), `${slug} lacks ${pct(Number(v))}`).toBe(true);
         expect(body(slug).includes(`${delayWins} of 40`), `${slug} lacks ${delayWins} of 40`).toBe(true);
@@ -302,7 +307,7 @@ describe('the figures the Python replay test pins appear on their pages', () => 
     expect(quoted).toEqual([9.09, 0.18, 0.84, 8.36, 1.38, 5.93, 6.96, 8.55]);
     const all = pages.filter((p) => p.slug !== 'decision-log').map((p) => p.body).join('\n');
     for (const v of quoted) expect(all.includes(pct(v)), `no page quotes ${pct(v)}`).toBe(true);
-    for (const slug of ['findings', 'evidence', 'route-lab']) expect(body(slug)).toContain('35 of 40');
+    for (const slug of ['scoreboard', 'evidence', 'route-lab']) expect(body(slug)).toContain('35 of 40');
   });
 });
 

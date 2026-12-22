@@ -592,17 +592,16 @@
   {
    "id": "data-now",
    "values": [
-    "16",
-    "19",
-    "20",
+    "21",
+    "24",
+    "25",
     "5"
    ],
    "source": "nito-zenin/content/data/data-status.json",
    "needles": [
-    "\"usable_pairs\": 16",
-    "\"usable_pairs\": 19",
-    "\"usable_pairs\": 20",
-    "\"tier\": 1",
+    "\"usable_pairs\": 21",
+    "\"usable_pairs\": 24",
+    "\"usable_pairs\": 25",
     "\"days\": 5"
    ]
   },
@@ -698,6 +697,596 @@
    "source": "nito-zenin/content/data/data-status.json",
    "needles": [
     "\"days\": 5"
+   ]
+  },
+  {
+   "id": "cost-request",
+   "values": [
+    "0.14",
+    "0.79",
+    "2.84",
+    "0.15",
+    "150"
+   ],
+   "source": "research/2026-12-20/03-inference-cost.md",
+   "needles": [
+    "pydantic validate 0.14 ms → `runtime.predict` 0.79 ms → `JSONResponse` 2.84 ms",
+    "`orjson` renders the same bytes in 0.15 ms",
+    "150 real validation histories"
+   ],
+   "untracked": true
+  },
+  {
+   "id": "cost-scaling",
+   "values": [
+    "207",
+    "500",
+    "1,000",
+    "2,000",
+    "1.1",
+    "4.1",
+    "14.0",
+    "51.8",
+    "25",
+    "225",
+    "819"
+   ],
+   "source": "research/2026-12-20/03-inference-cost.md",
+   "needles": [
+    "| 207 | 1.1 ms | 0.34 + 0.53 MB | 25 ms |",
+    "| 500 | 4.1 ms | 2.0 + 2.2 MB | 225 ms |",
+    "| 1,000 | 14.0 ms | 8.0 + 8.3 MB | 819 ms |",
+    "| 2,000 | 51.8 ms | 32 + 32 MB | not run (memory) |"
+   ],
+   "untracked": true
+  },
+  {
+   "id": "cost-models",
+   "values": [
+    "16.3",
+    "22.8",
+    "0.26",
+    "0.28",
+    "881,800",
+    "586,971",
+    "69",
+    "70",
+    "103",
+    "0.84",
+    "0.011",
+    "112",
+    "162",
+    "58",
+    "5.6",
+    "0.21",
+    "0.007",
+    "0.65"
+   ],
+   "source": "research/2026-12-20/03-inference-cost.md",
+   "needles": [
+    "| `session.run` p50 / p95 | 0.26–0.28 / 0.29–0.30 ms | 16.3–22.8 / 17.3–28.3 ms | MEASURED (5 runs) |",
+    "| ONNX size | 881,800 B | 586,971 B | MEASURED |",
+    "| Process RSS after load (fresh process) | 69 MB | 70 MB | MEASURED |",
+    "| Router (both experts) / full FastAPI app | 72 MB / 103 MB | | MEASURED |",
+    "| corridor demo, 36 trips | 0.84 ms | 0.007 ms | 0.011 ms | 112× |",
+    "| 5000 trips, 8 × 40-link routes | 1,173 ms | 7.3 ms | 7.4 ms | 162× |",
+    "| 4 policies × 36 windows | 58 ms",
+    "| 1,260 nodes / 4,898 edges (≈ one city snapshot) | 5.6 ms | 0.21 ms",
+    "about 0.007% of one core",
+    "costs 0.65 µs per event"
+   ],
+   "untracked": true
+  },
+  {
+   "id": "model-params",
+   "values": [
+    "24793",
+    "25189",
+    "16064",
+    "6624",
+    "1056",
+    "792",
+    "192",
+    "64",
+    "396=25189-24793",
+    "131814"
+   ],
+   "source": "nito-zenin/content/data/technical/model-facts.json",
+   "needles": [
+    "\"stmamba_params\": 24793",
+    "\"stmamba_risk_params\": 25189",
+    "\"blocks\": 16064",
+    "\"node_emb\": 6624",
+    "\"graph_q\": 1056",
+    "\"head\": 792",
+    "\"inp\": 192",
+    "\"norm\": 64",
+    "\"directed_risk_params\": 131814"
+   ]
+  },
+  {
+   "id": "model-config",
+   "values": [
+    "12",
+    "207",
+    "5",
+    "32",
+    "2",
+    "4",
+    "3",
+    "24"
+   ],
+   "source": "nito-zenin/content/data/technical/model-facts.json",
+   "needles": [
+    "\"history\": 12",
+    "\"nodes\": 207",
+    "\"features\": 5",
+    "\"d_model\": 32",
+    "\"layers\": 2",
+    "\"heads\": 4",
+    "\"d_state\": 4",
+    "\"d_conv\": 3",
+    "24"
+   ]
+  },
+  {
+   "id": "worked-allocator",
+   "values": [
+    "600",
+    "780",
+    "30",
+    "70",
+    "100",
+    "33",
+    "67",
+    "3",
+    "810.0",
+    "1053.0",
+    "600.2",
+    "1209.2",
+    "780.1",
+    "1391.8",
+    "66.86"
+   ],
+   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "needles": [
+    "\"seconds\": 600",
+    "\"seconds\": 780",
+    "\"capacity\": 30",
+    "\"capacity\": 70",
+    "\"trips\": 100",
+    "\"fast\": 33",
+    "\"slow\": 67",
+    "\"overflow_trips\": 3",
+    "\"fast_time_at_30\": 810.0",
+    "\"slow_time_at_70\": 1053.0",
+    "\"fast_marginal_at_0\": 600.2",
+    "\"fast_marginal_at_29\": 1209.2",
+    "\"slow_marginal_at_0\": 780.1",
+    "\"slow_marginal_at_60\": 1391.8",
+    "\"saving_vs_all_fast_pct\": 66.86"
+   ]
+  },
+  {
+   "id": "worked-split",
+   "values": [
+    "0.33",
+    "0.67",
+    "0.02",
+    "0.3368",
+    "0.6632",
+    "0.5",
+    "0.4184",
+    "0.5816",
+    "7",
+    "4",
+    "10.0",
+    "0.96",
+    "10"
+   ],
+   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "needles": [
+    "\"fast\": 0.33",
+    "\"slow\": 0.67",
+    "\"eps\": 0.02",
+    "\"fast\": 0.3368",
+    "\"slow\": 0.6632",
+    "\"lam\": 0.5",
+    "\"fast\": 0.4184",
+    "\"slow\": 0.5816",
+    "\"seed\": 7",
+    "\"fast_riders\": 4",
+    "\"argmax\": 10.0",
+    "\"sampled\": 0.96",
+    "\"r10\""
+   ]
+  },
+  {
+   "id": "worked-cusum",
+   "values": [
+    "0.4",
+    "0.6",
+    "0.24",
+    "-1.25",
+    "0.992",
+    "3.233",
+    "1.739",
+    "4.225",
+    "5.217",
+    "8.45",
+    "10.936",
+    "12.675",
+    "8.0"
+   ],
+   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "needles": [
+    "\"p0\": 0.4",
+    "\"drop\": 0.6",
+    "\"p1\": 0.24",
+    "\"8\": -1.25",
+    "\"5\": 0.992",
+    "\"2\": 3.233",
+    "1.739",
+    "4.225",
+    "5.217",
+    "8.45",
+    "10.936",
+    "12.675",
+    "\"threshold\": 8.0"
+   ]
+  },
+  {
+   "id": "worked-logit",
+   "values": [
+    "90",
+    "80",
+    "110",
+    "0.4798",
+    "21",
+    "8",
+    "12",
+    "24"
+   ],
+   "source": "nito-zenin/content/data/technical/worked-examples.json",
+   "needles": [
+    "\"A\": 90",
+    "\"B\": 80",
+    "\"C\": 110",
+    "\"share_B_theta_30\": 0.4798",
+    "\"B\": 21",
+    "\"A\": 8",
+    "\"B\": 12",
+    "\"trips\": 24"
+   ]
+  },
+  {
+   "id": "cusum-sweep-gen",
+   "values": [
+    "2.18",
+    "1.06",
+    "0.52",
+    "0.26",
+    "0.15",
+    "0.09",
+    "87.4",
+    "42.5",
+    "3.4",
+    "0.35",
+    "69",
+    "9"
+   ],
+   "source": "nito-zenin/content/data/technical/cusum-sweep.json",
+   "needles": [
+    "\"false_alarms_per_1000\": 2.18",
+    "\"false_alarms_per_1000\": 1.06",
+    "\"false_alarms_per_1000\": 0.52",
+    "\"false_alarms_per_1000\": 0.26",
+    "\"false_alarms_per_1000\": 0.15",
+    "\"false_alarms_per_1000\": 0.09",
+    "\"onsets_per_block\": 87.4",
+    "\"onsets_per_block\": 42.5",
+    "\"onsets_per_block\": 3.4",
+    "\"false_alarms_per_1000\": 0.35",
+    "\"misses\": 69",
+    "\"median_delay\": 9.0"
+   ]
+  },
+  {
+   "id": "data-0023",
+   "values": [
+    "49",
+    "50",
+    "51",
+    "52",
+    "21",
+    "24",
+    "25",
+    "2",
+    "00:23",
+    "00:18"
+   ],
+   "source": "nito-zenin/content/data/data-status.json",
+   "needles": [
+    "\"snapshots\": 49",
+    "\"snapshots\": 50",
+    "\"snapshots\": 51",
+    "\"snapshots\": 52",
+    "\"usable_pairs\": 21",
+    "\"usable_pairs\": 24",
+    "\"usable_pairs\": 25",
+    "\"tier\": 2",
+    "00:23",
+    "00:18"
+   ]
+  },
+  {
+   "id": "collection-log",
+   "values": [
+    "3",
+    "16:41",
+    "17:20",
+    "18:56",
+    "19:20",
+    "22",
+    "00:18",
+    "09:55",
+    "14:35",
+    "40",
+    "36",
+    "10",
+    "39",
+    "96"
+   ],
+   "source": "nito-zenin/content/data/collection-log.json",
+   "needles": [
+    "\"scheduled_cloud_runs\": 3",
+    "16:41",
+    "17:20",
+    "18:56",
+    "19:20",
+    "\"merged_frames\": 22",
+    "00:18",
+    "09:55",
+    "14:35",
+    "\"planned_runs_per_day\": 40",
+    "\"cron_request_minutes\": 36",
+    "\"first_hours\": 10",
+    "\"fired_gaps_minutes\": [39, 96]",
+    "\"fired_gaps_minutes\": [39, 96]"
+   ]
+  },
+  {
+   "id": "curve-roc-all",
+   "values": [
+    "0.980",
+    "0.983"
+   ],
+   "source": "nito-zenin/content/data/charts/roc-all.json",
+   "needles": [
+    "ST-Mamba 0.980",
+    "MLP risk head 0.983"
+   ]
+  },
+  {
+   "id": "curve-pr-all",
+   "values": [
+    "0.885",
+    "0.886"
+   ],
+   "source": "nito-zenin/content/data/charts/pr-all.json",
+   "needles": [
+    "ST-Mamba 0.885",
+    "MLP risk head 0.886"
+   ]
+  },
+  {
+   "id": "curve-roc-onset",
+   "values": [
+    "0.926",
+    "0.950"
+   ],
+   "source": "nito-zenin/content/data/charts/roc-onset.json",
+   "needles": [
+    "ST-Mamba 0.926",
+    "MLP risk head 0.950"
+   ]
+  },
+  {
+   "id": "curve-pr-onset",
+   "values": [
+    "0.400",
+    "0.395"
+   ],
+   "source": "nito-zenin/content/data/charts/pr-onset.json",
+   "needles": [
+    "ST-Mamba 0.400",
+    "MLP risk head 0.395"
+   ]
+  },
+  {
+   "id": "observe-rules",
+   "values": [
+    "1800",
+    "130",
+    "3",
+    "5000"
+   ],
+   "source": "india/observe.py",
+   "needles": [
+    "MAX_AGE = 1800",
+    "0 < x <= 130",
+    "count < 3",
+    "limit=5000"
+   ]
+  },
+  {
+   "id": "archive-frames",
+   "values": [
+    "167",
+    "4800"
+   ],
+   "source": "india/pipeline.py",
+   "needles": [
+    "files[-167:]",
+    "> 4800"
+   ]
+  },
+  {
+   "id": "api-limits",
+   "values": [
+    "1000",
+    "120",
+    "50",
+    "8",
+    "9999"
+   ],
+   "source": "nito-zenin/web/coordination.py",
+   "needles": [
+    "trips: int = Field(ge=1, le=1000)",
+    "Query(ge=0, le=120)",
+    "max_length=50",
+    "max_length=8",
+    "le=9999"
+   ]
+  }
+ ],
+ "generated": [
+  {
+   "chart": "allocator-trace",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/coordination.py",
+    "experiments/herding_providers.py"
+   ],
+   "checks": [
+    {
+     "source": "research/2026-12-20/21-herding-providers.md",
+     "needles": [
+      "33"
+     ]
+    }
+   ]
+  },
+  {
+   "chart": "auc-dumbbell",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/results/metrla_eval.json"
+   ]
+  },
+  {
+   "chart": "collection-timeline",
+   "command": "nito-zenin/tools/export_technical_data.py status",
+   "inputs": [
+    "india/status_snapshot.py",
+    "archive history (counts only)"
+   ]
+  },
+  {
+   "chart": "cusum-delay-ecdf",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/patterns.py",
+    "experiments/detector_compare.py"
+   ],
+   "checks": [
+    {
+     "source": "research/2026-12-20/11-detector-comparison.md",
+     "needles": [
+      "| 20 | 0.40->0.24 | ShareMonitor | 8 | 34.5% | 0.35 |",
+      "| 20 | 0.40->0.24 | ShareCusum | 7 | 0.0% | 0.26 |"
+     ]
+    }
+   ]
+  },
+  {
+   "chart": "cusum-sweep",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/patterns.py",
+    "experiments/detector_compare.py"
+   ],
+   "checks": [
+    {
+     "source": "research/2026-12-20/11-detector-comparison.md",
+     "needles": [
+      "| 20 | 7 | 18 | 20.7 | 1,931 | 6 | 0 |",
+      "| 20 | **8 (pinned default)** | 9 | 10.6 | 3,784 | 7 | 0 |",
+      "| 20 | 9 | 3 | 6.1 | 6,512 | 8 | 0 |"
+     ]
+    }
+   ]
+  },
+  {
+   "chart": "cusum-trace",
+   "command": "nito-zenin/tools/export_technical_data.py sim",
+   "inputs": [
+    "controllers/patterns.py",
+    "experiments/detector_compare.py"
+   ]
+  },
+  {
+   "chart": "gate-features",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/results/metrla_mlp_vs_stmamba_gate.json"
+   ]
+  },
+  {
+   "chart": "mae-horizon-band",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/results/metrla_eval.json"
+   ]
+  },
+  {
+   "chart": "pr-all",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "pr-onset",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "reliability",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "roc-all",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
+   ]
+  },
+  {
+   "chart": "roc-onset",
+   "command": "nito-zenin/tools/export_technical_data.py eval",
+   "inputs": [
+    "research/2026-12-20/eval/bank_io.py",
+    "research/2026-12-20/eval/common.py",
+    "research/2026-12-20/eval/results/metrla_eval.json",
+    "eval cache bank_metrla_val.npz + metrla_val_repo_preds.npz"
    ]
   }
  ]

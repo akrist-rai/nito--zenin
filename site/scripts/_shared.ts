@@ -2,7 +2,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseDecisions, type Decision} from '../server/decisions';
-import {checkLinks, checkRegistry, CONTENT_DIR, loadPages, SITE_ROOT, type Page} from '../src/lib/content';
+import {checkLinks, checkRegistry, CONTENT_DIR, loadPages, MOVED, SITE_ROOT, SLUGS, type Page} from '../src/lib/content';
 
 export const REPO_ROOT = resolve(SITE_ROOT, '..');
 
@@ -63,6 +63,11 @@ export function runChecks(a: Args, opts: {requireFreshCopy: boolean}): Checked {
   const decisionFile = haveSource ? a.decision : copy;
   const pages = loadPages(a.content, {decisionFile});
   problems.push(...checkLinks(pages, a.content, {decisionFile}));
+  // Every old address keeps working: a moved slug must not also be a page, and must point at a page.
+  for (const [from, to] of Object.entries(MOVED)) {
+    if (SLUGS.includes(from) || from === 'index') problems.push(`MOVED: "${from}" is a page, so it cannot also be a moved address`);
+    if (!SLUGS.includes(to)) problems.push(`MOVED: "${from}" points to "${to}", which is not a page`);
+  }
   const explicit = process.env.NUMBERS_SOURCE_ROOT || undefined;
   const roots = [REPO_ROOT, explicit].filter((r): r is string => !!r);
   const reg = checkRegistry(a.content, roots, {explicitRoot: !!explicit, strict: a.strict});

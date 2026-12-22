@@ -85,20 +85,20 @@ test('The saved forecast is ordered and the published example is reproducible', 
   expect(data.point[0][0]).toBe(43.97);
 });
 test('Only the listed guides, their generated inputs and public assets ship', () => {
-  const guides = ['index', 'big-picture', 'scoreboard', 'model-ladder', 'herding', 'roadmap', 'findings', 'evidence', 'essays', 'why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data', 'route-lab', 'detector', 'forecasting-evidence', 'data-status', 'architecture', 'decision-log', 'trip-planner', 'routes', 'explorer', 'signals', 'forecasts', 'privacy', 'errors', 'glossary'].map((s) => s + '.md');
+  const guides = ['index', 'big-picture', 'scoreboard', 'program-map', 'request-lifecycle', 'allocator', 'detector', 'model-ladder', 'herding', 'how-we-collect-city-data', 'data-schema', 'api-reference', 'route-lab', 'inference-cost', 'evidence', 'reproduce', 'why-we-built-it', 'roadmap', 'decision-log', 'math', 'glossary', 'privacy'].map((s) => s + '.md');
   const at = (p: string) => resolve(site, p);
   // data/ and generated/ hold the inputs of the generated pages (see src/lib/generated.ts).
   expect(readdirSync(at('content')).sort()).toEqual([...guides, 'data', 'generated'].sort());
   expect(readdirSync(at('content/generated'))).toEqual(['decision.md']);
-  expect(readdirSync(at('content/data')).sort()).toEqual(['charts', 'data-status.json', 'decision-themes.json', 'numbers.json']);
+  expect(readdirSync(at('content/data')).sort()).toEqual(['charts', 'collection-log.json', 'data-status.json', 'decision-kinds.json', 'decision-themes.json', 'numbers.json', 'technical']);
   expect(readdirSync(at('content/data/charts')).every((f) => f.endsWith('.json'))).toBe(true);
   expect(existsSync(at('static/learning'))).toBe(false);
-  // The earlier rule kept all research and architecture talk out of the guide. The guide now carries the
-  // evidence on purpose (see decision log), but still ships no training-infrastructure or API-reference pages.
+  // The guide documents the training-data path and the planner API (D59), but never an account name, a private
+  // repository or a machine path, and links only to its own pages.
   // The header and footer live in src/lib/site.ts and the Svelte components; the home page is content/index.md.
   for (const file of [...guides.map((name) => at('content/' + name)), at('src/lib/site.ts'), at('src/lib/components/Nav.svelte'), at('src/lib/components/Footer.svelte')]) {
     const src = readFileSync(file, 'utf8');
-    expect(src, file).not.toMatch(/Kaggle|API reference|learning\//i);
+    expect(src, file).not.toMatch(/learning\/|akrist|nito-zenin-collector|\/run\/media|\/home\/|@gmail/i);
     for (const [, slug] of src.matchAll(/\/docs\/([\w-]+)/g)) expect(guides.includes(slug + '.md'), slug).toBe(true);
   }
 });

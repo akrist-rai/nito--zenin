@@ -2,6 +2,7 @@
 // the files are large and every page is already rendered to HTML.
 import type {Heading} from './markdown';
 import pagesJson from '#generated/pages.json';
+import movedJson from '#generated/moved.json';
 
 export type GuidePage = {
   slug: string; title: string; date: string; description: string; group: string; order: number; html: string; tldr: string;
@@ -10,6 +11,9 @@ export type GuidePage = {
 };
 
 export const allPages = pagesJson as unknown as GuidePage[];
+/** Old addresses that now point at another page: each builds a short page that refreshes to its target. */
+export const movedPages = movedJson as {slug: string; target: string; title: string}[];
+export const movedBySlug = (slug: string) => movedPages.find((m) => m.slug === slug);
 export const HOME_SLUG = 'index';
 
 /** Reading order, home excluded (the old guide's getPages()). */

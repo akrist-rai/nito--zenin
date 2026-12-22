@@ -11,7 +11,7 @@ decisions: D09, D11, D26, D48, D49
 
 :::metrics
 0% | of sudden drops missed by the new detector, against 34.5% for the old rule | simulated | /docs/detector/ | + 20 choices per window
-9.09% | saved against a herd on the fastest route | simulated | /docs/findings/#baseline | + 40 of 40 runs
+9.09% | saved against a herd on the fastest route | simulated | /docs/scoreboard/#coordination | + 40 of 40 runs
 0.18% | saved against softmax riders at an assumed 30 s | simulated | /docs/scoreboard/#sensitivity | = a tie, not a win
 0 | apps connected | not-built | /docs/roadmap/ |
 :::

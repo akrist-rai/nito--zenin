@@ -311,3 +311,57 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The site has no dark theme, and adding one is a site-wide design change better made once in the Svelte rewrite. Charts that rely on colour alone would fail colour-blind readers and print.
 **Considered.** A `prefers-color-scheme` block for the charts only (rejected: dark charts on a white page).
 **Cost if wrong.** Readers who prefer dark mode get a light page, as today.
+
+## D53 · 2026-12-21 19:32 · [site] Add numeric chart types, MathML formulas and walkthroughs to the build-time toolkit
+**Decision.** `src/lib/charts.ts` gains five forms (an `xy` curve chart with bands, log axes, step curves and reference lines; a labelled `scatter` with an optional path; `dumbbell`; grouped or stacked `bars`; an annotated `timeline`) and a diverging `heat`. `src/lib/math.ts` compiles a small TeX subset to MathML for a new `:::math` block and inline `\( … \)`. A `:::walkthrough` block puts a diagram with numbered markers beside a numbered list, and the build fails unless the numbers match one to one.
+**Why.** The technical pages need ROC, precision-recall, reliability and error curves, detector traces and formulas. Native MathML and build-time SVG strings need no script, font or request and move unchanged to the Svelte rewrite; a diagram whose markers must match its text keeps figure and explanation in step.
+**Considered.** A maths library such as KaTeX or MathJax (rejected: a runtime or a font, and the formulas are few); raster plots from the research folder (rejected: no text alternative, some have cut-off titles); free-text figure captions (rejected: they drift from the figure).
+**Cost if wrong.** The TeX subset is small: an unsupported command fails the build and needs code. MathML rendering differs slightly between browsers.
+
+## D54 · 2026-12-21 19:32 · [site, data] Generate the technical chart data from the repository's own code and the evaluation caches, never by hand
+**Decision.** `nito-zenin/tools/export_technical_data.py` writes the CUSUM trace, delay distribution and threshold sweep, the allocator trace, the worked examples, the model facts and the API examples (`sim`, from the controllers, the model code and an in-process test client), the ROC, precision-recall, reliability and error-band curves (`eval`, from the saved METR-LA evaluation caches) and the collection timeline (`status`, from the archive's file names). Each spec carries a provenance block; the registry lists it with the command, and tests re-check its key values against the research notes (for example the threshold sweep against note 11).
+**Why.** Curves have hundreds of points that cannot be pinned one by one, and copying them by hand would invite drift. Re-running the code that produced the notes gives the same numbers and a way to refresh them.
+**Considered.** Pinning every point in the registry (rejected: thousands of entries that say nothing); embedding the research PNGs (rejected, as in D53).
+**Cost if wrong.** A change to the controllers changes the curves only when someone re-runs the tool; the checks catch a drift in the values the notes report, not in every point.
+
+## D55 · 2026-12-21 19:32 · [site] Organise the guide by how the program is built, and keep every old address working
+**Decision.** The guide is regrouped into Start here, How it is built (program map, request lifecycle, allocator, detector, forecaster and model ladder, herding), Data (collection, schema), Serving (API reference, planner and Route lab, inference cost), Evidence (claims ledger, reproduce), Why (rationale, roadmap, engineering journal) and Reference. Fourteen pages were merged into these; each old address still builds a short page that links and refreshes to the page now holding its content.
+**Why.** The earlier essays and help pages told the story twice and the program's structure not at all. A reader who wants to know how a rider becomes a route, or how a snapshot becomes a training pair, now finds one page with the diagram and the code names.
+**Considered.** Keeping the essays as a separate group (rejected: they repeated the evidence pages); deleting the old addresses (rejected: links in notes and messages would break).
+**Cost if wrong.** Readers who liked the narrative essays find their content split across technical pages; the moved pages keep the links alive, not the prose.
+
+## D56 · 2026-12-21 19:32 · [site] Explain design decisions on a rationale page and keep the full log as an engineering journal
+**Decision.** A new page, "Why we built it this way", explains the main engineering choices as cards (problem, options, choice, evidence with its status, cost if wrong, decision links). The decision log stays, renamed Engineering journal, and folds the entries about how the work was run. Which entries are design and which are process lives in `content/data/decision-kinds.json`, keyed by number, so `decision.md` is not edited; an entry without a kind fails the build. Private names stay redacted when rendering.
+**Why.** The log records everything in the order it happened, including branch and restart choices; a reader asking why the system looks the way it does needs the dozen decisions that shaped it, with their evidence.
+**Considered.** Tagging kinds inside `decision.md` titles (rejected: it rewrites old entries); dropping process entries from the site (rejected: the journal is the audit trail).
+**Cost if wrong.** The rationale page is curated, so it can lag the log; every card links its entries, and the journal is complete.
+
+## D57 · 2026-12-21 19:32 · [site] Enforce a text-light rule: at most 120 words of prose between two visuals
+**Decision.** A test counts the words of consecutive paragraphs and lists between two visual blocks on every page and fails above 120. Every page opens with a tl;dr and metric cards and has a figure on its first screen; walkthroughs are used for the program map, the request lifecycle, the allocator, the detector, the data pipeline and the model internals.
+**Why.** Long prose hid the structure of the program; a figure with a short numbered explanation is quicker to check and harder to overclaim in.
+**Considered.** A style note without a test (rejected: it drifts); a lower limit (rejected: some caveats need a paragraph).
+**Cost if wrong.** Some explanations are split into lists or tables where a paragraph would read better.
+
+## D58 · 2026-12-21 19:32 · [data, site] Refresh the data status to 19:22 IST and show the collection timeline from the archive's file names
+**Decision.** `content/data/data-status.json` was regenerated with `india.status_snapshot` from the local archive at 19:22 IST: 46 to 48 snapshots and 20 to 24 usable pairs per city, Mumbai at tier 2, still no night pairs. A timeline chart of when each city was collected is generated from the snapshot file names only (no feed content), split where two snapshots are more than 80 minutes apart.
+**Why.** The pages describe the data pipeline in detail; the counts beside it should be today's. The timeline shows the night gaps that the counts only imply.
+**Considered.** Leaving the 14:40 snapshot (rejected: stale by five hours); adding the cloud collector's snapshots (rejected: they are kept private, D32).
+**Cost if wrong.** The counts are a snapshot and age; the page states the time.
+
+## D59 · 2026-12-21 19:32 · [site] Let the guide document the training-data path and the planner's API, with private names kept out
+**Decision.** The rule that the guide ships no training-infrastructure or API-reference page is lifted. The data pages name the notebook platform where the models are trained, and an API reference documents every endpoint of `nito-zenin/web/server.py` with responses recorded in-process from the repository's test fixture. Account names, private repository names and local paths remain forbidden on every page, and a test checks it.
+**Why.** The technical pages explain how data becomes a model and how the planner answers; leaving out the training step and the API would leave the diagrams unexplained.
+**Considered.** Keeping the old rule and describing the training step without naming it (rejected: vaguer and no safer).
+**Cost if wrong.** Documented endpoints become a promise; the reference says they are a local, unauthenticated development API.
+
+## D60 · 2026-12-22 00:30 · [data] Refresh the data pages to 00:23 IST and pin collector events to an operations record
+**Decision.** `data-status.json` and the collection timeline were regenerated from the archive with `india.status_snapshot` and the export tool, which only read the archive: 49 to 52 snapshots and 21 to 25 pairs per city, tiers 1 and 2, still no night pair. The events that no file in the archive records were entered in `nito-zenin/content/data/collection-log.json` and pinned from there: the three scheduled cloud runs (16:41, 17:20, 18:56 IST), the merge of 22 cloud frames at 19:20 IST, and the local restart at 00:18 IST. The cloud schedule is now reported as fired, and as far below the planned 40 runs a day.
+**Why.** The pages said the schedule had not fired, which is no longer true. Frames record their times but not their collector, so the run times are cross-checked against frames collected at 16:41, 17:20 and 18:57 IST rather than proven by them.
+**Considered.** Hand-typing the new counts (rejected: the status tool exists and the test compares the page with its output); leaving the schedule as unproven (rejected: three runs are on record).
+**Cost if wrong.** If a merged frame came from the laptop rather than the cloud, the cloud run count is overstated by the operations record; the page states only what the record says.
+
+## D61 · 2026-12-22 01:05 · [data] Describe the cloud schedule as a request, and its fired runs as the measurement
+**Decision.** Every page and diagram that said the cloud job "runs every 36 minutes" now says the cron asks for a run about every 36 minutes (assumed) and that GitHub fired 3 scheduled runs in the first 10 hours (measured), with gaps of 39 and 96 minutes, so the cloud alone produced no 60 to 80 minute pair. The simulated "about 16 pairs a day" is labelled as what the schedule would give if it fired on time.
+**Why.** A cron line is a request to a free scheduler that may delay or drop runs; the record shows it did.
+**Considered.** Keeping "every 36 minutes" with a footnote (rejected: the headline would still overstate it).
+**Cost if wrong.** If later days fire closer to the request, the pages understate the cloud collector until refreshed.

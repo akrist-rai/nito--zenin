@@ -28,4 +28,10 @@
   /* the hand-drawn figures are black ink: keep them on a paper-coloured card so the look is unchanged */
   .post figure.diagram svg {background:#fafaf5;border:1px solid var(--rule)}
   .post figure.annotated figcaption.acap {background:#07070b}
+  /* technical blocks: formulas, walkthrough markers, the chart bands and spans that carry a literal light fill */
+  .post figure.formula {background:#1b1b26}
+  .wt-item {color:var(--soft)}
+  .wt-n {background:var(--ink);color:var(--paper)}
+  .viz-diag, .viz-db {stroke:#6d6d80}
+  .viz-span-main {fill:#1d2a45} .viz-span-accent {fill:#432616} .viz-span-second {fill:#0f3a33} .viz-span-muted {fill:#2b2b3a}
 }

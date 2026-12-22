@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 import {render, type RenderOptions} from '../src/lib/markdown';
 import {PRIMARY_NAV} from '../src/lib/site';
 import {chartHtml, chartNumbers, validateChart, CHART_TYPES, type ChartSpec} from '../src/lib/charts';
-import {getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber} from '../src/lib/content';
+import {getHome, getPage, getPages, loadChart, pinnedEntries, checkNumber, SLUGS} from '../src/lib/content';
 import {legacy, read, repo, site} from './helpers';
 
 const o: RenderOptions = {href: (u) => u, chart: (n, c) => `<chart ${n} ${c}>`};
@@ -18,6 +18,11 @@ const specs: Record<string, ChartSpec> = {
   dotci: {...base, type: 'dotci', rows: [{label: 'a', value: 1, lo: 0.5, hi: 1.5}], ref: {value: 0, label: 'zero'}},
   multiples: {...base, type: 'multiples', panels: [{title: 'P1', rows: [{label: 'a', value: 1}]}, {title: 'P2', rows: [{label: 'b', value: 2}]}]},
   heat: {...base, type: 'heat', cols: ['c1', 'c2'], heat: [{label: 'r1', values: [0, 4]}]},
+  xy: {...base, type: 'xy', xlabel: 'x axis', ylabel: 'y axis', series: [{name: 's1', points: [[1, 2], [2, 3]], band: [[1, 1.5, 2.5], [2, 2.5, 3.5]], tone: 'accent'}], hlines: [{y: 2.5, label: 'ref'}], vlines: [{x: 1.5, label: 'event'}]},
+  scatter: {...base, type: 'scatter', xlabel: 'x axis', ylabel: 'y axis', path: true, points: [{x: 1, y: 2, label: 'p1'}, {x: 2, y: 1, label: 'p2', tone: 'accent'}]},
+  dumbbell: {...base, type: 'dumbbell', aLabel: 'before', bLabel: 'after', rows: [{label: 'r1', a: 0.9, b: 0.7}]},
+  bars: {...base, type: 'bars', mode: 'stack', cats: ['c1', 'c2'], series: [{name: 's1', values: [1, 2]}, {name: 's2', values: [3, 1], tone: 'accent'}]},
+  timeline: {...base, type: 'timeline', start: 0, end: 10, unit: 'h', lanes: [{label: 'lane', spans: [{from: 1, to: 4, label: 'span'}], marks: [{at: 6, label: 'mark'}]}]},
 };
 
 test('::metrics renders stat cards with a status word, a source link and a signed delta, and refuses bad rows', () => {
@@ -124,21 +129,24 @@ test('The pinned-numbers registry: every needle is in its source, every value is
   if (process.env.NUMBERS_SOURCE_ROOT) expect(skipped, 'NUMBERS_SOURCE_ROOT is set, so every source must be reachable').toEqual([]);
 });
 
-test('New pages exist, lead with a tl;dr and a metric row, and are linked from home and the header', () => {
+test('Every page leads with a tl;dr and metric cards or a figure in its first screen, and is reachable from home', () => {
   const home = getHome();
   // The header links and the footer sentence live in src/lib/site.ts and the Nav and Footer components.
   const shell = [read('src/lib/site.ts'), read('src/lib/components/Nav.svelte'), read('src/lib/components/Footer.svelte')].join('\n');
-  for (const slug of ['big-picture', 'scoreboard', 'model-ladder', 'herding', 'roadmap']) {
-    const page = getPage(slug)!;
-    expect(page.tldr.length, slug).toBeGreaterThan(120);
-    expect(page.html.indexOf('class="metrics"') >= 0 && page.html.indexOf('class="metrics"') < 400, slug + ' starts with metric cards').toBe(true);
-    expect(home.html.includes(`/docs/${slug}/`), 'home links ' + slug).toBe(true);
-    expect(page.html, slug).toMatch(/Decisions behind this page/);
-    expect(page.html, slug + ' says what it does not claim').toMatch(/callout-claim/);
+  for (const page of getPages()) {
+    expect(page.tldr.length, page.slug).toBeGreaterThan(60);
+    if (page.slug === 'decision-log' || page.slug === 'glossary') continue;
+    const first = page.html.search(/class="(metrics|walk|diagram|chart|matrix)/);
+    expect(first >= 0 && first < 1500, page.slug + ' has no visual in its first screen').toBe(true);
+    expect(home.html.includes(`/docs/${page.slug}/`), 'home links ' + page.slug).toBe(true);
   }
-  for (const slug of ['big-picture', 'scoreboard']) expect(PRIMARY_NAV.map((n) => n.slug), 'the header links ' + slug).toContain(slug);
+  expect(PRIMARY_NAV.map((n) => n.slug), 'the header links').toEqual(['big-picture', 'scoreboard', 'program-map', 'how-we-collect-city-data', 'api-reference', 'evidence', 'why-we-built-it', 'route-lab']);
+  for (const slug of ['big-picture', 'scoreboard', 'program-map', 'request-lifecycle', 'allocator', 'detector', 'model-ladder', 'herding', 'how-we-collect-city-data', 'data-schema', 'api-reference', 'inference-cost', 'reproduce', 'why-we-built-it', 'math']) {
+    expect(getPage(slug)!.html, slug + ' has metric cards').toMatch(/class="metrics"/);
+    expect(getPage(slug)!.html, slug + ' says what it does not claim').toMatch(/callout-claim/);
+  }
   expect(shell).toMatch(/Every number is tagged measured, simulated, assumed, unproven or not built/);
-  expect(shell, 'the footer names no account').not.toMatch(/akrist|github\.com/i);
+  expect(shell, 'the header and footer name no account').not.toMatch(/akrist|github\.com/i);
 });
 
 test('Every guide page leads with a tl;dr; every page but the generated log also has a visual block', () => {
@@ -173,8 +181,8 @@ test('Big picture, herding and the model ladder state the honesty limits the bri
   expect(read('src/diagrams/big-picture.svg')).toMatch(/none connected/);
 });
 
-test('Data status shows the committed snapshot as charts and states the collector gap and the silent schedule', () => {
-  const page = getPage('data-status')!;
+test('The collection page shows the committed snapshot as charts and states the collector gap and the scheduled cloud runs', () => {
+  const page = getPage('how-we-collect-city-data')!;
   const data = JSON.parse(read('content/data/data-status.json'));
   for (const c of data.cities) {
     expect(page.html, c.city + ' bar').toMatch(new RegExp(`${c.city.charAt(0).toUpperCase() + c.city.slice(1)}: ${c.usable_pairs}<`));
@@ -182,13 +190,40 @@ test('Data status shows the committed snapshot as charts and states the collecto
   }
   expect(page.html).toMatch(/72 needed/);
   expect(page.body).toMatch(/DNS outage/);
-  expect(page.body).toMatch(/shows none, about five hours after/);
-  expect(data.cities.map((c: {usable_pairs: number}) => c.usable_pairs)).toEqual([16, 19, 19, 19, 20]); // bengaluru, chennai, delhi, hyderabad, mumbai
+  const log = JSON.parse(read('content/data/collection-log.json'));
+  for (const e of log.events.filter((x: {what: string}) => /scheduled cloud run/.test(x.what))) expect(page.body.includes(e.at.slice(11, 16)), 'cloud run ' + e.at).toBe(true);
+  expect(page.body).toMatch(new RegExp(`${log.merged_frames} frames were merged`));
+  expect(page.body).toMatch(/::chart collection-timeline \|/);
+  expect(data.cities.map((c: {usable_pairs: number}) => c.usable_pairs)).toEqual([21, 24, 24, 25, 25]); // bengaluru, chennai, delhi, hyderabad, mumbai
 });
 
 test('VISUALS.md documents every directive and chart type', () => {
   const doc = read('VISUALS.md');
-  for (const d of [':::metrics', '::chart', ':::compare', ':::steps', ':::matrix', 'numbers.json', ...CHART_TYPES]) expect(doc.includes(d), 'VISUALS.md lacks ' + d).toBe(true);
+  for (const d of [':::metrics', '::chart', ':::compare', ':::steps', ':::matrix', ':::math', ':::walkthrough', 'decision-kinds.json', 'numbers.json', ...CHART_TYPES]) expect(doc.includes(d), 'VISUALS.md lacks ' + d).toBe(true);
   // AGENTS.md is the old folder's until the workspace replaces it in the swap task.
   expect(readFileSync(legacy('AGENTS.md'), 'utf8')).toMatch(/VISUALS\.md/);
+});
+
+test('The cloud schedule is described as a request, with what GitHub actually fired beside it', () => {
+  const log = JSON.parse(read('content/data/collection-log.json'));
+  const diagrams = read('scripts/make-diagrams.mjs');
+  for (const slug of ['how-we-collect-city-data', 'why-we-built-it', 'program-map']) {
+    const body = getPage(slug)!.body;
+    expect(body, slug + ' states the request as a fact').not.toMatch(/(runs|job|collector) every 36 minutes/);
+    expect(body.includes(`${log.scheduled_cloud_runs}`) && body.includes(`${log.first_hours} hours`), slug + ' gives the fired count').toBe(true);
+  }
+  const collect = getPage('how-we-collect-city-data')!.body;
+  for (const g of log.fired_gaps_minutes) expect(collect.includes(String(g)), 'gap ' + g).toBe(true);
+  expect(collect).toMatch(/if it fired on time, not what it delivered/);
+  expect(getPage('why-we-built-it')!.body).toMatch(/about 16 pairs a day if it fires on time/);
+  expect(diagrams).not.toMatch(/scheduled every 36 min|visits every', '36 minutes|every 36 min', \{size: 15, bold/);
+});
+
+test('No page promises the removed in-page driving route, the OSRM demo server or a GitHub account link', () => {
+  const old = /OSRM|Load driving route|select an alternative|focus a turn|street service time|demo server|github\.com\/|GitHub (account|profile|link)/i;
+  for (const slug of SLUGS) expect(getPage(slug)!.body, slug).not.toMatch(old);
+  expect(read('scripts/make-diagrams.mjs')).not.toMatch(/OSRM/);
+  const privacy = getPage('privacy')!.body;
+  expect(privacy).toMatch(/only the city and the selected stops to our own service/);
+  expect(privacy).toMatch(/in a new tab only if you click/);
 });

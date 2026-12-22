@@ -1,0 +1,42 @@
+{
+ "type": "bars",
+ "mode": "stack",
+ "title": "Server time of one forecast request on the MLP path (p50, ms)",
+ "desc": "Stacked bars of server-side time for one MLP forecast request, median of 150 real validation histories. Today: validating the request 0.14 ms, running the model 0.79 ms, rendering the JSON 2.84 ms, so three quarters of the time is JSON. With the orjson renderer the same bytes take 0.15 ms. Measured on one shared laptop CPU.",
+ "status": "measured",
+ "source": {
+  "label": "report 03 section 2.2",
+  "href": "/docs/inference-cost/#where"
+ },
+ "digits": 2,
+ "cats": [
+  "today, stdlib json",
+  "orjson render (measured alone)"
+ ],
+ "series": [
+  {
+   "name": "validate",
+   "values": [
+    0.14,
+    0.14
+   ],
+   "tone": "muted"
+  },
+  {
+   "name": "model",
+   "values": [
+    0.79,
+    0.79
+   ],
+   "tone": "second"
+  },
+  {
+   "name": "render JSON",
+   "values": [
+    2.84,
+    0.15
+   ],
+   "tone": "accent"
+  }
+ ]
+}

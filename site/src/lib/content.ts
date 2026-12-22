@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {inline, renderMarkdown, type Heading, type RenderOptions} from './markdown';
-import {dataStatusMarkdown, decisionListHtml, decisionLogMarkdown, parseDecisions, type DataStatus} from './generated';
+import {dataStatusMarkdown, decisionListHtml, decisionLogMarkdown, parseDecisions, type DataStatus, type DecisionKind} from './generated';
 import {chartHtml, chartNumbers, validateChart, type ChartSpec} from './charts';
 
 export type Page = {
@@ -38,18 +38,33 @@ export const CONTENT_DIR = path.join(SITE_ROOT, 'content');
 const BASE = process.env.BASE_PATH || '';
 const PLANNER = process.env.PLANNER_URL?.replace(/\/+$/, '') || 'http://127.0.0.1:8787';
 
-export const GROUPS = ['Start here', 'Essays', 'The idea and the evidence', 'Using the planner', 'Help'];
+export const GROUPS = ['Start here', 'How it is built', 'Data', 'Serving', 'Evidence', 'Why', 'Reference'];
 export const SLUGS = [
-  'big-picture', 'scoreboard', 'findings', 'evidence',
-  'essays', 'why-not-one-model', 'why-the-first-number-was-too-good', 'catching-the-sudden-dodge', 'how-we-collect-city-data',
-  'route-lab', 'herding', 'detector', 'model-ladder', 'forecasting-evidence', 'data-status', 'architecture', 'roadmap', 'decision-log',
-  'trip-planner', 'routes', 'explorer', 'signals', 'forecasts',
-  'privacy', 'errors', 'glossary',
+  'big-picture', 'scoreboard',
+  'program-map', 'request-lifecycle', 'allocator', 'detector', 'model-ladder', 'herding',
+  'how-we-collect-city-data', 'data-schema',
+  'api-reference', 'route-lab', 'inference-cost',
+  'evidence', 'reproduce',
+  'why-we-built-it', 'roadmap', 'decision-log',
+  'math', 'glossary', 'privacy',
 ];
+
+// Pages that were merged into others when the guide was reorganised around the program's structure (D55).
+// Each old URL still builds: a short page that points to, and refreshes to, the page that now holds its content.
+export const MOVED: Record<string, string> = {
+  findings: 'scoreboard', 'why-the-first-number-was-too-good': 'scoreboard',
+  essays: 'why-we-built-it', 'why-not-one-model': 'allocator', 'catching-the-sudden-dodge': 'detector',
+  'forecasting-evidence': 'model-ladder', 'data-status': 'how-we-collect-city-data', architecture: 'program-map',
+  'trip-planner': 'route-lab', routes: 'route-lab', explorer: 'route-lab', signals: 'route-lab', forecasts: 'route-lab',
+  errors: 'route-lab',
+};
 
 // The pinned-numbers registry: every number a chart or a metric card shows must be listed here with the file
 // that reports it and the exact text it appears in (tests/visuals.test.ts checks each entry against its source).
 export type PinnedEntry = {id: string; values: string[]; source: string; needles: string[]; untracked?: boolean};
+// Chart specs written by tools/export_technical_data.py from the repo's own code or the eval harness. Their numbers
+// are pinned by the generated file itself; the registry lists each file with the command and inputs that made it.
+export type GeneratedEntry = {chart: string; command: string; inputs: string[]; checks?: {source: string; needles: string[]}[]};
 
 type Ctx = {
   dir: string; diagrams: string; staticDir: string; decisionFile: string; base: string; planner: string;
@@ -66,11 +81,16 @@ const makeCtx = (contentDir: string, o: LoadOptions = {}): Ctx => {
   ctx.options = {
     checkNumber: (value, where) => checkNumberIn(ctx, value, where),
     chart: (name, caption) => chartHtml(name, loadChartIn(ctx, name).spec, caption, ctx.options.href),
-    decisions: () => decisionListHtml(decisionSource(ctx), ctx.options, themeTable(ctx)),
+    decisions: () => decisionListHtml(decisionSource(ctx), ctx.options, themeTable(ctx), decisionKinds(ctx)),
     href: (url) => {
       if (url === '{{planner}}') return ctx.planner + '/planner/';
       if (url === '{{lab}}') return ctx.planner + '/lab/';
       return url.startsWith('/') && !url.startsWith('//') ? ctx.base + url : url;
+    },
+    diagramSvg: (name) => {
+      const file = path.join(ctx.diagrams, name + '.svg');
+      if (!fs.existsSync(file)) throw new Error(`Unknown diagram "${name}": no ${path.relative(ctx.dir, file)}`);
+      return fs.readFileSync(file, 'utf8').trim();
     },
     diagram: (name, caption) => {
       const file = path.join(ctx.diagrams, name + '.svg');
@@ -88,8 +108,10 @@ const decisionSource = (ctx: Ctx): string => {
   if (!fs.existsSync(ctx.decisionFile)) throw new Error(`Missing ${ctx.decisionFile}: run bun run sync`);
   return fs.readFileSync(ctx.decisionFile, 'utf8');
 };
+const decisionKinds = (ctx: Ctx): Record<string, DecisionKind> => readJson(ctx, 'data', 'decision-kinds.json').kinds;
 const dataStatus = (ctx: Ctx): DataStatus => readJson(ctx, 'data', 'data-status.json');
 
+const generatedEntriesIn = (ctx: Ctx): GeneratedEntry[] => readJson(ctx, 'data', 'numbers.json').generated ?? [];
 const pinnedEntriesIn = (ctx: Ctx): PinnedEntry[] => readJson(ctx, 'data', 'numbers.json').numbers;
 const pinnedIn = (ctx: Ctx) => (ctx.pinned ??= new Set(pinnedEntriesIn(ctx).flatMap((e) => e.values.map((v) => Number(v.split('=')[0].replace(/[,%+]/g, '').replace('−', '-'))))));
 export const numbersIn = (text: string): number[] => [...text.matchAll(/[-−]?\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, '').replace('−', '-')));
@@ -118,6 +140,12 @@ function loadChartIn(ctx: Ctx, name: string): {spec: ChartSpec; bound: boolean} 
   if (!fs.existsSync(file)) throw new Error(`Unknown chart "${name}": no content/data/charts/${name}.json`);
   const b = bindChart(ctx, JSON.parse(fs.readFileSync(file, 'utf8')));
   validateChart(name, b.spec);
+  if (b.spec.provenance) {
+    // A generated spec is pinned by its provenance: the registry must list it with the command that made it.
+    const g = generatedEntriesIn(ctx).find((e) => e.chart === name);
+    if (!g || g.command !== b.spec.provenance.generated_by) throw new Error(`Chart ${name}: generated spec is not listed in numbers.json "generated" with its command`);
+    return {spec: b.spec, bound: true};
+  }
   if (!b.bound) for (const n of chartNumbers(b.spec)) checkNumberIn(ctx, String(n), `Chart ${name}`);
   return b;
 }
@@ -281,6 +309,7 @@ const site = () => (defaults ??= (() => {
   return {ctx, pages: ['index', ...SLUGS].map((slug) => parse(ctx, slug + '.md')).sort((a, b) => a.order - b.order)};
 })());
 
+export const generatedEntries = (): GeneratedEntry[] => generatedEntriesIn(site().ctx);
 export const pinnedEntries = (): PinnedEntry[] => pinnedEntriesIn(site().ctx);
 export const checkNumber = (value: string, where: string): void => checkNumberIn(site().ctx, value, where);
 export const loadChart = (name: string): {spec: ChartSpec; bound: boolean} => loadChartIn(site().ctx, name);
@@ -295,4 +324,34 @@ export function getPage(slug: string): Page | undefined {
 
 export function getHome(): Page {
   return site().pages.find((p) => p.slug === 'index') as Page;
+}
+
+// The text-light rule: words of consecutive prose (paragraphs and lists) between two visual blocks. Tests keep every
+// run at or under PROSE_LIMIT words, so the text explains the figures instead of replacing them.
+export const PROSE_LIMIT = 120;
+const VISUAL = /^<(figure|div class="(metrics-wrap|compare-wrap|steps-wrap|callout|aside|diagram|declog)|table|svg|pre|details)/;
+export function proseRuns(html: string): number[] {
+  const runs: number[] = [];
+  let cur = 0;
+  // a code block keeps its newlines; fold it onto one line so its contents are not counted as prose
+  const lines = html.replace(/<pre[\s\S]*?<\/pre>/g, (m) => m.replace(/\n/g, ' ')).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const b = lines[i].trim();
+    if (!b) continue;
+    const m = b.match(VISUAL);
+    if (m || /^<h[23]\b/.test(b)) {
+      if (cur) runs.push(cur);
+      cur = 0;
+      // a visual block whose rendered body spans several lines (a callout with paragraphs): skip to its end
+      const tag = m ? (b.match(/^<([a-z]+)/) as RegExpMatchArray)[1] : '';
+      const count = (s: string) => (s.match(new RegExp(`<${tag}\\b`, 'g')) || []).length - (s.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+      let depth = tag ? count(b) : 0;
+      while (depth > 0 && i + 1 < lines.length) depth += count(lines[++i]);
+      continue;
+    }
+    const text = b.replace(/<math\b[\s\S]*?<\/math>/g, ' x ').replace(/<[^>]+>/g, ' ');
+    cur += (text.match(/[A-Za-z0-9][\w'’.,%-]*/g) || []).length;
+  }
+  if (cur) runs.push(cur);
+  return runs;
 }

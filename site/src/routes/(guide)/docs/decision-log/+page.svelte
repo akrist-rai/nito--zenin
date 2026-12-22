@@ -10,5 +10,5 @@
   <meta name="description" content={data.page.description} />
 </svelte:head>
 <Doc title={data.page.title} group={data.page.group} date={data.page.date} dateLabel={data.page.dateLabel} meta={data.page.meta} tldr={data.page.tldr} html="" prev={data.prev} next={data.next}>
-  <DecisionLog rows={data.rows} chips={data.chips} before={data.before} after={data.after} />
+  <DecisionLog rows={data.rows} process={data.process} processSummary={data.processSummary} chips={data.chips} before={data.before} after={data.after} />
 </Doc>
