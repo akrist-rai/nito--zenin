@@ -436,3 +436,9 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Decision.** `deployment-documentation/site`, `deployment-documentation/build` and the folder README are deleted. The SvelteKit app in `deployment-documentation/app` is the only documentation site in the repository, and the tests that checked the old pages went with them.
 **Why.** The owner removed them: the app replaced them, and nothing published or built from them any more.
 **Cost if wrong.** D73's way back is now git history: `git revert` of the merge, or the tag `site-v1`, brings the folders back.
+
+## D75 · 2026-12-23 · [site] Show the trained model and the allocator on real street maps, and publish one recorded hour of METR-LA for it
+**Decision.** On the landing page, the forecast bars become a map of Los Angeles that shows one hour as the trained ST-Mamba reads it, weighs it and forecasts it. The cost curve and the shared junction become six bridges of Ahmedabad, each trip alone and then all as one. `scripts/morning.py` writes the hour's speeds, the forecast and the attention weights to `morning.json`; the prepared dataset and the checkpoint stay out of the repository.
+**Why.** The owner liked the street maps and not the charts. METR-LA is CC BY 4.0, so one hour can be published with credit. The hour, Thursday 24 May 2012 at 7:00, was picked because a jam forms in it, and the page says so and gives the error over all validation days beside it.
+**Considered.** The Indian bus speeds for the same scene (not done: D32 keeps the feed data unpublished).
+**Cost if wrong.** The hour is a validation hour and a chosen one, so it shows how the model works, not how well. In Ahmedabad only the streets are real: room, speeds and demand are assumed. Each scene is its own merge and can be reverted alone.
