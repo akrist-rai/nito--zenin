@@ -17,7 +17,7 @@ The build also leaves a forwarding page at each address of the previous site (`c
 
 | Address | What is there | Source |
 | --- | --- | --- |
-| `/` | Landing page | `src/routes/+page.svelte` |
+| `/` | Landing page: one set of dots, six scenes | `src/routes/+page.svelte`, `src/lib/landing/dots.js` |
 | `/city` | The city: close streets, compare routing, print a poster | `src/routes/city/+page.svelte`, `src/lib/city.js`, `src/lib/citydraw.js` |
 | `/proof` | The allocator on published networks, run live | `src/routes/proof/+page.svelte`, `src/lib/assign.js`, `static/rebalance.py` |
 | `/docs`, `/docs/<name>` | Documentation | `src/lib/content/*.html`, `src/lib/pages.json` |

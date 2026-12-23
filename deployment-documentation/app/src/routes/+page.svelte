@@ -1,54 +1,254 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
-  import Swarm from '#lib/components/Swarm.svelte';
+  import { dots } from '#lib/landing/dots.js';
+  import { model, unchanged, overall } from '#lib/landing/forecast.js';
+  import { simulate } from '#lib/allocation.js';
   import { hold } from '#lib/hold.js';
 
-  let held = $state(false);
-  let peek = $state(false);
-  let touched = false;
-  const one = $derived(held || peek);
+  let main;
+  let scene = $state('hold');
+  let progress = $state(0);
 
-  // show the other side once, for anyone who has not tried holding yet
+  // hold: the jam becomes one
+  let held = $state(false), peek = $state(false), touched = false;
+  const one = $derived(held || peek);
+  const set = (v) => { touched = true; peek = false; held = v; };
+
+  // forecast: first the naive guess, then the model takes the red part away
+  const phase = $derived(scene === 'forecast' && progress > 0.4 ? 1 : 0);
+  let column = $state(-1);
+  const less = Math.round((1 - overall.model / overall.unchanged) * 100);
+
+  // price: scrolling fills the road
+  const load = $derived(scene === 'price' ? Math.min(1, progress * 1.15) : 0);
+  const feel = $derived(1 + 0.35 * load * load), cost = $derived(1 + 1.05 * load * load);
+
+  // split: the allocation rule itself, run here
+  let trips = $state(32), alone = $state(false);
+  const plan = $derived.by(() => {
+    const west = Math.round((trips * 5) / 8);
+    return simulate({ west, east: trips - west, detailed: true });
+  });
+  const side = $derived(alone ? plan.fastest : plan.coordinated);
+  const junction = $derived(20 + side.junction);
+  const saved = $derived((1 - plan.coordinated.minutes / plan.fastest.minutes) * 100);
+  const flow = $derived({ trips, alone, load: junction, counts: alone ? { A: trips - Math.round((trips * 3) / 8), B: 0, D: Math.round((trips * 3) / 8), E: 0 } : plan.coordinated.counts });
+
+  // proof: the same rule on a real road network, solved here and replayed by scrolling
+  const PASSES = 10;
+  let net = $state.raw(null), history = $state.raw([]);
+  const pass = $derived(history.length ? Math.min(history.length - 1, scene === 'proof' ? Math.max(0, Math.floor((progress - 0.12) * PASSES * 1.35)) : 0) : -1);
+  const gap = $derived(pass < 0 ? null : (history[pass].total / net.equilibrium - 1) * 100);
+  const signed = (v) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
+  let asked = false;
+  async function solve() {
+    if (asked) return;
+    asked = true;
+    const [{ load, run }, { default: data }] = await Promise.all([import('#lib/assign.js'), import('#lib/bench/anaheim.json')]);
+    const ready = load(data), steps = run(ready, { passes: PASSES });
+    const next = () => {
+      const { value, done } = steps.next();
+      if (done) return;
+      net = ready; history = [...history, value];
+      setTimeout(next, 90);
+    };
+    setTimeout(next, 30);
+  }
+
+  // what the dots read on every frame
+  const stage = { scene: 'hold', top: 0, one: false, phase: 0, load: 0, flow: null, net: null, volumes: null, pass: -1, plots: {} };
+  $effect.pre(() => { Object.assign(stage, { one, phase, load, flow, net, pass, volumes: pass < 0 ? null : history[pass].volumes }); });
+
+  function look() {
+    const h = innerHeight;
+    let now;
+    for (const el of main.querySelectorAll('section')) if (!now || el.getBoundingClientRect().top <= h / 2) now = el;
+    const box = now.getBoundingClientRect(), frame = now.firstElementChild.getBoundingClientRect();
+    stage.scene = scene = now.dataset.scene;
+    stage.top = frame.top - main.querySelector('.stage').getBoundingClientRect().top;
+    progress = Math.round(Math.max(0, Math.min(1, -box.top / Math.max(1, box.height - frame.height))) * 200) / 200;
+    if (scene === 'split' || scene === 'proof') solve();
+    if (scene !== 'hold') { held = peek = false; touched = true; }
+  }
+
   onMount(() => {
+    look();
+    // show the other side once, for anyone who has not tried holding yet
     const a = setTimeout(() => (peek = !touched), 3500);
     const b = setTimeout(() => (peek = false), 6500);
     return () => { clearTimeout(a); clearTimeout(b); };
   });
-  const set = (v) => { touched = true; peek = false; held = v; };
-  // space works without having to focus anything first
+  // space works without having to focus anything first, while the word is on the screen
   const space = (v) => (e) => {
-    if (e.key !== ' ' || e.target !== document.body) return;
+    if (e.key !== ' ' || e.target !== document.body || scene !== 'hold') return;
     e.preventDefault();
     set(v);
   };
+  const point = (e) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    column = Math.max(0, Math.min(11, Math.floor(((e.clientX - b.left) / b.width) * 12)));
+  };
 </script>
 
-<svelte:window onkeydown={space(true)} onkeyup={space(false)} onblur={() => (held = false)} />
+<svelte:window onscroll={look} onresize={look} onkeydown={space(true)} onkeyup={space(false)} onblur={() => (held = alone = false)} />
 
-<svelte:head><title>Nito Zenin: route as one</title><meta name="description" content="Nito Zenin shares a batch of trips across routes, so no junction takes the whole load. Hold to see the jam become one." /></svelte:head>
+<svelte:head><title>Nito Zenin: route as one</title><meta name="description" content="Nito Zenin forecasts road speed with a graph and state-space model, and splits a batch of trips across routes so no junction takes the whole load." /></svelte:head>
 
-<main class={['stage', { one }]}>
-  <Swarm {one} />
-  <button type="button" class="pad" {@attach hold(set)} aria-pressed={held}>
-    <span>{one ? 'route as one' : 'hold'}</span>
-  </button>
-  <a class="brand" href={resolve('/')}>nito zenin</a>
-  <nav aria-label="Main">
-    <a href={resolve('/city')}>city</a>
-    <a href={resolve('/proof')}>proof</a>
-    <a href={resolve('/docs')}>docs</a>
-  </nav>
+<main bind:this={main} class={['land', 'at-' + scene, { one, alone, wins: gap !== null && gap < 0 }]}>
+  <header>
+    <a href={resolve('/')}>nito zenin</a>
+    <nav aria-label="Main">
+      <a href={resolve('/city')}>city</a>
+      <a href={resolve('/proof')}>proof</a>
+      <a href={resolve('/docs')}>docs</a>
+    </nav>
+  </header>
+  <div class="stage">
+    <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
+    <canvas {@attach (node) => untrack(() => dots(node, stage))} role="img" aria-label="One set of small squares, each a trip. They spell {one ? 'ONE' : 'JAM'}, then stack into charts, drive through a junction and draw a road map."></canvas>
+  </div>
+
+  <div class="scenes">
+    <section data-scene="hold">
+      <div class="frame">
+        <button type="button" class="pad" {@attach hold(set)} aria-pressed={held}><span>{one ? 'route as one' : 'hold'}</span></button>
+        <h1>it forecasts road speed, then splits departing trips across routes so no junction takes the whole load. scroll for how.</h1>
+      </div>
+    </section>
+
+    <section data-scene="forecast" style="--long: 230">
+      <div class="frame">
+        <h2>{#if phase}read the roads.<br />off by {overall.model.toFixed(2)} mph.{:else}say nothing changes.<br />off by {overall.unchanged.toFixed(2)} mph.{/if}</h2>
+        <p class="say"><b>measured</b> graph attention across 207 los angeles sensors, then a selective state-space scan through the last hour, for the next hour in 5-minute steps. mean absolute error on validation data, one training seed.</p>
+        <p class="key" aria-live="off">
+          {#if column >= 0}{(column + 1) * 5} min ahead: {model[column].toFixed(2)} mph, against {unchanged[column].toFixed(2)}
+          {:else if phase}<span><i class="ink"></i>error left</span> <span><i class="red"></i>error the model removes, {less}%</span>
+          {:else}<span><i class="ink"></i>error of repeating the last reading</span>{/if}
+        </p>
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="plot" bind:this={stage.plots.forecast} onpointermove={point} onpointerdown={point} onpointerleave={() => (column = -1)}></div>
+        <ol class="axis">{#each model as _, i}<li class={{ on: column === i }}>{(i + 1) * 5}<span>{i === 11 ? ' min' : ''}</span></li>{/each}</ol>
+        <table class="unseen">
+          <caption>Mean absolute error in mph by minutes ahead</caption>
+          <thead><tr><th>Minutes ahead</th><th>ST-Mamba</th><th>Last reading repeated</th></tr></thead>
+          <tbody>{#each model as m, i}<tr><td>{(i + 1) * 5}</td><td>{m.toFixed(2)}</td><td>{unchanged[i].toFixed(2)}</td></tr>{/each}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-scene="price" style="--long: 260">
+      <div class="frame">
+        <h2>you feel {feel.toFixed(2)}×.<br />everyone pays {cost.toFixed(2)}×.</h2>
+        <p class="say"><b>assumed curve</b> one more trip on a road at {Math.round(load * 100)}% of capacity. the allocator minimises the second line, not the first.</p>
+        <p class="maths"><span>t(x) = t₀ (1 + 0.35 x²)</span><span>d/dx [x · t(x)] = t₀ (1 + 1.05 x²)</span></p>
+        <p class="key"><span><i class="white"></i>your own time</span> <span><i class="red"></i>time you add to the others</span></p>
+        <div class="plot" bind:this={stage.plots.price}></div>
+        <ol class="axis ends"><li>empty road</li><li>x = load / capacity</li><li>full</li></ol>
+      </div>
+    </section>
+
+    <section data-scene="split" style="--long: 170">
+      <div class="frame">
+        <h2>{trips} trips leave.<br />junction {Math.round((junction / 35) * 100)}% full.</h2>
+        <p class="say"><b>simulated, live</b> this is the allocation rule itself, running in your browser. {#if alone}every group on its fastest route: {plan.fastest.minutes.toFixed(0)} vehicle-minutes.{:else}as one: {plan.coordinated.minutes.toFixed(0)} vehicle-minutes, {saved.toFixed(1)}% less than every group on its fastest route.{/if}</p>
+        <p class="key"><span><i class="white"></i>through the junction</span> {#if !alone}<span><i class="yellow"></i>sent round it</span>{/if} <span><i class={alone ? 'ink' : 'sky'}></i>20 already on the road</span></p>
+        <div class="plot" bind:this={stage.plots.split}>
+          <span style="left: 0; top: 0">west</span><span style="left: 0; top: 94%">east</span>
+          <span class="mid" style="left: 52%; top: 0">junction, room for 35</span><span class="mid" style="left: 52%; top: 97%">bypass</span>
+        </div>
+        <div class="dock">
+          <button type="button" class="big" {@attach hold((v) => (alone = v))} aria-pressed={alone}>hold to be alone</button>
+          <label>{trips} trips<input type="range" min="4" max="64" step="4" bind:value={trips} aria-label="Trips leaving at once" /></label>
+        </div>
+      </div>
+    </section>
+
+    <section data-scene="proof" style="--long: 300">
+      <div class="frame">
+        <h2><em>{gap === null ? '…' : signed(gap)}</em>{#if gap === null}placing every trip.{:else if pass === 0}one pass. it loses.{:else if pass < PASSES - 1}pass {pass + 1}. it goes back.{:else}ten passes. it wins.{/if}</h2>
+        <p class="say"><b>simulated, live</b> anaheim, 914 roads. driving time against drivers who already know their best routes. {net ? signed((net.best / net.equilibrium - 1) * 100) : ''} is the best possible. an idealised test: demand is known and every driver follows.</p>
+        <p class="key"><span><i class="blue"></i>more traffic than at equilibrium</span> <span><i class="red"></i>less traffic</span></p>
+        <div class="plot" bind:this={stage.plots.proof}></div>
+      </div>
+    </section>
+
+    <section data-scene="end">
+      <div class="frame">
+        <nav class="doors" aria-label="Where next">
+          <a href={resolve('/city')}>shut a bridge</a>
+          <a href={resolve('/proof')}>run the proof</a>
+          <a href={resolve('/docs')}>read the model</a>
+        </nav>
+        <p class="say">what is not built yet: a partner app that sends these splits to real riders. until then the forecasts are measured and the routing gains are simulated.</p>
+        <div class="plot" bind:this={stage.plots.end}></div>
+      </div>
+    </section>
+  </div>
 </main>
 
 <style>
-  .stage { position: fixed; inset: 0; background: #E5362B; color: #141414; overflow: hidden; transition: background .35s, color .35s; }
-  .stage.one { background: #0B4FD9; color: #FDFDFB; }
-  .pad { position: absolute; inset: 0; width: 100%; background: none; border: 0; color: inherit; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .pad span { position: absolute; left: 0; right: 0; bottom: 7vh; font: 700 clamp(28px, 5vw, 64px)/1 var(--g); letter-spacing: -.04em; }
-  .pad:focus-visible { outline: 4px solid currentColor; outline-offset: -10px; }
+  .land { --bg: #E5362B; --fg: #000; position: relative; background: var(--bg); color: var(--fg); transition: background .35s, color .35s; }
+  .at-hold.one, .at-split, .at-end { --bg: #0B4FD9; --fg: #FDFDFB; }
+  .at-forecast { --bg: #DDEB3A; --fg: #141414; }
+  .at-price { --bg: #141414; --fg: #FDFDFB; }
+  .at-split.alone { --bg: #E5362B; --fg: #000; }
+  .at-proof { --bg: #F0EDE3; --fg: #141414; }
+
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: sticky; top: 0; z-index: 3; height: 62px; margin-bottom: -62px; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; background: var(--bg); transition: background .35s; }
+  .at-hold header { background: none; pointer-events: none; } header a { pointer-events: auto; }
+  header nav { display: flex; gap: 22px; }
   a { color: inherit; text-decoration: none; font: 700 18px var(--g); letter-spacing: -.02em; }
   a:hover, a:focus-visible { background: none; color: inherit; text-decoration: underline; text-underline-offset: 5px; }
-  .brand { position: absolute; top: 22px; left: 24px; }
-  nav { position: absolute; top: 22px; right: 24px; display: flex; gap: 22px; }
+  a:focus-visible, button:focus-visible { outline-color: currentColor; }
+
+  .scenes { position: relative; z-index: 2; margin-top: -100svh; }
+  section { height: calc(var(--long, 100) * 1svh); }
+  .frame { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; padding: 76px 24px 22px; overflow: hidden; }
+  .pad { position: absolute; inset: 0; width: 100%; background: none; border: 0; color: inherit; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .pad span { position: absolute; left: 0; right: 0; bottom: 10vh; font: 700 clamp(28px, 5vw, 64px)/1 var(--g); letter-spacing: -.04em; }
+  .pad:focus-visible { outline: 4px solid currentColor; outline-offset: -10px; }
+  h1 { position: absolute; left: 24px; right: 24px; bottom: 3.4vh; margin: 0 auto; max-width: 100ch; text-align: center; font: 400 15px/1.45 var(--t); pointer-events: none; text-wrap: balance; }
+
+  h2 { margin: 0; font: 700 clamp(38px, min(8.2vw, 13svh), 150px)/.9 var(--g); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .say { margin: 18px 0 0; max-width: 78ch; font: 400 14px/1.5 var(--t); }
+  .say b { border: 1px solid currentColor; padding: 1px 6px; margin-right: 6px; white-space: nowrap; }
+  .key, .maths { margin: 10px 0 0; font: 700 14px/1.5 var(--t); }
+  .maths { display: flex; flex-wrap: wrap; gap: 4px 34px; font-size: clamp(14px, 1.5vw, 20px); }
+  .key i { display: inline-block; width: 11px; height: 11px; margin: 0 7px 0 0; }
+  .key span { white-space: nowrap; margin-right: 16px; }
+  .ink { background: #141414; } .red { background: #E5362B; } .white { background: #FDFDFB; } .blue { background: #0B4FD9; } .yellow { background: #DDEB3A; } .sky { background: #8FB4FF; }
+  .plot { position: relative; flex: 1; min-height: 0; margin-top: 14px; }
+  .plot span { position: absolute; font: 700 14px/1 var(--t); white-space: nowrap; }
+  .plot .mid { transform: translateX(-50%); }
+  .axis { display: grid; grid-template-columns: repeat(12, 1fr); list-style: none; margin: 6px 0 0; padding: 0; font: 400 13px var(--t); }
+  .axis li { margin: 0; white-space: nowrap; }
+  .axis .on { font-weight: 700; }
+  .axis.ends { grid-template-columns: 1fr auto 1fr; } .axis.ends li:last-child { text-align: right; }
+
+  .dock { display: flex; align-items: center; gap: 14px 28px; margin-top: 16px; }
+  .big { background: none; color: inherit; cursor: pointer; border: 3px solid; padding: 10px 20px; font: 700 clamp(18px, 2.2vw, 30px) var(--g); letter-spacing: -.02em; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; white-space: nowrap; }
+  label { flex: 1; display: flex; align-items: center; gap: 16px; font: 700 18px var(--g); letter-spacing: -.02em; white-space: nowrap; }
+  input { flex: 1; min-width: 0; accent-color: currentColor; }
+
+  .land h2 em { font-style: normal; display: block; font-size: 1.55em; line-height: .84; color: #E5362B; transition: color .2s; }
+  .land.wins h2 em { color: #0B4FD9; }
+  .doors { display: flex; flex-direction: column; align-items: flex-start; }
+  .doors a { font: 700 clamp(46px, min(11vw, 17svh), 190px)/.95 var(--g); letter-spacing: -.06em; }
+  .doors a:hover, .doors a:focus-visible { background: #DDEB3A; color: #141414; text-decoration: none; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 700px) {
+    header, .frame { padding-inline: 16px; }
+    header a { font-size: 16px; } header nav { gap: 14px; }
+    header { height: 54px; margin-bottom: -54px; } .frame { padding-top: 64px; }
+    .pad span { bottom: 15vh; }
+    .say, .key { font-size: 13px; }
+    .axis li:not(:nth-child(3n)) { visibility: hidden; } .axis.ends li { visibility: visible; font-size: 12px; }
+    .dock { flex-direction: column; align-items: stretch; }
+    label { flex: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .land { transition: none; } }
 </style>
