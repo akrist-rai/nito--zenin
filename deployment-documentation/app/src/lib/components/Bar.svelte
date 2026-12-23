@@ -1,5 +1,6 @@
 <script>
   import { resolve } from '$app/paths';
+  import Lockup from './Lockup.svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import pages from '#lib/pages.json';
@@ -38,16 +39,18 @@
 <svelte:window onkeydown={keys} />
 
 <header class={['top', { dark: page.route.id === '/city' }]}>
-  <a href={resolve('/')}>nito zenin</a>
+  <a class="home" href={resolve('/')}><Lockup short /></a>
   <nav aria-label="Main">
     <a href={resolve('/city')} aria-current={page.route.id === '/city' ? 'page' : undefined}>city</a>
     <a href={resolve('/proof')} aria-current={page.route.id === '/proof' ? 'page' : undefined}>proof</a>
     <a href={resolve('/docs')} aria-current={page.route.id?.startsWith('/docs') ? 'page' : undefined}>docs</a>
+  </nav>
+  <div class="tools">
     {#if page.route.id?.startsWith('/docs')}
       <button type="button" onclick={search}>search</button>
       <button type="button" aria-expanded={open} onclick={() => (open = !open)}>index</button>
     {/if}
-  </nav>
+  </div>
 </header>
 
 {#if open}
@@ -77,10 +80,19 @@
 {/if}
 
 <style>
-  .top { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 20px 24px; }
+  .top { position: relative; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; padding: 14px 24px 20px; }
+  .top .home { grid-column: 2; grid-row: 1; font-size: 18px; font-weight: 500; }
+  .top .home:hover { text-decoration: none; }
+  .tools { display: flex; justify-content: flex-end; gap: 22px; }
   .top.dark { position: absolute; inset: 0 0 auto; color: #FDFDFB; pointer-events: none; }
   .top a, .top button { pointer-events: auto; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; font: 700 18px var(--g); letter-spacing: -.02em; }
   .top a:hover, .top button:hover, .top a[aria-current] { background: none; color: inherit; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
-  nav { display: flex; gap: 22px; }
-  @media (max-width: 560px) { .top { padding: 16px; } .top a, .top button { font-size: 16px; } nav { gap: 14px; } }
+  nav { display: flex; gap: 22px; grid-column: 1; grid-row: 1; }
+  @media (max-width: 560px) {
+    .top { grid-template-columns: 1fr auto; padding: 12px 16px 14px; } .top a, .top button { font-size: 16px; } nav, .tools { gap: 14px; }
+    .top .home { grid-column: 1 / -1; justify-self: center; } nav { grid-row: 2; } .tools { grid-row: 2; }
+    /* over the city there is only room for the circles */
+    .top.dark { grid-template-columns: auto 1fr; align-items: center; } .top.dark .home { grid-column: 1; } .top.dark nav { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+    .top.dark .tools, .top.dark .home :global(:is(.lines, svg)) { display: none; }
+  }
 </style>
