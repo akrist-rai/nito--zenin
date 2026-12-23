@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import sprite from '#lib/sprite.html?raw';
   import Bar from '#lib/components/Bar.svelte';
+  import Footer from '#lib/components/Footer.svelte';
   import favicon from '#lib/favicon.svg';
   let { children } = $props();
 </script>
@@ -12,3 +13,4 @@
 {@html sprite}
 {#if page.route.id !== '/'}<Bar />{/if}
 {@render children()}
+<Footer />
