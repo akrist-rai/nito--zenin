@@ -20,7 +20,7 @@
     note = 'looking for you';
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       const found = await question(`search?${new URLSearchParams({ city, at: `${coords.longitude},${coords.latitude}` })}`);
-      if (found[0]) take(found[0]); else note = 'you are outside this city';
+      if (found[0]) take(found[0]); else note = found.error ? 'routing is off' : 'you are outside this city';
     }, () => (note = 'this device does not say where it is'), { enableHighAccuracy: true, timeout: 9000 });
   }
   function keys(e) {

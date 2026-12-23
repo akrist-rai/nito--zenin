@@ -15,7 +15,7 @@
   let answer = $state.raw(null), problem = $state(''), waiting = $state(false), off = $state(false), slow = $state.raw(null);
   let trip = $state(null), gone = $state(0), step = $state(0), pace = $state(1), better = $state.raw(null), here = $state.raw(null);
   let stage = $state.raw(null), blind = $state(false), end = 'from', node;
-  const ask = asker(), hot = $derived(urgent(who)), total = $derived(answer?.clock.at(-1) ?? 0), left = $derived(Math.max(0, total - gone)), there = $derived(trip !== null && left <= 0);
+  const ask = asker(), hot = $derived(urgent(who)), total = $derived(answer?.clock.at(-1) ?? 0), left = $derived(Math.max(0, total - gone)), there = $derived(trip !== null && !!answer && left <= 0);
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const basis = $derived(answer && stands(answer.readings)), steps = $derived(answer ? answer.steps.filter((s) => s.street) : []);
   const spot = (p) => p && [p.lon, p.lat];
@@ -53,21 +53,30 @@
 
   function move(name) { if (name === city) return; city = name; from = to = null; stage?.look(CITIES[name].at); }
   async function tap(at) {
-    const [p] = await question(`search?${new URLSearchParams({ city, at: at.join() })}`).then((r) => (Array.isArray(r) ? r : []));
-    if (!p) { problem = off ? problem : 'that place is more than 500 m from any street in this city.'; return; }
+    const now = city, found = await question(`search?${new URLSearchParams({ city, at: at.join() })}`), p = found[0];
+    if (now !== city || trip !== null) return;
+    if (!p) { problem = found.error ?? 'that place is more than 500 m from any street in this city.'; return; }
     const place = { name: p[0], kind: p[1], lon: p[2], lat: p[3] }, which = !from ? 'from' : !to ? 'to' : end;
     if (which === 'from') from = place; else to = place;
     end = 'to';
   }
 
   // --- the trip ---
+  let starting = false;
   async function start(offer = answer.offer, next = null) {
+    if (starting) return;
+    const shown = answer; starting = true;
     const s = await question('start', { offer, ...(trip && { trip }) });
+    starting = false;
+    if (answer !== shown) { if (s.trip) question('stop', { trip: s.trip }); return; } // another way was asked for meanwhile
+    if (s.status === 404) return again(); // it was on the page for too long
     if (s.error) { problem = s.error; return; }
     if (next) answer = next;
     problem = ''; better = null; gone = 0; step = 0; trip = s.trip;
   }
-  function stop() { if (trip) question('stop', { trip }); trip = better = null; gone = 0; pace = 1; }
+  function stop() { if (trip) question('stop', { trip }); trip = better = null; gone = 0; pace = 1; again(); }
+  /** A way can be started once, and it ages: work it out anew. */
+  function again() { if (from) from = { ...from }; }
   $effect(() => {
     if (trip === null || !stage || !answer) return;
     const mine = trip; let id, last = performance.now(), told = 0, t = 0, asked = 0, first = true;
