@@ -9,6 +9,8 @@
   let main;
   let scene = $state('hold');
   let progress = $state(0);
+  // what the dots read on every frame
+  const stage = { scene: 'hold', top: 0, one: false, phase: 0, load: 0, flow: null, streets: null, net: null, volumes: null, pass: -1, plots: {} };
 
   // hold: the jam becomes one
   let held = $state(false), peek = $state(false), touched = false;
@@ -37,7 +39,7 @@
 
   // proof: the same rule on a real road network, solved here and replayed by scrolling
   const PASSES = 10;
-  let net = $state.raw(null), history = $state.raw([]);
+  let net = $state.raw(null), history = $state.raw([]), streets = $state.raw(null);
   const pass = $derived(history.length ? Math.min(history.length - 1, scene === 'proof' ? Math.max(0, Math.floor((progress - 0.12) * PASSES * 1.35)) : 0) : -1);
   const gap = $derived(pass < 0 ? null : (history[pass].total / net.equilibrium - 1) * 100);
   const signed = (v) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
@@ -45,6 +47,7 @@
   async function solve() {
     if (asked) return;
     asked = true;
+    import('#lib/streets.js').then(({ city }) => city('anaheim')).then((map) => (streets = map));
     const [{ load, run }, { default: data }] = await Promise.all([import('#lib/assign.js'), import('#lib/bench/anaheim.json')]);
     const ready = load(data), steps = run(ready, { passes: PASSES });
     const next = () => {
@@ -56,9 +59,7 @@
     setTimeout(next, 30);
   }
 
-  // what the dots read on every frame
-  const stage = { scene: 'hold', top: 0, one: false, phase: 0, load: 0, flow: null, net: null, volumes: null, pass: -1, plots: {} };
-  $effect.pre(() => { Object.assign(stage, { one, phase, load, flow, net, pass, volumes: pass < 0 ? null : history[pass].volumes }); });
+  $effect.pre(() => { Object.assign(stage, { one, phase, load, flow, streets, net, pass, volumes: pass < 0 ? null : history[pass].volumes }); });
 
   function look() {
     const h = innerHeight;
@@ -68,7 +69,7 @@
     stage.scene = scene = now.dataset.scene;
     stage.top = frame.top - main.querySelector('.stage').getBoundingClientRect().top;
     progress = Math.round(Math.max(0, Math.min(1, -box.top / Math.max(1, box.height - frame.height))) * 200) / 200;
-    if (scene === 'split' || scene === 'proof') solve();
+    if (['split', 'proof', 'end'].includes(scene)) solve();
     if (scene !== 'hold') { held = peek = false; touched = true; }
   }
 
@@ -189,11 +190,13 @@
 
 <style>
   .land { --bg: #E5362B; --fg: #000; position: relative; background: var(--bg); color: var(--fg); transition: background .35s, color .35s; }
-  .at-hold.one, .at-split, .at-end { --bg: #0B4FD9; --fg: #FDFDFB; }
+  .at-hold.one { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-forecast { --bg: #DDEB3A; --fg: #141414; }
   .at-price { --bg: #141414; --fg: #FDFDFB; }
+  .at-split { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-split.alone { --bg: #E5362B; --fg: #000; }
   .at-proof { --bg: #F0EDE3; --fg: #141414; }
+  .at-end { --bg: #0B4FD9; --fg: #FDFDFB; }
 
   .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -228,6 +231,18 @@
   .axis .on { font-weight: 700; }
   .axis.ends { grid-template-columns: 1fr auto 1fr; } .axis.ends li:last-child { text-align: right; }
 
+  /* a street map fills the right side as a poster, the words stay on the left */
+  .map h2 { font-size: clamp(34px, min(4.6vw, 8.6svh), 92px); max-width: 38vw; }
+  .land .map h2 em { font-size: 2.1em; }
+  .map .say, .map .key { max-width: 35vw; font-size: clamp(14px, 1vw, 20px); }
+  .map .key span { display: table; }
+  .map .plot { position: absolute; top: 62px; right: 0; bottom: 0; width: 59vw; margin: 0; }
+  .credit { margin: auto 0 0; font: 400 12px var(--t); }
+  .plate { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); margin: 0; padding: 12px 22px 10px; text-align: center; background: var(--bg); color: var(--fg); border: 5px solid; box-shadow: 0 0 0 5px var(--bg); }
+  .plate strong { display: block; font: 700 clamp(26px, 3.4vw, 52px)/.9 var(--g); letter-spacing: .01em; text-transform: uppercase; }
+  .plot .plate span { position: static; display: block; margin: 7px -.7em 5px 0; font: 700 14px/1 var(--g); letter-spacing: .7em; text-transform: uppercase; }
+  .plate small { font: 400 12px/1 var(--t); }
+
   .dock { display: flex; align-items: center; gap: 14px 28px; margin-top: 16px; }
   .big { background: none; color: inherit; cursor: pointer; border: 3px solid; padding: 10px 20px; font: 700 clamp(18px, 2.2vw, 30px) var(--g); letter-spacing: -.02em; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; white-space: nowrap; }
   label { flex: 1; display: flex; align-items: center; gap: 16px; font: 700 18px var(--g); letter-spacing: -.02em; white-space: nowrap; }
@@ -247,8 +262,12 @@
     .pad span { bottom: 15vh; }
     .say, .key { font-size: 13px; }
     .axis li:not(:nth-child(3n)) { visibility: hidden; } .axis.ends li { visibility: visible; font-size: 12px; }
+    .map h2, .map .say, .map .key { max-width: none; } .map .say, .map .key { font-size: 13px; } .map h2 { font-size: 34px; } .land .map h2 em { font-size: 2em; }
+    .map .key span { display: inline; } .map .plot { position: relative; top: 0; width: auto; margin: 12px -16px 0; } .credit { margin: 6px 0 0; font-size: 11px; }
+    .plate { top: 12px; border-width: 4px; padding: 8px 14px 7px; }
     .dock { flex-direction: column; align-items: stretch; }
     label { flex: none; }
   }
+  @media (max-width: 700px) and (max-height: 700px) { .map .say { font-size: 12px; line-height: 1.4; } .plate { padding: 5px 10px; } .plot .plate span, .plate small { display: none; } }
   @media (prefers-reduced-motion: reduce) { .land { transition: none; } }
 </style>

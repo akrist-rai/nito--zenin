@@ -17,7 +17,7 @@ The build also leaves a forwarding page at each address of the previous site (`c
 
 | Address | What is there | Source |
 | --- | --- | --- |
-| `/` | Landing page: one set of dots, six scenes | `src/routes/+page.svelte`, `src/lib/landing/dots.js` |
+| `/` | Landing page: one set of dots, one scene per screen | `src/routes/+page.svelte`, `src/lib/landing/dots.js` |
 | `/city` | The city: close streets, compare routing, print a poster | `src/routes/city/+page.svelte`, `src/lib/city.js`, `src/lib/citydraw.js` |
 | `/proof` | The allocator on published networks, run live | `src/routes/proof/+page.svelte`, `src/lib/assign.js`, `static/rebalance.py` |
 | `/docs`, `/docs/<name>` | Documentation | `src/lib/content/*.html`, `src/lib/pages.json` |
@@ -27,3 +27,8 @@ and, if it should be searchable, in `src/lib/search.json`.
 
 The networks in `src/lib/bench` come from [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks)
 and are donated for academic research only. Rebuild them with `node scripts/make-benchmarks.mjs <clone>`.
+
+## Street maps
+
+`python3 scripts/streets.py <area>` rebuilds a file in `src/lib/maps/` from OpenStreetMap data and needs only the standard library.
+`src/lib/streets.js` draws the maps. Every page that shows one must credit © OpenStreetMap contributors and © OpenMapTiles.
