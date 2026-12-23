@@ -38,7 +38,7 @@
 
 <svelte:window onkeydown={keys} />
 
-<header class={['top', { dark: page.route.id === '/city' }]}>
+<header class={['top', { dark: page.route.id === '/city' || page.route.id === '/proof' }]}>
   <a class="home" href={resolve('/')}><Lockup short /></a>
   <nav aria-label="Main">
     <a href={resolve('/city')} aria-current={page.route.id === '/city' ? 'page' : undefined}>city</a>
