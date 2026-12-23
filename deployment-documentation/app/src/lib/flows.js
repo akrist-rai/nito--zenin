@@ -2,7 +2,7 @@
 import { poster, traffic, measure } from '#lib/streets.js';
 
 const RED = '#E5362B', BLUE = '#0B4FD9', INK = '#141414', WHITE = '#FDFDFB';
-const LOOK = { at: [0.44, 0.58], paint: { land: '#F0EDE3', water: '#CFC9B4', road: INK, widths: [2, 1.2, 0.7, 0.3] } };
+export const LOOK = { at: [0.44, 0.58], paint: { land: '#F0EDE3', water: '#CFC9B4', road: INK, widths: [2, 1.2, 0.7, 0.3] } };
 
 /** The same line, moved to the right-hand side of its road. */
 function beside(l, side) {
@@ -19,18 +19,21 @@ const change = (net, volumes, i) => ((volumes ? volumes[i] : net.links[i].publis
 
 /** The street map with the changed roads painted over it. */
 export function changes(map, net, volumes, box) {
+  return poster(map, box, { ...LOOK, over: (g, view) => paint(g, map, net, volumes, view, box) });
+}
+
+/** Only the changed roads: blue ones carry more, red ones less, and the wider the line the bigger the change. */
+export function paint(g, map, net, volumes, view, box) {
   const size = Math.min(1.5, Math.max(0.55, box.w / 900));
   const long = (l) => { let s = 0; for (let j = 2; j < l.length; j += 2) s += Math.hypot(l[j] - l[j - 2], l[j + 1] - l[j - 1]); return s; };
   const moved = net.links.map((_, i) => ({ i, d: change(net, volumes, i) })).filter((r) => map.links[r.i].length > 2 && Math.abs(r.d) > 0.04).sort((a, b) => Math.abs(a.d) - Math.abs(b.d));
-  return poster(map, box, { ...LOOK, over(g, view) {
-    g.save(); g.translate(view.x, view.y); g.scale(view.k, view.k); g.lineCap = g.lineJoin = 'round';
-    for (const { i, d } of moved) {
-      const wide = Math.min((2.4 + Math.min(11, Math.abs(d) * 34)) * size, 2 + long(map.links[i]) * view.k * 0.3); // a short ramp stays thin
-      g.strokeStyle = d > 0 ? BLUE : RED; g.lineWidth = wide / view.k;
-      g.stroke(beside(map.links[i], (wide / 2) / view.k));
-    }
-    g.restore();
-  } });
+  g.save(); g.translate(view.x, view.y); g.scale(view.k, view.k); g.lineCap = g.lineJoin = 'round';
+  for (const { i, d } of moved) {
+    const wide = Math.min((2.4 + Math.min(11, Math.abs(d) * 34)) * size, 2 + long(map.links[i]) * view.k * 0.3); // a short ramp stays thin
+    g.strokeStyle = d > 0 ? BLUE : RED; g.lineWidth = wide / view.k;
+    g.stroke(beside(map.links[i], (wide / 2) / view.k));
+  }
+  g.restore();
 }
 
 /** Trips on every road, as many as the road carries. They stay on their road when the traffic changes. */
