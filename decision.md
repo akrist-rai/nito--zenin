@@ -442,3 +442,9 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The owner liked the street maps and not the charts. METR-LA is CC BY 4.0, so one hour can be published with credit. The hour, Thursday 24 May 2012 at 7:00, was picked because a jam forms in it, and the page says so and gives the error over all validation days beside it.
 **Considered.** The Indian bus speeds for the same scene (not done: D32 keeps the feed data unpublished).
 **Cost if wrong.** The hour is a validation hour and a chosen one, so it shows how the model works, not how well. In Ahmedabad only the streets are real: room, speeds and demand are assumed. Each scene is its own merge and can be reverted alone.
+
+## D76 · 2026-12-23 · [site] Put the city and the proof on real street maps
+**Decision.** The city page shows an evening rush in Kolkata on 1,632 real main roads instead of an invented grid. The proof page shows Anaheim and Sioux Falls as two live street maps; Sioux Falls was a wiring diagram before. Both pages use the allocator unchanged.
+**Why.** The owner liked the street maps and not the schematic networks. Kolkata has everything the invented city had: a river, three crossings, a station, an office district and a stadium.
+**Considered.** Smaller road capacities in Kolkata (not chosen: roads filled to 359% and the saving against one shared map reached 20%, far more than the project has shown elsewhere). With the chosen ones the busiest road is at 145% and the saving at 18:15 is 3.1%, and 1.1% against drivers who spread out by themselves.
+**Cost if wrong.** Real streets can make a simulation look like a measurement. The page says "simulated, live" and that room, speeds and demand are assumed. The street under a Sioux Falls link is the best match found by the map builder, not part of the published dataset.

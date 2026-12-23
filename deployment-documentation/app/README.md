@@ -22,13 +22,17 @@ The build also leaves a forwarding page at each address of the previous site (`c
 | Address | What is there | Source |
 | --- | --- | --- |
 | `/` | Landing page: one set of dots, one scene per screen | `src/routes/+page.svelte`, `src/lib/landing/dots.js` |
-| `/city` | The city: close streets, compare routing, print a poster | `src/routes/city/+page.svelte`, `src/lib/city.js`, `src/lib/citydraw.js` |
-| `/proof` | The allocator on published networks, run live | `src/routes/proof/+page.svelte`, `src/lib/assign.js`, `static/rebalance.py` |
+| `/city` | An evening in Kolkata: shut streets, compare routing, print a poster | `src/routes/city/+page.svelte`, `src/lib/evening.js` (the model), `src/lib/kolkata.js` (the drawing) |
+| `/proof` | The allocator on two published networks, run live on their real streets | `src/lib/components/ProofPoster.svelte`, `src/lib/assign.js`, `static/rebalance.py` |
 | `/docs`, `/docs/<name>` | Documentation | `src/lib/content/*.html`, `src/lib/pages.json` |
 
 The Ahmedabad scene sends trips over six bridges. `python3 scripts/bridges.py` finds the quickest way along the drawn streets from
 six places on each bank and writes `src/lib/landing/bridges.json`. The page itself decides who takes which bridge, with the rule in
 `src/lib/allocation.js`. What a bridge carries, the speeds and the demand are assumed.
+
+The city page routes trips over the main roads of Kolkata. `python3 scripts/streets.py kolkata` draws the map and
+`python3 scripts/kolkata.py` turns it into `src/lib/kolkata.json`: crossings, roads and street names from OpenStreetMap. The two sides of
+a wide road become one, and one-way streets run both ways. What a road carries, the speeds and the demand are assumed in `src/lib/evening.js`.
 
 Adding a docs page: add an HTML file in `src/lib/content`, then an entry in `src/lib/pages.json`
 and, if it should be searchable, in `src/lib/search.json`.
