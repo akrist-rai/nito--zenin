@@ -2,6 +2,7 @@
 // so scrolling makes the same trips spell a word, stack into a chart, drive a junction and draw a city.
 import { changes, trips } from '#lib/flows.js';
 import { model, unchanged } from './forecast.js';
+import { sheet, drive } from './cities.js';
 import { ease } from '#lib/streets.js';
 
 const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', SKY = '#8FB4FF', GREY = '#A8A392';
@@ -76,6 +77,19 @@ export function dots(node, stage) {
     forecast: { key: () => stage.phase, make: () => {
       const split = stage.phase > 0;
       return { points: columns(boxOf('forecast'), gap * 0.8, 12, 5.3, (c) => [unchanged[c], split ? model[c] : unchanged[c]], INK, RED, split ? 1.5 : 0), size: 0.8 };
+    } },
+
+    cities: { key: () => stage.city?.name, make: () => {
+      const { city } = stage, box = boxOf('cities');
+      if (!city) return { points: lanes(box, gap * 1.6, WHITE), size: 0.5 };
+      const old = before.cities, map = (before.cities = sheet(city.map, city.at, box));
+      return {
+        ...drive(city.map, map.view, box), size: 0.5, rail: city.name,
+        under(g, age) { // the next city rolls down over the last one
+          old?.show(g);
+          map.show(g, ease(age / 0.7));
+        }
+      };
     } },
 
     price: { key: () => Math.round(stage.load * 140), make: () => {
