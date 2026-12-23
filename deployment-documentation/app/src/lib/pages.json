@@ -16,16 +16,11 @@
   "art": "road",
   "section": "understand",
   "note": "start here",
-  "desc": "Selfish routing is a known failure mode: if every rider is sent down the individually fastest route, the shared junction becomes the slowest part of everyone's trip.",
+  "desc": "The routing problem as average against marginal cost, the seven-stage control loop, and what is measured or only simulated.",
   "toc": [
    {
-    "id": "why-batches-not-riders",
-    "text": "Why batches, not riders",
-    "sub": false
-   },
-   {
-    "id": "four-mechanisms",
-    "text": "Four mechanisms",
+    "id": "average-and-marginal-cost",
+    "text": "Average cost and marginal cost",
     "sub": false
    },
    {
@@ -34,18 +29,8 @@
     "sub": false
    },
    {
-    "id": "the-core-algorithm-in-thirteen-lines",
-    "text": "The core algorithm, in thirteen lines",
-    "sub": false
-   },
-   {
-    "id": "design-constraints",
-    "text": "Design constraints",
-    "sub": false
-   },
-   {
-    "id": "what-is-in-the-repository",
-    "text": "What is in the repository",
+    "id": "measured-and-simulated",
+    "text": "What is measured and what is simulated",
     "sub": false
    }
   ]
