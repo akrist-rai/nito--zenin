@@ -40,10 +40,9 @@ const ambulance = (tone) => [
 const engine = (tone) => [
   [side([[-3.9, 0.5], [-3.9, 2.5], [1.5, 2.5], [1.5, 2.75], [3.5, 2.75], [3.8, 1.7], [3.85, 0.5]], 2.3), tone], [box(1.5, 2.36, 0.8, 2.5, 0, 1.75), INK], [box(0.08, 2, 0.85, 3.72, 0, 1.75), INK], [box(5.2, 2.34, 0.28, -1.25, 0, 1.15), WHITE],
   [box(5.6, 0.14, 0.16, -0.9, 0.42, 2.72), WHITE], [box(5.6, 0.14, 0.16, -0.9, -0.42, 2.72), WHITE], ...Array.from({ length: 9 }, (_, i) => [box(0.12, 0.84, 0.12, -3.5 + i * 0.65, 0, 2.74), WHITE]), ...lamps(2.6, 2.75), ...wheels(0.52, [-2.5, 2.6], 2.3)];
-const tree = (tone) => { const leaf = '#' + rgb(tone).lerp(rgb(WHITE), 0.3).getHexString(THREE.LinearSRGBColorSpace); return [[new THREE.IcosahedronGeometry(1, 1).scale(1, 1, 1.1).translate(0, 0, 1.75), leaf], [box(0.16, 0.16, 0.95, 0, 0, 0), INK]]; };
-const tank = [[new THREE.CylinderGeometry(0.8, 0.9, 1.6, 12).rotateX(Math.PI / 2).translate(0, 0, 0.8), INK]];
+const tree = (leaf, dark) => [[new THREE.IcosahedronGeometry(1, 1).scale(1, 1, 1.05).translate(0, 0, 1.75), leaf], [new THREE.IcosahedronGeometry(0.62, 1).translate(0.55, 0.35, 1.45), dark], [box(0.16, 0.16, 0.95, 0, 0, 0), '#6B4A35']];
 
 /** Every model in the colours of the page. */
 export const models = (c) => Object.fromEntries(Object.entries({
-  white: car(WHITE), ink: car(INK, c.mid), tone: car(c.tone), auto, bus: bus(WHITE), 'bus tone': bus(c.tone), cab, everyone: car(YELLOW), ambulance: ambulance(c.tone), fire: engine(c.tone), tree: tree(c.tone), tank
+  white: car(WHITE), ink: car(INK, c.mid), tone: car(c.tone), auto, bus: bus(WHITE), 'bus tone': bus(c.tone), cab, everyone: car(YELLOW), ambulance: ambulance(c.tone), fire: engine(c.tone), tree: tree('#7FA968', '#6A9759'), 'dark tree': tree('#5F8F5B', '#4F7E50')
 }).map(([k, parts]) => [k, model(parts)]));

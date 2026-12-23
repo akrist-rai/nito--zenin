@@ -49,7 +49,7 @@
     waiting = true;
     ask('route', q).then((a) => { if (!a) return; waiting = false; if (a.error) { problem = a.error; off = !!a.off; } else { answer = a; off = false; } });
   });
-  $effect(() => { stage?.show({ who, from, to, answer, driving: trip !== null && !!answer, slow: slow ?? { type: 'FeatureCollection', features: [] } }); });
+  $effect(() => { stage?.show({ city, who, from, to, answer, driving: trip !== null && !!answer, slow: slow ?? { type: 'FeatureCollection', features: [] } }); });
 
   function move(name) { if (name === city) return; city = name; from = to = null; stage?.look(CITIES[name].at); }
   async function tap(at) {
@@ -158,7 +158,7 @@
     </div>
     {#if !trip && !blind}<p class="legend">{#if slow?.features.length}<span><i class="slow"></i>under 60% of free speed</span>{/if}<span><i class="green"></i>green</span></p>{/if}
   </div>
-  <p class="credit">streets © OpenStreetMap contributors, © OpenMapTiles. {trip ? 'the drive runs at the forecast speed. cars and trees are drawn.' : 'speeds of streets without a bus are estimated.'} follow the signs on the road.</p>
+  <p class="credit">© OpenStreetMap contributors, © OpenMapTiles, Overture Maps, Google Open Buildings. {trip ? 'paint, windows, cars and trees are drawn.' : 'speeds of streets without a bus are estimated.'} follow the signs on the road.</p>
 </main>
 
 <style>

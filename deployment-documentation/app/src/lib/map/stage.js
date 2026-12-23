@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { INK, WHITE, YELLOW, hatch, lines, look, style } from './paint.js';
 import { print, strip } from './print.js';
 import { models } from './models.js';
+import { library } from './houses.js';
 import { town } from './town.js';
 import { towers } from './towers.js';
 import { along, flat, measure, place } from './ride.js';
@@ -19,7 +20,7 @@ const mix = (a, b, u) => a + (b - a) * u, turnTo = (a, b, u) => a + Math.atan2(M
 export async function stage(node, { onpick, reduced = false, centre }) {
   await Promise.all(['700 20px "NL Grot"', '700 20px "NL Type"'].map((f) => document.fonts.load(f)));
   const small = () => node.clientWidth < 700;
-  let state = { who: 'everyone', driving: false, slow: NONE, answer: null, from: null, to: null };
+  let state = { city: 'bengaluru', who: 'everyone', driving: false, slow: NONE, answer: null, from: null, to: null };
   const map = new maplibre.Map({
     container: node, attributionControl: false, maxPitch: 80, minZoom: 9.5, center: centre, zoom: 12.2, pitch: 50, canvasContextAttributes: { antialias: true }, dragRotate: true,
     style: style({ colours: look(false), driving: false, small: small(), slow: NONE, others: [], hide: [] })
@@ -30,6 +31,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
 
   // --- three.js ---
   const scene = new THREE.Scene(), top = new THREE.Scene(), camera = new THREE.Camera(), kit = print(), pixel = { value: 1 }, half = { value: 1 }, edgeHalf = { value: 1 }, stripeHalf = { value: 1 }, lift = { value: 0 }, gone = { value: -1 };
+  const books = {}, files = () => (books[state.city] ??= library(state.city));
   let world = flat(centre), trip = null, city = null, set = {}, shapes = null, renderer = null, paper = null;
   const spot = new THREE.Object3D(), things = {
     /** Shows a list of {x, y, z, turn, size} with one model. */
@@ -48,7 +50,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   };
   function clear() {
     for (const part of [scene, top]) { part.traverse((o) => { if (o.geometry && !Object.values(shapes ?? {}).includes(o.geometry)) o.geometry.dispose(); }); part.clear(); }
-    set = {}; city = null;
+    set = {}; city?.drop(); city = null;
   }
   const add = (g, material, order, where = scene) => { const o = new THREE.Mesh(g, material); o.frustumCulled = false; o.renderOrder = order; where.add(o); return o; };
 
@@ -61,6 +63,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
       const { x0, y0, unit } = world;
       camera.projectionMatrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().makeTranslation(x0, y0, 0).scale(new THREE.Vector3(unit, -unit, unit)));
       const e = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(camera.projectionMatrix.clone().invert()), eye = kit.uniforms.eye.value.set(e.x / e.w, e.y / e.w); // where the camera stands
+      kit.uniforms.up.value = state.driving ? e.z / e.w : 1e6; kit.uniforms.small.value = state.driving || map.getZoom() > 15.5 ? 0 : 1;
       pixel.value = 40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180) / 512 / 2 ** map.getZoom();
       const s = small() ? 0.72 : 1;
       if (state.driving) { edgeHalf.value = 4.3; half.value = 3.3; lift.value = 0; }
@@ -107,7 +110,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
         paper = add(new THREE.PlaneGeometry(9000, 9000), kit.paper, 0);
         add(round, kit.band({ top: WHITE, half: edgeHalf, lift }), 1); add(round, kit.band({ top: INK, done: colours.mid, half, lift, gone }), 2);
         add(thin, kit.band({ top: YELLOW, half, lift, gone, arrows: 'if(run<gone+9.||abs(across)>.78||mod(run+abs(across)*4.2,17.)>2.6)discard;' }), 3);
-        city = town({ map, scene, kit, things, metres: world.metres, route });
+        city = town({ map, scene, kit, things, metres: world.metres, globe: world.globe, route, files: files() });
       } else {
         // the trip lies on the city like a strip of card
         const down = { value: 0 };
@@ -129,15 +132,16 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   let detail = -1, asked = '';
   async function raise() {
     if (state.driving) return;
-    const z = map.getZoom(), now = z < 11.8 ? 0 : z < 14.2 ? 1 : 2, c = map.getCenter().toArray(), [x, y] = world.metres(c), more = { map, scene, kit, things, metres: world.metres };
-    if (now !== detail) { city?.drop(); city = now === 2 ? town({ ...more, reach: 3200, stretch: 1.5 }) : null; detail = now; asked = ''; }
+    const z = map.getZoom(), now = z < 11.8 ? 0 : z < 14.2 ? 1 : 2, c = map.getCenter().toArray(), [x, y] = world.metres(c), more = { map, scene, kit, things, metres: world.metres, globe: world.globe };
+    if (now !== detail) { city?.drop(); city = now === 2 ? town({ ...more, reach: 2200, stretch: 1.3, files: files() }) : null; detail = now; asked = ''; }
     if (now === 2) city.grow({ x, y });
     const key = `${world.x0} ${Math.round(x / 1500)} ${Math.round(y / 1500)} ${Math.round(z)}`;
     if (now !== 1 || key === asked) return;
     asked = key;
-    const buildings = await towers(map, state.answer?.line ?? [c]);
+    const way = (state.answer?.line ?? [c]).filter((_, i) => i % 12 === 0), near = (b) => way.some((p) => Math.abs(p[0] - b.rings[0][0][0]) + Math.abs(p[1] - b.rings[0][0][1]) < (z < 13 ? 0.06 : 0.035));
+    const list = (await files().has()) ? (await files().tile('tall')).filter((b) => b.height > (z < 13 ? 20 : 15) && near(b)).slice(0, 9000) : (await towers(map, state.answer?.line ?? [c])).map((f) => ({ rings: [f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]].map((r) => r.slice(0, -1)), height: Number(f.properties.render_height), kind: 'flats', shops: 0, signs: [] }));
     if (asked !== key || detail !== 1) return; // the map has moved on
-    city?.drop(); city = town({ ...more, reach: 12000, stretch: z < 13 ? 2.6 : 2, buildings }); city.grow({ x, y }); map.triggerRepaint();
+    city?.drop(); city = town({ ...more, reach: 12000, stretch: z < 13 ? 2.4 : 1.8, list }); city.grow({ x, y }); map.triggerRepaint();
   }
   map.on('idle', () => { if (state.driving) return; const had = city?.counts.buildings; raise(); if (detail === 2 && city.counts.buildings !== had) map.triggerRepaint(); });
 
@@ -158,7 +162,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
 
   /** Moves the camera so that all points fit, seen from 50 degrees. The far side of the trip lies at the top. */
   function frame(points, animate) {
-    const w = node.clientWidth, h = node.clientHeight, s = small(), pad = s ? { l: 44, r: 44, t: 128, b: 48 } : { l: 125, r: 125, t: 195, b: 84 };
+    const w = node.clientWidth, h = node.clientHeight, s = small(), pad = s ? { l: 44, r: 44, t: 150, b: 48 } : { l: 125, r: 125, t: 195, b: 84 };
     const now = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
     const [a, b] = [points[0], points.at(-1)], heading = (Math.atan2((b[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180), b[1] - a[1]) * 180) / Math.PI;
     // turned towards the trip, so that it runs into the picture, but never so far that north is lost
@@ -202,7 +206,8 @@ export async function stage(node, { onpick, reduced = false, centre }) {
       const n = ((i % 1009) + 1009) % 1009, on = i * 19 + ((n * 37) % 11) + drift, side = n % 2 ? 1 : -1; if (Math.abs(on - d) < 24 || on < 0 || on > trip.total) continue;
       const p = along(trip.route, trip.far, on), face = heading(on), aside = hot ? 1 - Math.max(0, Math.min(1, (on - d - KEPT + 80) / 80)) : 0, off = side * mix(4, 5.6, aside), against = side < 0 && !oneway(on);
       const kind = n % 11 === 5 ? (n % 2 ? 'bus tone' : 'bus') : n % 5 === 2 ? 'auto' : n % 4 === 0 ? 'ink' : n % 7 === 1 ? 'tone' : 'white';
-      put(kind, p.x - Math.sin(face) * off, p.y + Math.cos(face) * off, face + (against ? Math.PI : 0) + aside * side * (against ? 0.1 : -0.1));
+      const x = p.x - Math.sin(face) * off, y = p.y + Math.cos(face) * off; if (hot && city.onLane(x, y)) continue; // at a corner this is the lane again
+      put(kind, x, y, face + (against ? Math.PI : 0) + aside * side * (against ? 0.1 : -0.1));
     }
     for (const [k, list] of Object.entries(lists)) things.fill(k, list);
     things.fill(state.who, [{ x: me.x, y: me.y, turn: me.turn, size: K * (hot ? 1.5 : 1.45) }]);

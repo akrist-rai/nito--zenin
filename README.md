@@ -103,6 +103,10 @@ pip install -r requirements-india.txt
 (cd route-server && bun install) && (cd deployment-documentation/app && bun install)
 python -m india.streets bengaluru
 python scripts/map_app.py            # then open http://localhost:5190/map
+
+# optional: the real buildings, about 300 MB and 15 minutes for one city
+pip install -r requirements-buildings.txt
+python -m india.buildings bengaluru
 ```
 
 Without bus readings in `output/india/` it uses assumed speeds and says so. The ambulance mode is not for real dispatch.
@@ -159,6 +163,7 @@ python -m pytest -q
 
 ## Data
 
+- **Buildings of the map app:** outlines, uses and names from [Overture Maps](https://docs.overturemaps.org/attribution/) (OpenStreetMap, Google and Microsoft outlines), heights from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/). Not part of this repository.
 - **Streets:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [OpenMapTiles](https://openmaptiles.org/).
 - **Test networks:** [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks), donated for academic research only.
 - **Los Angeles speeds:** [METR-LA](https://zenodo.org/records/5724362), CC BY 4.0. One recorded hour is included for the website's landing page; the full dataset is not.

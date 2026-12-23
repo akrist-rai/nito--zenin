@@ -6,8 +6,50 @@ export const rgb = (c) => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpa
 const SHADE = [0.52, 0.35]; // where the shadow of one metre of height falls, east and north
 
 const FOG = 'uniform vec3 haze; uniform float near,end; varying float far; vec3 fog(vec3 c){return mix(c,haze,smoothstep(near,end,far));}';
-// Buildings between the camera and the driver are cut down to their first metres.
-const CUT = 'uniform vec2 eye,car; float cut(vec3 m){vec2 a=car+(car-eye)*.12-eye;float t=clamp(dot(m.xy-eye,a)/max(dot(a,a),1.),0.,1.);return mix(.1,1.,smoothstep(m.z*.75,m.z,distance(m.xy,eye+a*t)));}';
+// A building that stands in the line of sight from the camera to the driver is cut down to its first metres. m: middle, reach and height.
+const CUT = 'uniform vec2 eye,car; uniform float up; float cut(vec4 m){vec2 a=car+(car-eye)*.1-eye;float l=max(length(a),1.),t=clamp(dot(m.xy-eye,a)/(l*l),0.,1.),side=1.-smoothstep(m.z*.7,m.z,distance(m.xy,eye+a*t));return mix(1.,.1,side*smoothstep(-3.,1.,m.w-up*(1.-min(1.,t+max(m.z-9.,0.)*.7/l))));}';
+// Blocks of the city that stand there in detail are taken out of the plain ones. done: which blocks, over and over every 64.
+const OUT = '\n#ifdef FAR\nuniform sampler2D done;\n#endif\n', GONE = '\n#ifdef FAR\nif(texelFetch(done,ivec2(mod(floor(middle.xy/64.),64.)),0).r>.5)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n';
+// The front of a building. Every pattern is worked out from metres, and turns into its average where it is too small to see.
+const FRONT = `${FOG} uniform float small; uniform vec3 sun; varying vec4 o,s; varying vec3 n,c,t; varying float k;
+float hash(float a,float b,float d){return fract(sin(dot(vec3(a,b,d),vec3(127.1,311.7,74.7)))*43758.5453);}
+float gap(float f,float w,float a,float b){return mix(smoothstep(a-w,a+w,f)*(1.-smoothstep(b-w,b+w,f)),b-a,smoothstep(.3,.8,w));}
+vec3 sign_(float r){return r<.2?vec3(.79,.19,.17):r<.4?vec3(.12,.31,.62):r<.55?vec3(.12,.48,.3):r<.7?vec3(.95,.76,.19):r<.85?vec3(.91,.46,.17):vec3(.14,.15,.18);}
+void main(){
+  float l=dot(normalize(n),sun),st=floor(s.x+.5); vec3 p=c,lit=n.z>.5?vec3(1.):l>.28?vec3(1.):l>-.3?vec3(.9,.885,.91):vec3(.735,.735,.83);
+  if(st>9.5){p=mix(c,vec3(.45,.6,.8),gap(fract(o.x*2.),fwidth(o.x)*2.,0.,.1));}
+  else if(st>8.5||st<.5||k<.5){}
+  else if(st>4.5&&st<5.5&&o.z<.01){float q=(o.x+o.y)*.8;p=c*(1.-.1*gap(fract(q),fwidth(q)*.75,0.,.5));}
+  else{
+    float F=floor(s.y+.001),fh=o.z/s.y,y=o.w/fh,fi=floor(y),fy=fract(y),wy=fwidth(y)*.75,bay=st<1.5?3.2:st<2.5?3.6:st<4.5?1.6:st<5.5?8.:st<6.5?3.2:st<7.5?4.:.9,N=max(1.,floor(o.y/bay+.5)),x=o.x/o.y*N,xi=floor(x),fx=fract(x),wx=fwidth(x)*.75,far_=smoothstep(.3,.8,max(wx,wy)),r=mix(hash(xi,fi,s.z*91.),.5,far_);
+    vec3 glass=mix(vec3(.24,.3,.36),vec3(.42,.52,.58),r); bool top=y>=F&&s.y>F+.002;
+    if(top||o.y<1.2){p=mix(c,t,top?gap(fract(y),wy,0.,.04):0.);}
+    else if(st<1.5){
+      if(fi>.5)p*=1.-.16*gap(fy,wy,0.,.05);
+      p=mix(p,mix(c,vec3(1.),.45),gap(fx,wx,.2,.8)*gap(fy,wy,.77,.83)); p*=1.-.26*gap(fx,wx,.2,.8)*gap(fy,wy,.71,.77);
+      if(fi<.5&&r<.34)p=mix(p,vec3(.42,.27,.18),gap(fx,wx,.32,.68)*gap(fy,wy,0.,.68));
+      else if(r<.9||far_>.5){p=mix(p,vec3(.97,.95,.9),gap(fx,wx,.25,.75)*gap(fy,wy,.27,.7));p=mix(p,glass,gap(fx,wx,.29,.71)*gap(fy,wy,.31,.67)*(1.-.45*gap(fract(fy*16.),wy*16.,0.,.25)));}
+      if(o.w<.45)p*=.74;
+    }else if(st<2.5){
+      bool b=mod(xi+floor(s.z*3.),3.)<.5; if(b)p=mix(p,t,.3); p=mix(p,vec3(.97,.95,.9),gap(fy,wy,0.,.05));
+      if(b){p=mix(p,c*.5,gap(fx,wx,.05,.95)*gap(fy,wy,.05,.86));p=mix(p,glass,gap(fx,wx,.2,.8)*gap(fy,wy,.05,.72));p=mix(p,t,gap(fx,wx,.03,.97)*gap(fy,wy,.05,.34));}
+      else{p=mix(p,vec3(.97,.95,.9),gap(fx,wx,.24,.76)*gap(fy,wy,.28,.76));p=mix(p,glass,gap(fx,wx,.28,.72)*gap(fy,wy,.32,.72)*(1.-gap(fx,wx,.48,.52)));}
+    }else if(st<4.5){
+      vec3 g=mix(vec3(.2,.38,.46),vec3(.5,.72,.78),.25+.45*o.w/max(o.z,12.)+(r-.5)*.5);
+      p=st<3.5?mix(c,g,gap(fy,wy,.26,.82)*(1.-gap(fx,wx,0.,.08))):mix(mix(g,g*.7,gap(fy,wy,0.,.16)),vec3(.86,.9,.9),max(gap(fx,wx,0.,.05),gap(fy,wy,.16,.2))*.8);
+    }else if(st<5.5){float q=o.x*1.7;p*=1.-.1*gap(fract(q),fwidth(q)*.75,0.,.5);if(o.w<4.4)p=mix(p,t*.9,gap(fx,wx,.3,.7)*step(o.w,min(4.2,o.z*.7))*step(r,.6));}
+    else if(st<6.5){p=mix(p,vec3(.97,.95,.9),gap(fy,wy,0.,.06));p=mix(p,c*.42,gap(fx,wx,.1,.9)*gap(fy,wy,.34,.86));p=mix(p,t,gap(fx,wx,0.,.07)*.6);}
+    else if(st<7.5){p=mix(p,vec3(.18,.55,.52),gap(fy,wy,0.,.1));p=mix(p,mix(glass,vec3(.5,.7,.74),.4),gap(fx,wx,.08,.92)*gap(fy,wy,.36,.76)*(1.-gap(fx,wx,.48,.52)));}
+    else if(s.z>0.){p=mix(vec3(.96,.94,.88),vec3(.73,.2,.17),gap(fx,wx,0.,.5));}
+    else{p=mix(c,vec3(.98,.93,.8),gap(fx,wx,0.,.22));p=mix(p,c*.4,gap(fx,wx,.42,.8)*gap(o.w/o.z,fwidth(o.w/o.z),.15,.62));p=mix(p,vec3(.97,.85,.5),gap(o.w/o.z,fwidth(o.w/o.z),.84,1.));}
+    if(s.w>.5&&o.w<3.5&&!top){
+      float m=max(1.,floor(o.y/3.4+.5)),q=o.x/o.y*m,qi=floor(q),qx=fract(q),wq=fwidth(q)*.75,wz=fwidth(o.w)*.75,a=hash(qi,3.,s.z*57.),open=gap(qx,wq,.06,.94)*gap(o.w,wz,.0,2.6); p=c*.93;
+      vec3 in_=mix(vec3(.23,.18,.17),mix(sign_(hash(floor(qx*4.),floor(o.w*1.7),a)),vec3(.86,.78,.66),.45),.5*gap(fract(qx*4.),wq*4.,.14,.86)*gap(fract(o.w*1.7),wz*1.7,.2,.72));in_=mix(in_,vec3(1.,.86,.55),gap(o.w,wz,2.35,2.6));
+      p=mix(p,a<.3?vec3(.62,.67,.7)*(1.-.16*gap(fract(o.w*5.),wz*5.,0.,.4)):in_,open); p=mix(p,sign_(hash(qi,8.,s.z*33.)),gap(qx,wq,.03,.97)*gap(o.w,wz,2.7,3.5));
+    }
+  }
+  p=mix(p,c,small*.72*smoothstep(.0,1.,st)*step(st,8.5));
+  gl_FragColor=vec4(mix(p*lit,haze,smoothstep(near,end,far)*(1.-.45*smoothstep(25.,60.,o.w))),1.);}`;
 const AT = `mat4 m=modelMatrix;
 #ifdef USE_INSTANCING
 m=m*instanceMatrix;
@@ -17,7 +59,8 @@ const END = 'gl_Position=projectionMatrix*viewMatrix*p;';
 
 export function print() {
   const v = (value) => ({ value });
-  const u = { eye: v(new THREE.Vector2()), car: v(new THREE.Vector2()), haze: v(rgb(PAPER)), near: v(420), end: v(1300), sun: v(new THREE.Vector3(-0.62, -0.42, 0.66).normalize()), white: v(rgb(WHITE)), mid: v(rgb(WHITE)), dark: v(rgb(WHITE)), tone: v(rgb(WHITE)) };
+  const u = { eye: v(new THREE.Vector2()), car: v(new THREE.Vector2()), haze: v(rgb(PAPER)), near: v(420), end: v(1300), sun: v(new THREE.Vector3(-0.62, -0.42, 0.66).normalize()), white: v(rgb(WHITE)), done: v(new THREE.DataTexture(new Uint8Array(4096), 64, 64, THREE.RedFormat)), up: v(60), small: v(0), mid: v(rgb(WHITE)), dark: v(rgb(WHITE)), tone: v(rgb(WHITE)) };
+  u.done.value.needsUpdate = true;
   const material = (vertexShader, fragmentShader, more = {}) => new THREE.ShaderMaterial({ uniforms: { ...u, ...more.uniforms }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...Object.fromEntries(Object.entries(more).filter(([k]) => k !== 'uniforms')) });
   // where shadows overlap they do not get darker
   const once = { transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp };
@@ -28,19 +71,17 @@ export function print() {
     tones(c) { for (const k of ['mid', 'dark', 'tone']) u[k].value.copy(rgb(c[k])); },
     /** Vehicles, trees and tanks: a colour for every corner. */
     solid: material(`attribute vec3 color; uniform vec2 eye; varying float far; varying vec3 n,c; void main(){${AT}vec4 p=m*vec4(position,1.);n=mat3(m)*normal;c=color;far=distance(p.xy,eye);${END}}`,
-      `${FOG} uniform vec3 sun,mid,dark; varying vec3 n,c; void main(){float l=dot(normalize(n),sun);vec3 s=l>.3?vec3(1.):l>-.25?mix(mid,vec3(1.),.35):mix(dark,mid,.55);gl_FragColor=vec4(fog(c*s),1.);}`),
+      `${FOG} uniform vec3 sun; varying vec3 n,c; void main(){float l=dot(normalize(n),sun);vec3 s=l>.3?vec3(1.):l>-.25?vec3(.9,.885,.91):vec3(.735,.735,.83);gl_FragColor=vec4(fog(c*s),1.);}`),
     solidShade: material(`uniform vec2 eye; varying float far; void main(){${AT}vec4 p=m*vec4(position,1.);${fall}}`, dim, once),
-    /** Buildings. size: windows along the wall, height, length of the wall. middle: centre and reach of the building. */
-    wall: material(`attribute vec3 size,middle; ${CUT} varying vec3 n,s; varying float z,k,far; void main(){k=cut(middle);vec4 p=vec4(position,1.);z=p.z;p.z*=k;n=normal;s=size;far=distance(p.xy,eye);${END}}`,
-      `${FOG} uniform vec3 sun,white,mid,dark; varying vec3 n,s; varying float z,k;
-      vec3 high(vec3 c){return mix(c,haze,smoothstep(near,end,far)*(1.-.45*smoothstep(25.,60.,z)));}
-      float pane(float v,float a,float b){float w=fwidth(v)*.75+.0001,f=fract(v);return mix(smoothstep(a-w,a+w,f)*(1.-smoothstep(b-w,b+w,f)),b-a,smoothstep(.35,.9,w));}
-      void main(){if(n.z>.5){gl_FragColor=vec4(high(k<.5?mid:white),1.);return;}
-      float l=dot(n,sun);vec3 c=l>.28?white:l>-.3?mid:dark,w=l>.28?mid:l>-.3?dark:mid;
-      float on=s.z<2.2||k<.5?0.:pane(s.x,.27,.73)*pane(z/s.y*max(1.,floor(s.y/3.3+.5)),.3,.74);
-      gl_FragColor=vec4(high(mix(c,w,on*.85)),1.);}`, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
-    wallShade: material(`attribute vec3 middle; ${CUT} varying float far; void main(){vec4 p=vec4(position,1.);p.z*=cut(middle);${fall}}`, dim, once),
-    edge: material(`attribute vec3 middle; ${CUT} varying float far; void main(){vec4 p=vec4(position,1.);p.z*=cut(middle);far=distance(p.xy,eye);${END}}`, `${FOG} uniform vec3 tone; void main(){gl_FragColor=vec4(fog(tone),1.);}`),
+    /** Buildings. on: metres along the wall, its length, its height, metres up. look: what is drawn on it, floors, a number of its own, shops.
+        far away they are plainer: those near the driver are drawn a second time in detail, and left out here. */
+    ...Object.fromEntries([['', ''], ['Far', '#define FAR\n']].flatMap(([name, far]) => [
+      [`wall${name}`, material(`${far}attribute vec4 on,look; attribute vec3 paint,trim; attribute vec4 middle; ${CUT}${OUT} varying vec4 o,s; varying vec3 n,c,t; varying float k,far; void main(){k=cut(middle);vec4 p=vec4(position,1.);p.z*=k;n=normal;o=on;s=look;c=paint;t=trim;far=distance(p.xy,eye);${END}${GONE}}`, FRONT, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })],
+      [`wallShade${name}`, material(`${far}attribute vec4 middle; ${CUT}${OUT} varying float far; void main(){vec4 p=vec4(position,1.);p.z*=cut(middle);${fall}${GONE}}`, dim, once)],
+      [`edge${name}`, material(`${far}attribute vec3 paint; attribute vec4 middle; ${CUT}${OUT} varying float far; varying vec3 c; void main(){vec4 p=vec4(position,1.);p.z*=cut(middle);c=paint;far=distance(p.xy,eye);${END}${GONE}}`, `${FOG} uniform float small; uniform vec3 tone; varying vec3 c; void main(){gl_FragColor=vec4(fog(mix(mix(c,c*.7+.3,smoothstep(120.,600.,far)),tone,small)),1.);}`)]
+    ])),
+    /** Boards with names. */
+    board: (picture) => material(`attribute vec4 middle; ${CUT} varying vec2 at; varying float far,k; void main(){k=cut(middle);vec4 p=vec4(position,1.);p.z*=k;at=uv;far=distance(p.xy,eye);${END}}`, `${FOG} uniform sampler2D picture; varying vec2 at; varying float k; void main(){if(k<.6)discard;gl_FragColor=vec4(fog(texture2D(picture,at).rgb),1.);}`, { uniforms: { picture: v(picture) }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     /** The ground fades into the paper too. */
     paper: material(`varying vec2 at; void main(){vec4 p=modelMatrix*vec4(position,1.);at=p.xy;${END}}`, 'uniform vec2 eye; uniform vec3 haze; uniform float near,end; varying vec2 at; void main(){gl_FragColor=vec4(haze,smoothstep(near,end,distance(at,eye)));}', { transparent: true, depthTest: false, depthWrite: false }),
     /** A band along the trip. half: half its width. lift: height of its top. gone: metres already driven. */
@@ -53,13 +94,14 @@ export function print() {
   };
 }
 
-/** Collects loose triangles or lines and turns them into one geometry. */
+/** Collects loose triangles or lines and turns them into one geometry. lists: the numbers of each part, to push into. */
 export function heap(parts) {
-  const lists = Object.fromEntries(Object.entries(parts).map(([k, n]) => [k, { n, v: [] }]));
+  const lists = Object.fromEntries(Object.keys(parts).map((k) => [k, []])), names = Object.keys(parts), bytes = ['paint', 'trim'];
   return {
-    push: (k, ...values) => { const { v } = lists[k]; for (const x of values) v.push(x); },
-    get empty() { return !Object.values(lists)[0].v.length; },
-    done() { const g = new THREE.BufferGeometry(); for (const [k, { n, v }] of Object.entries(lists)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); return g; }
+    lists,
+    push: (k, ...values) => { lists[k].push(...values); },
+    get empty() { return !lists[names[0]].length; },
+    done() { const g = new THREE.BufferGeometry(); for (const k of names) g.setAttribute(k, bytes.includes(k) ? new THREE.BufferAttribute(Uint8Array.from(lists[k], (c) => Math.min(255, c * 255)), parts[k], true) : new THREE.BufferAttribute(new Float32Array(lists[k]), parts[k])); return g; }
   };
 }
 

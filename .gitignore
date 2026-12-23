@@ -36,3 +36,4 @@ deployment-documentation/screenshots/
 
 # Street files of the map app: rebuilt with python -m india.streets <city>
 output/streets/
+output/buildings/

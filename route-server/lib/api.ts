@@ -1,5 +1,6 @@
 // What each address answers. Every error is one plain sentence for the page to show.
 import { metres, missing, shape, steps } from './answer.ts';
+import { buildings } from './buildings.ts';
 import { cities, open, type City, type Place } from './city.ts';
 import { freely, mode, seconds } from './flow.ts';
 import { apart, line, nearest, type Point, type Spot } from './graph.ts';
@@ -17,7 +18,8 @@ const answer = (work: (r: Request, url: URL) => Promise<unknown>) => async (r: R
   try {
     const url = new URL(r.url);
     if (!HOSTS.test(r.headers.get('host') ?? url.host)) throw new Wrong(403, 'This server only answers this computer.');
-    return Response.json(await work(r, url));
+    const out = await work(r, url);
+    return out instanceof Uint8Array ? new Response(out as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } }) : Response.json(out);
   } catch (error) {
     if (error instanceof Wrong) return Response.json({ error: error.message }, { status: error.status });
     console.error(error);
@@ -97,6 +99,13 @@ export const status = answer(async () => {
   const out: Record<string, { at: number | null; mode: string }> = {};
   for (const name of await cities()) { const { flow } = (await open(name))!; out[name] = { at: flow?.readings ?? null, mode: mode(flow, clock()) }; }
   return out;
+});
+
+/** The buildings of one map tile, as a file for the page to read. */
+export const houses = answer(async (_, url) => {
+  const file = await buildings(url.searchParams.get('city'), url.searchParams.get('tile'));
+  if (!file) throw new Wrong(404, 'There are no buildings here.');
+  return file;
 });
 
 /** Streets with a bus reading that flow at under 60% of their free speed, as lines for the map. */

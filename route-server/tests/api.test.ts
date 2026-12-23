@@ -82,3 +82,15 @@ test('status and slow roads', async () => {
   expect(body.features).toHaveLength(2);
   expect(body.features[0].properties.f).toBeCloseTo(0.3);
 });
+
+test('buildings come as a file, and only the files of a city can be asked for', async () => {
+  const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const { houses } = await import('../lib/api.ts');
+  const dir = await mkdtemp(join(tmpdir(), 'b-')); await mkdir(join(dir, 'town')); await writeFile(join(dir, 'town', '1-2.tile'), 'abcd'); await writeFile(join(dir, 'secret.tile'), 'no');
+  process.env.BUILDINGS_DIR = dir;
+  const ask = (q: string, host = 'localhost') => houses(new Request(`http://${host}/api/buildings?${q}`, { headers: { host } }));
+  const good = await ask('city=town&tile=1-2');
+  expect([good.status, good.headers.get('content-type'), await good.text()]).toEqual([200, 'application/octet-stream', 'abcd']);
+  for (const q of ['city=town&tile=9-9', 'city=town&tile=../secret', 'city=..&tile=secret', 'city=town', 'tile=tall']) expect((await ask(q)).status).toBe(404);
+  expect((await ask('city=town&tile=1-2', 'evil.example')).status).toBe(403);
+});

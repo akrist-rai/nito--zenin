@@ -4,7 +4,8 @@
 
 Then open http://localhost:5190/map. Ctrl+C stops all three. Only this computer can reach them.
 Needs Bun, Node and the streets of at least one city: python -m india.streets bengaluru
-STREETS_DIR and INDIA_DIR name other folders than output/streets and output/india.
+The buildings are optional: python -m india.buildings bengaluru
+STREETS_DIR, INDIA_DIR and BUILDINGS_DIR name other folders than output/streets, output/india and output/buildings.
 """
 
 import argparse
@@ -92,7 +93,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=5190, help="port of the page")
     port = parser.parse_args().port
-    streets, india = (Path(os.environ.get(name) or ROOT / "output" / folder).resolve() for name, folder in (("STREETS_DIR", "streets"), ("INDIA_DIR", "india")))
+    streets, india, buildings = (Path(os.environ.get(f"{name.upper()}_DIR") or ROOT / "output" / name).resolve() for name in ("streets", "india", "buildings"))
     problems = missing(streets, (ROUTES, port))
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -100,7 +101,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
 
     # BASE_PATH and SINGLE make a public build, which has no map
-    env = {k: v for k, v in os.environ.items() if k not in ("BASE_PATH", "SINGLE")} | {"NEXT_TELEMETRY_DISABLED": "1", "STREETS_DIR": str(streets), "INDIA_DIR": str(india)}
+    env = {k: v for k, v in os.environ.items() if k not in ("BASE_PATH", "SINGLE")} | {"NEXT_TELEMETRY_DISABLED": "1", "STREETS_DIR": str(streets), "INDIA_DIR": str(india), "BUILDINGS_DIR": str(buildings)}
     if stale(SERVER / ".next/BUILD_ID", [SERVER / n for n in ("app", "lib", "next.config.ts", "package.json")] + [PAGE / "src/lib/allocation.js"]):
         print("building the route server", flush=True)
         subprocess.run(["bun", "run", "build"], cwd=SERVER, env=env, check=True, stdout=subprocess.DEVNULL)
@@ -111,6 +112,9 @@ def main():
     read = [c for c in cities if (india / c / "snapshot.json").is_file()]
     for c in sorted(set(cities) - set(read)):
         print(f"{c} has no bus readings, its speeds are assumed", flush=True)
+    for c in cities:
+        if not (buildings / c / "tall.tile").is_file():
+            print(f"{c} has no buildings of its own, plain ones are drawn: python -m india.buildings {c}", flush=True)
     commands = [
         ("the route server", ["bun", "--bun", "next", "start", "-H", "127.0.0.1", "-p", str(ROUTES)], SERVER, env),
         ("the page", ["bun", "x", "vite", "preview", "--host", "localhost", "--port", str(port), "--strictPort"], PAGE, env),
