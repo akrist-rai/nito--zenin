@@ -1,7 +1,7 @@
 name: Publish documentation
 # The public site is the SvelteKit app in deployment-documentation/app, built here and served by GitHub Pages under /nito--zenin/.
 # The build must pass its type check and its link check before anything is published. The Python workflow checks the privacy rules.
-# To go back to the previous static site, publish deployment-documentation/site (still in the repository) instead of app/build.
+# The tag site-v1 is the site as first published; the static site before it is in the history of deployment-documentation/site.
 on:
   push:
     branches: [main]
