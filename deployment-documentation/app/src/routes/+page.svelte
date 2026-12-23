@@ -165,12 +165,13 @@
       </div>
     </section>
 
-    <section data-scene="proof" style="--long: 300">
+    <section data-scene="proof" class="map" style="--long: 300">
       <div class="frame">
         <h2><em>{gap === null ? '…' : signed(gap)}</em>{#if gap === null}placing every trip.{:else if pass === 0}one pass. it loses.{:else if pass < PASSES - 1}pass {pass + 1}. it goes back.{:else}ten passes. it wins.{/if}</h2>
-        <p class="say"><b>simulated, live</b> anaheim, 914 roads. driving time against drivers who already know their best routes. {net ? signed((net.best / net.equilibrium - 1) * 100) : ''} is the best possible. an idealised test: demand is known and every driver follows.</p>
+        <p class="say"><b>simulated, live</b> the published anaheim test network, 914 links, solved here and drawn on the real streets. driving time against drivers who already know their best routes. {net ? signed((net.best / net.equilibrium - 1) * 100) : ''} is the best possible. an idealised test: demand is known and every driver follows.</p>
         <p class="key"><span><i class="blue"></i>more traffic than at equilibrium</span> <span><i class="red"></i>less traffic</span></p>
-        <div class="plot" bind:this={stage.plots.proof}></div>
+        <div class="plot" bind:this={stage.plots.proof}><p class="plate"><strong>anaheim</strong><span>california</span><small>33°50′N 117°54′W</small></p></div>
+        <p class="credit">streets © OpenStreetMap contributors, © OpenMapTiles</p>
       </div>
     </section>
 
