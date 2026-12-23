@@ -4,6 +4,7 @@ import { changes, trips } from '#lib/flows.js';
 import { model, unchanged } from './forecast.js';
 import { sheet, drive } from './cities.js';
 import { ease } from '#lib/streets.js';
+import { cells, outline } from './mass.js';
 
 const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', SKY = '#8FB4FF', GREY = '#A8A392';
 
@@ -156,13 +157,14 @@ export function dots(node, stage) {
       };
     } },
 
-    end: { key: () => 0, make: () => {
-      const box = boxOf('end'), rows = Math.max(2, Math.floor(box.h / (gap * 2.2))), per = Math.floor(900 / rows);
+    end: { key: () => `${!!stage.streets}${stage.last?.length}`, make: () => {
+      const { net, last, streets } = stage, box = boxOf('end'), q = Math.max(4, Math.round(box.w / 104));
+      if (!net || !last || !streets) return { points: lanes(box, gap * 1.6, GREY), size: 0.5 };
+      const line = outline(streets, net, last, box, q);
       return {
-        count: rows * per, size: 0.9,
-        at(p, i, t) { // everyone at one speed
-          const row = i % rows, u = (Math.floor(i / rows) / per + t * 0.035 + row * 0.37) % 1;
-          p.x = -20 + u * (W + 40); p.y = box.y + ((row + 0.5) * box.h) / rows; p.c = row % 3 === 1 ? YELLOW : WHITE; p.jump = u < 0.01;
+        points: cells(streets, net, net.links.map((l) => l.published), box, q, INK), size: (q * 0.5 + 0.35) / (gap * 0.36),
+        over(age) { // the outline prints last
+          g.globalAlpha = Math.min(1, Math.max(0, age - 0.9) / 0.3); g.strokeStyle = BLUE; g.lineWidth = Math.max(2, q * 0.34); g.lineCap = 'square'; g.stroke(line); g.globalAlpha = 1;
         }
       };
     } }

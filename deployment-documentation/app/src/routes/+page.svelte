@@ -5,6 +5,7 @@
   import { dots } from '#lib/landing/dots.js';
   import { cities, place, NEEDED } from '#lib/landing/cities.js';
   import { model, unchanged, overall } from '#lib/landing/forecast.js';
+  import pages from '#lib/pages.json';
   import { simulate } from '#lib/allocation.js';
   import { hold } from '#lib/hold.js';
 
@@ -80,6 +81,8 @@
   }
 
   $effect.pre(() => { Object.assign(stage, { one, phase, load, flow, streets, net, pass, volumes: pass < 0 ? null : history[pass].volumes }); });
+  // end: the routes after the last pass
+  $effect.pre(() => { stage.last = history.length === PASSES ? history[PASSES - 1].volumes : null; });
 
   function look() {
     const h = innerHeight;
@@ -214,13 +217,19 @@
 
     <section data-scene="end">
       <div class="frame">
-        <nav class="doors" aria-label="Where next">
-          <a href={resolve('/city')}>shut a bridge</a>
-          <a href={resolve('/proof')}>run the proof</a>
-          <a href={resolve('/docs')}>read the model</a>
-        </nav>
-        <p class="say">what is not built yet: a partner app that sends these splits to real riders. until then the forecasts are measured and the routing gains are simulated.</p>
-        <div class="plot" bind:this={stage.plots.end}></div>
+        <h2 class="type">ROUTE AS ONE, DECEMBER, 2026</h2>
+        <ol class="list">{#each pages.slice(1) as p, i}<li><a href={resolve('/docs/[slug]', { slug: p.slug })}>{i + 1}. {p.name}</a></li>{/each}</ol>
+        <div class="plot" bind:this={stage.plots.end}>
+          <ol class="list doors">
+            <li><a href={resolve('/city')}>1. Shut a bridge</a></li>
+            <li><a href={resolve('/proof')}>2. Run the proof</a></li>
+            <li><a href={resolve('/docs')}>3. Read the model</a></li>
+          </ol>
+        </div>
+        <p class="col" style="left: 80vw; top: 25svh">The forecaster mixes 207 sensors with graph attention, then reads the last hour with a selective state-space scan. It is off by {overall.model.toFixed(2)} mph on validation data.<br /><br />It gives a middle and a width, trained with a Laplace loss. The 80% band holds 84.0% of what happened.</p>
+        <p class="col" style="left: 5vw; top: 66svh">Black is Anaheim when every driver picks the best route for themselves. The thicker the road, the fuller it is. Roads under half full are left out.<br /><br />The blue line is the same trips, routed as one. Simulated in this page, a moment ago.</p>
+        <p class="col" style="left: 80vw; top: 62svh">The allocator charges a trip for the delay it adds to everyone, t₀ (1 + 1.05 x²), and not only for its own. The curve is assumed.<br /><br />One pass loses to drivers who already know the city. Going back over the trips wins.</p>
+        <p class="col" style="left: 27vw; top: 89svh; width: 62em">What is not built yet: a partner app that sends these splits to real riders. Until then the forecasts are measured and the routing gains are simulated. Streets © OpenStreetMap contributors, © OpenMapTiles.</p>
       </div>
     </section>
   </div>
@@ -235,7 +244,7 @@
   .at-split { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-split.alone { --bg: #E5362B; --fg: #000; }
   .at-proof { --bg: #F0EDE3; --fg: #141414; }
-  .at-end { --bg: #0B4FD9; --fg: #FDFDFB; }
+  .at-end { --bg: #FDFDFB; --fg: #141414; }
 
   .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -301,9 +310,17 @@
 
   .land h2 em { font-style: normal; display: block; font-size: 1.55em; line-height: .84; color: #E5362B; transition: color .2s; }
   .land.wins h2 em { color: #0B4FD9; }
-  .doors { display: flex; flex-direction: column; align-items: flex-start; }
-  .doors a { font: 700 clamp(46px, min(11vw, 17svh), 190px)/.95 var(--g); letter-spacing: -.06em; }
-  .doors a:hover, .doors a:focus-visible { background: #DDEB3A; color: #141414; text-decoration: none; }
+  /* the last page: typed scraps over a block of pixels */
+  .type { --size: min(5.6vw, 11svh); position: absolute; left: 4.6vw; top: 68px; z-index: 1; font: 400 var(--size)/1 var(--t); letter-spacing: -.03em; white-space: nowrap; pointer-events: none; }
+  .list { position: absolute; left: 4.8vw; top: calc(68px + min(5.6vw, 11svh) * .9); margin: 0; padding: 0; list-style: none; }
+  .list, .list li { margin: 0; font-size: 0; }
+  .list a { display: inline-block; padding: .13em .4em 0; background: #DDEB3A; font: 400 min(1.4vw, 2.6svh)/1.28 var(--t); letter-spacing: 0; }
+  .list a:hover, .list a:focus-visible { background: #141414; color: #DDEB3A; text-decoration: none; }
+  .doors { left: 14%; top: 58%; }
+  .doors a { padding-inline: 0; background: none; color: #0B4FD9; font-size: 2.9cqw; }
+  .doors a:hover, .doors a:focus-visible { background: #0B4FD9; color: #FDFDFB; }
+  .at-end .plot { --wide: min(54vw, 62svh * 1.43); position: absolute; left: calc(52vw - var(--wide) / 2); top: 24svh; width: var(--wide); aspect-ratio: 1.43; margin: 0; container-type: inline-size; }
+  .col { position: absolute; width: 17em; margin: 0; font: 400 min(1.02vw, 1.9svh)/1.32 var(--t); }
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   @media (max-width: 700px) {
@@ -323,4 +340,9 @@
   }
   @media (max-width: 700px) and (max-height: 700px) { .map .say { font-size: 12px; line-height: 1.4; } .plate { padding: 5px 10px; } .plot .plate span, .plate small { display: none; } }
   @media (prefers-reduced-motion: reduce) { .land { transition: none; } }
+  @media (max-width: 1000px) {
+    [data-scene=end], [data-scene=end] .frame { height: auto; } [data-scene=end] .frame { display: block; position: relative; min-height: 100svh; }
+    .type { position: static; font-size: 11.5vw; line-height: .95; white-space: normal; } .list { position: static; margin-top: 16px; } .doors { position: absolute; left: 0; top: calc(100% + 12px); margin: 0; } .list a { font-size: 16px; }
+    .at-end .plot { position: relative; left: 0; top: 0; width: auto; margin: 18px 0 120px; } .col { position: static; width: auto !important; margin: 0 0 14px; font-size: 14px; } .col:nth-of-type(even) { margin-left: 22%; } .doors a { font-size: 21px; line-height: 1.35; }
+  }
 </style>
