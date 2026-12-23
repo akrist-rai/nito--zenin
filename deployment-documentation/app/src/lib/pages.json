@@ -476,26 +476,31 @@
   "art": "district",
   "section": "apply",
   "note": "side by side",
-  "desc": "Nito Zenin is often asked about next to Google Maps, Waze and signal-control systems.",
+  "desc": "Fastest route, logit choice, user equilibrium, system optimum and this allocator: what each minimises, needs and assumes, the simulated results, and when another method is better.",
   "toc": [
    {
-    "id": "where-each-system-sits",
-    "text": "Where each system sits",
+    "id": "variables",
+    "text": "Who changes which term",
     "sub": false
    },
    {
-    "id": "what-each-one-optimizes",
-    "text": "What each one optimizes",
+    "id": "objectives",
+    "text": "Objectives",
     "sub": false
    },
    {
-    "id": "what-this-project-does-that-the-others-do-not-and-the-reverse",
-    "text": "What this project does that the others do not (and the reverse)",
+    "id": "simulated",
+    "text": "The same demand under each method",
     "sub": false
    },
    {
-    "id": "how-they-can-combine",
-    "text": "How they can combine",
+    "id": "better-choice",
+    "text": "When another method is better",
+    "sub": false
+   },
+   {
+    "id": "other-systems",
+    "text": "Other kinds of systems",
     "sub": false
    }
   ]
