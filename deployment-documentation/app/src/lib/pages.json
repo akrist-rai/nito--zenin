@@ -560,45 +560,5 @@
     "sub": false
    }
   ]
- },
- {
-  "slug": "brand",
-  "name": "Identity",
-  "title": "Identity",
-  "art": "dive",
-  "section": "brand",
-  "note": "",
-  "desc": "A dot grid where two upright roads and one diagonal trip draw an N.",
-  "toc": []
- },
- {
-  "slug": "brand-color-type",
-  "name": "Color and type",
-  "title": "Color and type",
-  "art": "rings",
-  "section": "brand",
-  "note": "",
-  "desc": "Mostly paper and ink.",
-  "toc": []
- },
- {
-  "slug": "brand-graphics",
-  "name": "Graphics",
-  "title": "Graphics",
-  "art": "riso",
-  "section": "brand",
-  "note": "",
-  "desc": "Six techniques, each drawn in code from roads, trips and junctions.",
-  "toc": []
- },
- {
-  "slug": "brand-voice",
-  "name": "Voice and use",
-  "title": "Voice and use",
-  "art": "road",
-  "section": "brand",
-  "note": "say what is known",
-  "desc": "Plain, specific and calm.",
-  "toc": []
  }
 ]

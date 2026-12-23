@@ -1,11 +1,8 @@
 <script>
   import { resolve, asset } from '$app/paths';
   import pages from '#lib/pages.json';
-  import { still } from '#lib/still.js';
-  import * as art from '#lib/art.js';
   import { simulate } from '#lib/allocation.js';
   import Cover from './Cover.svelte';
-  import { save } from '#lib/save.js';
 
   let { slug } = $props();
   const files = import.meta.glob('../content/*.html', { query: '?raw', import: 'default', eager: true });
@@ -35,22 +32,6 @@
     }, { rootMargin: '-60px 0px -72% 0px' });
     root.querySelectorAll('h2[id], h3[id]').forEach((h) => spy.observe(h));
     cleanups.push(() => spy.disconnect());
-
-    for (const canvas of root.querySelectorAll('canvas.plate')) {
-      const kind = canvas.id.slice(3);
-      if (kind === 'dive') {
-        const sea = art.dive(canvas, (W, H) => ({ x: W / 2, y: H / 2, s: H * .66 }));
-        cleanups.push(() => sea.destroy());
-      } else cleanups.push(still(kind)(canvas));
-    }
-
-    // the preview cannot follow a download link, so hand the file over properly
-    for (const a of root.querySelectorAll('a[href$=".zip"]')) {
-      a.onclick = async (event) => {
-        event.preventDefault();
-        try { await save('nito-zenin-brand.zip', await (await fetch(a.href)).blob()); } catch { a.textContent = 'Download not available here'; }
-      };
-    }
 
     const widget = root.querySelector('#alloc-widget');
     if (widget) {

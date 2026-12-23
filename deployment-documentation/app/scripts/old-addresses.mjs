@@ -1,13 +1,15 @@
-// The previous documentation site had one file per page at the top level (coordination.html).
-// Leave a small page at each of those addresses that forwards to the new one, section included.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// The previous documentation site had one file per page at the top level (coordination.html), and pages have been removed since.
+// Leave a small page at each of those addresses that forwards to the right place, section included.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const pages = JSON.parse(readFileSync(new URL('src/lib/pages.json', root), 'utf8'));
-for (const { slug, name } of pages) {
-  if (slug === 'docs') continue;
-  const to = `docs/${slug}/`, file = new URL(`build/${slug}.html`, root);
-  if (existsSync(file)) throw new Error(`build/${slug}.html already exists`);
+const removed = ['brand', 'brand-color-type', 'brand-graphics', 'brand-voice'];
+
+function forward(from, to, name) {
+  const file = new URL(`build/${from}`, root);
+  if (existsSync(file)) throw new Error(`build/${from} already exists`);
+  mkdirSync(new URL('./', file), { recursive: true });
   writeFileSync(file, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${name} · Nito Zenin docs</title>
 <link rel="canonical" href="${to}"><meta name="robots" content="noindex">
@@ -15,4 +17,10 @@ for (const { slug, name } of pages) {
 <noscript><meta http-equiv="refresh" content="0; url=${to}"></noscript>
 </head><body><p>This page moved to <a href="${to}">${name}</a>.</p></body></html>
 `);
+}
+
+for (const { slug, name } of pages) if (slug !== 'docs') forward(`${slug}.html`, `docs/${slug}/`, name);
+for (const slug of removed) {
+  forward(`${slug}.html`, 'docs/', 'Docs home');
+  forward(`docs/${slug}/index.html`, '../', 'Docs home');
 }
