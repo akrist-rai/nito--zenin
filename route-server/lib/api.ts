@@ -6,7 +6,7 @@ import { freely, mode, seconds } from './flow.ts';
 import { apart, line, nearest, type Point, type Spot } from './graph.ts';
 import { streets } from './roads.ts';
 import { drive, quickest, type Way } from './search.ts';
-import { Ledger, WHO, enters, pick, urgent, type Who } from './share.ts';
+import { Ledger, WHO, enters, pick, type Who } from './share.ts';
 
 class Wrong extends Error { constructor(readonly status: number, words: string) { super(words); } }
 type Offer = { city: string; way: Way; times: number[]; who: Who; made: number };
@@ -83,7 +83,7 @@ export const search = answer(async (_, url) => {
   const { g, places } = await find(url.searchParams.get('city')), read = (k: string) => { const p = url.searchParams.get(k)?.split(',').map(Number); return point(p) ? p : null; };
   const at = read('at');
   if (at) { const s = nearest(g, ...at); return s ? [[g.header.names[g.name[s.edge]].split(';')[0] || 'a street without a name', 'street', ...at, '']] : []; }
-  const words = (url.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean), first = urgent(url.searchParams.get('who') as Who), near = read('near');
+  const words = (url.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean), first = url.searchParams.get('who') === 'ambulance', near = read('near');
   if (!words.length && !(first && near)) return [];
   const whole = words.join(' '), found: { p: Place; rank: number; far: number }[] = [];
   for (const p of places) {

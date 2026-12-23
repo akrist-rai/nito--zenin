@@ -83,6 +83,7 @@ test('search', async () => {
   const names = async (q: string) => (await read('search', `city=town&${q}`)).body.map((p: any) => p[0]);
   expect(await names('q=east')).toEqual(['Eastgate', 'East Hospital', 'Great East Mall']);
   expect((await names('q=east&who=ambulance'))[0]).toBe('East Hospital');
+  expect(await names('q=east&who=fire')).toEqual(await names('q=east&who=cab')); // a fire is seldom in a hospital
   expect(await names('q=&who=ambulance&near=77.598,12.97')).toEqual(['West Hospital', 'East Hospital']);
   expect(await names('q=hospital east')).toEqual(['East Hospital']);
   expect((await read('search', 'city=town&q=hill&near=77.597,12.97')).body.map((p: any) => p[1])).toEqual(['area', 'neighbourhood']); // the well-known one before the near one
