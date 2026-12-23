@@ -83,6 +83,7 @@
   .top { position: relative; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; padding: 14px 24px 20px; }
   .top .home { grid-column: 2; grid-row: 1; font-size: 18px; font-weight: 500; }
   .top .home:hover { text-decoration: none; }
+  .top.dark .home :global(svg) { display: none; } :global(body:has(main .sheet.lost:first-child, main.sheet.lost)) .top.dark { color: #000; }
   .tools { display: flex; justify-content: flex-end; gap: 22px; }
   .top.dark { position: absolute; inset: 0 0 auto; color: #FDFDFB; pointer-events: none; }
   .top a, .top button { pointer-events: auto; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; font: 700 18px var(--g); letter-spacing: -.02em; }
@@ -93,6 +94,6 @@
     .top .home { grid-column: 1 / -1; justify-self: center; } nav { grid-row: 2; } .tools { grid-row: 2; }
     /* over the city there is only room for the circles */
     .top.dark { grid-template-columns: auto 1fr; align-items: center; } .top.dark .home { grid-column: 1; } .top.dark nav { grid-column: 2; grid-row: 1; justify-content: flex-end; }
-    .top.dark .tools, .top.dark .home :global(:is(.lines, svg)) { display: none; }
+    .top.dark .tools, .top.dark .home :global(.lines) { display: none; }
   }
 </style>

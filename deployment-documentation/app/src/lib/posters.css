@@ -1,0 +1,48 @@
+/* A page as a street-map poster: words on the left, the map on the right. Used by the city and the proof. */
+.sheet{--bg:#0B4FD9;--fg:#FDFDFB;position:relative;display:flex;flex-direction:column;min-height:max(100svh,660px);padding:96px 24px 20px;background:var(--bg);color:var(--fg);transition:background .25s,color .25s}
+.sheet.lost{--bg:#E5362B;--fg:#000}
+.sheet+.sheet{padding-top:40px;border-top:6px solid #F0EDE3}
+.sheet+.sheet .plot{top:0}
+.sheet>*{position:relative;max-width:36vw}
+.sheet h1,.sheet h2{margin:0;font:700 clamp(28px,min(3.5vw,6.4svh),70px)/.92 var(--g);letter-spacing:-.055em}
+.sheet em{display:block;margin:0 0 .06em -.04em;font:700 clamp(84px,min(12.4vw,22svh),260px)/.78 var(--g);letter-spacing:-.07em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet em small{font-size:.42em;letter-spacing:-.03em}
+.sheet .say{margin:16px 0 0;font:400 clamp(13px,min(1vw,1.75svh),19px)/1.5 var(--t)}
+.sheet .say b{border:1px solid;padding:1px 6px;margin-right:6px;white-space:nowrap}
+.sheet .key{margin:14px 0 0;font:700 clamp(13px,min(1vw,1.75svh),18px)/1.45 var(--t)}
+.sheet .key i{display:inline-block;width:11px;height:11px;margin-right:7px}
+.sheet .plot{position:absolute;left:auto;right:0;top:84px;bottom:0;width:59vw;max-width:none;margin:0}
+.sheet .plot canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.sheet .plate{position:absolute;left:22px;top:22px;margin:0;padding:12px 22px 10px;text-align:center;background:#F0EDE3;color:#141414;border:5px solid;box-shadow:0 0 0 5px #F0EDE3;pointer-events:none}
+.sheet .plate strong{display:block;font:700 clamp(22px,2.9vw,46px)/.9 var(--g);letter-spacing:.01em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.sheet .plate span{display:block;margin:7px -.5em 5px 0;font:700 13px/1 var(--g);letter-spacing:.5em;text-transform:uppercase}
+.sheet .plate small{font:400 12px/1 var(--t)}
+.sheet .credit{margin:auto 0 0;padding-top:14px;font:400 12px/1.4 var(--t)}
+.sheet button{color:inherit;cursor:pointer}
+.sheet :is(button,a,input,summary):focus-visible{outline-color:currentColor}
+/* a highlighted list: the marker runs as far as the data does */
+.sheet .marks{list-style:none;margin:8px 0 0;padding:0}
+.sheet .marks li{position:relative;margin:0 0 3px}
+.sheet .marks button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0;background:none;border:0;text-align:left}
+.sheet .marks,.sheet .marks button{font:700 clamp(13px,min(1.3vw,2.3svh),20px)/1.5 var(--t)}
+.sheet .marks span{background:#FDFDFB;color:#141414;padding:1px 8px 0;white-space:nowrap}
+.sheet .marks button:hover span{background:#DDEB3A}
+/* typed words that switch things */
+.sheet .switches{display:flex;flex-wrap:wrap;gap:4px 18px;margin:14px 0 0}
+.sheet .switches button{padding:0 4px;margin:0 -4px;background:none;border:0;font:700 clamp(15px,min(1.35vw,2.4svh),20px)/1.4 var(--g);letter-spacing:-.02em}
+.sheet .switches button:hover{text-decoration:underline;text-underline-offset:4px}
+.sheet .switches button[aria-pressed=true]{background:#DDEB3A;color:#141414}
+.sheet .big{align-self:flex-start;margin-top:14px;padding:8px 16px;background:none;border:3px solid;font:700 clamp(16px,1.6vw,24px) var(--g);letter-spacing:-.02em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media (max-width:1000px) and (orientation:portrait),(max-width:700px){
+.sheet{min-height:0;padding:84px 16px 16px}
+.sheet>*{max-width:none}
+.sheet em{font-size:clamp(84px,27vw,190px)}
+.sheet h1,.sheet h2{font-size:clamp(27px,7.4vw,52px)}
+.sheet h1,.sheet h2{order:-2}
+.sheet .plot{position:relative;order:-1;top:0;width:auto;height:min(118vw,72svh);margin:16px -16px 4px}
+.sheet .credit{margin:0}
+.sheet .plate{left:12px;top:12px;padding:7px 12px 6px;border-width:4px;box-shadow:0 0 0 4px #F0EDE3}
+.sheet .plate strong{font-size:24px}.sheet .plate span{font-size:11px;margin-top:5px}
+.sheet .marks,.sheet .marks button{font-size:14px}.sheet .switches button{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}

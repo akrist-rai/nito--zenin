@@ -18,7 +18,9 @@ AREAS = {  # south, west, north, east, metres per step
     'bengaluru': (12.84, 77.45, 13.11, 77.75, 14), 'chennai': (12.92, 80.08, 13.21, 80.38, 14),
     'hyderabad': (17.28, 78.30, 17.56, 78.60, 14), 'anaheim': (33.735, -118.045, 33.925, -117.745, 8),
     'los-angeles': (33.99, -118.56, 34.26, -118.13, 14),
+    'kolkata': (22.455, 88.215, 22.685, 88.485, 11), 'siouxfalls': (43.455, -96.885, 43.655, -96.605, 8),
 }
+BEND = {'siouxfalls': (1500, 900)}  # how far, in metres, a real street may stray from the straight line of a benchmark road, and how gladly
 TIERS = {'motorway': 0, 'trunk': 0, 'primary': 1, 'secondary': 2, 'tertiary': 2, 'minor': 3}
 
 
@@ -83,7 +85,7 @@ def shapes(commands):
 
 
 def features(tile, wanted):
-    """Yield (layer, class, is a ramp, parts) for each feature of the wanted layers."""
+    """Yield (layer, tags, parts) for each feature of the wanted layers."""
     for field, layer in fields(tile):
         if field != 3:
             continue
@@ -100,7 +102,7 @@ def features(tile, wanted):
             data = dict(fields(row))
             t = numbers(data.get(2, b''))
             tags = {keys[t[i]]: values[t[i + 1]] for i in range(0, len(t), 2)}
-            yield name, tags.get('class'), tags.get('ramp'), [[(x / extent, y / extent) for x, y in p] for p in shapes(numbers(data.get(4, b'')))]
+            yield name, tags, [[(x / extent, y / extent) for x, y in p] for p in shapes(numbers(data.get(4, b'')))]
 
 
 # --- lines ----------------------------------------------------------------------------------------
@@ -179,7 +181,7 @@ def pack(lines, order=True):
 
 
 # --- the real street under every road of a benchmark network ---------------------------------------
-def follow(network, roads, place, metres):
+def follow(network, roads, place, metres, most=420, ease=90):
     graph, cells = collections.defaultdict(dict), collections.defaultdict(list)
     for tier in roads[:3]:
         for line in tier:
@@ -191,6 +193,12 @@ def follow(network, roads, place, metres):
     size = 150 / metres
     for p in graph:
         cells[int(p[0] / size), int(p[1] / size)].append(p)
+    if most > 1000:  # long straight streets cross between two of their points
+        reach = range(-3, 4)
+        for p in list(graph):
+            for q in ((p[0] + i, p[1] + j) for i in reach for j in reach):
+                if q != p and q in graph and q not in graph[p]:
+                    graph[p][q] = graph[q][p] = math.dist(p, q) * metres
 
     def near(p):
         cx, cy = int(p[0] / size), int(p[1] / size)
@@ -205,7 +213,7 @@ def follow(network, roads, place, metres):
             continue
         A, B = nodes[a], nodes[b]
         length = math.dist(A, B) * metres
-        room, goals = max(140, min(420, length * 0.3)), {q: d for d, q in near(B)}
+        room, goals = max(140, min(most, length * (0.3 if most < 1000 else 0.6))), {q: d for d, q in near(B)}
         cost, back, heap, end, total = {}, {}, [], None, math.inf
         for d, q in near(A):
             cost[q], back[q] = 3 * d, None
@@ -221,8 +229,8 @@ def follow(network, roads, place, metres):
             for q, w in graph[p].items():
                 t = max(0, min(1, ((q[0] - A[0]) * (B[0] - A[0]) + (q[1] - A[1]) * (B[1] - A[1])) / (math.dist(A, B) ** 2 or 1)))
                 off = math.dist(q, (A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t)) * metres
-                if off < room and c + w * (1 + off / 90) < cost.get(q, math.inf):
-                    cost[q], back[q] = c + w * (1 + off / 90), p
+                if off < room and c + w * (1 + off / ease) < cost.get(q, math.inf):
+                    cost[q], back[q] = c + w * (1 + off / ease), p
                     heapq.heappush(heap, (cost[q], q))
         path = []
         while end is not None:
@@ -236,6 +244,17 @@ def follow(network, roads, place, metres):
     return out
 
 
+def download(name, zoom=ZOOM):
+    """Every vector tile of an area, with its place in the grid of tiles."""
+    south, west, north, east, _ = AREAS[name]
+    X = lambda lon: (lon + 180) / 360 * 2 ** zoom
+    Y = lambda lat: (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * 2 ** zoom
+    tiles = [(x, y) for x in range(int(X(west)), int(X(east)) + 1) for y in range(int(Y(north)), int(Y(south)) + 1)]
+    address = json.loads(fetch('https://tiles.openfreemap.org/planet'))['tiles'][0]
+    with ThreadPoolExecutor(6) as pool:
+        return list(zip(tiles, pool.map(lambda t: fetch(address.format(z=zoom, x=t[0], y=t[1])), tiles)))
+
+
 def build(name):
     south, west, north, east, metres = AREAS[name]
     world = 2 ** ZOOM
@@ -243,14 +262,10 @@ def build(name):
     Y = lambda lat: (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * world
     x0, y0, k = X(west), Y(north), 40075016 * math.cos(math.radians((south + north) / 2)) / world / metres
     width, height = round((X(east) - x0) * k), round((Y(south) - y0) * k)
-    tiles = [(x, y) for x in range(int(x0), int(X(east)) + 1) for y in range(int(y0), int(Y(south)) + 1)]
-    address = json.loads(fetch('https://tiles.openfreemap.org/planet'))['tiles'][0]
-    with ThreadPoolExecutor(6) as pool:
-        data = list(pool.map(lambda t: fetch(address.format(z=ZOOM, x=t[0], y=t[1])), tiles))
-
     pieces, water = [set() for _ in range(4)], []
-    for (tx, ty), tile in zip(tiles, data):
-        for layer, kind, ramp, parts in features(tile, ('transportation', 'water')):
+    for (tx, ty), tile in download(name):
+        for layer, tags, parts in features(tile, ('transportation', 'water')):
+            kind, ramp = tags.get('class'), tags.get('ramp')
             for part in parts:
                 line = distinct((round((tx + x - x0) * k), round((ty + y - y0) * k)) for x, y in part)
                 if layer == 'water':
@@ -271,7 +286,7 @@ def build(name):
     print(name, f'{width} x {height}', [len(l) for l in roads], 'roads by tier')
     bench = LIB / f'bench/{name}.json'
     if bench.exists():
-        out['links'] = pack(follow(json.loads(bench.read_text()), roads, lambda lon, lat: ((X(lon) - x0) * k, (Y(lat) - y0) * k), metres), order=False)
+        out['links'] = pack(follow(json.loads(bench.read_text()), roads, lambda lon, lat: ((X(lon) - x0) * k, (Y(lat) - y0) * k), metres, *BEND.get(name, ())), order=False)
     text = json.dumps(out, separators=(',', ':'))
     (LIB / 'maps').mkdir(exist_ok=True)
     (LIB / f'maps/{name}.json').write_text(text)
