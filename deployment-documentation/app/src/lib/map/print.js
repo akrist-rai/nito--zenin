@@ -59,18 +59,24 @@ const END = 'gl_Position=projectionMatrix*viewMatrix*p;';
 
 export function print() {
   const v = (value) => ({ value });
-  const u = { eye: v(new THREE.Vector2()), car: v(new THREE.Vector2()), haze: v(rgb(PAPER)), near: v(420), end: v(1300), sun: v(new THREE.Vector3(-0.62, -0.42, 0.66).normalize()), white: v(rgb(WHITE)), done: v(new THREE.DataTexture(new Uint8Array(4096), 64, 64, THREE.RedFormat)), up: v(60), small: v(0), mid: v(rgb(WHITE)), dark: v(rgb(WHITE)), tone: v(rgb(WHITE)) };
+  const u = { eye: v(new THREE.Vector2()), car: v(new THREE.Vector2()), haze: v(rgb(PAPER)), near: v(420), end: v(1300), sun: v(new THREE.Vector3(-0.62, -0.42, 0.66).normalize()), white: v(rgb(WHITE)), done: v(new THREE.DataTexture(new Uint8Array(4096), 64, 64, THREE.RedFormat)), up: v(60), small: v(0), blink: v(0), mid: v(rgb(WHITE)), dark: v(rgb(WHITE)), tone: v(rgb(WHITE)) };
   u.done.value.needsUpdate = true;
   const material = (vertexShader, fragmentShader, more = {}) => new THREE.ShaderMaterial({ uniforms: { ...u, ...more.uniforms }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...Object.fromEntries(Object.entries(more).filter(([k]) => k !== 'uniforms')) });
   // where shadows overlap they do not get darker
   const once = { transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp };
-  const dim = 'uniform vec3 tone; uniform float near,end; varying float far; void main(){gl_FragColor=vec4(tone*.8,.42*(1.-smoothstep(near,end,far)));}';
+  const dim = 'uniform vec3 tone; uniform float near,end; varying float far; void main(){gl_FragColor=vec4(mix(vec3(.13,.13,.2),tone,.3),.36*(1.-smoothstep(near,end,far)));}';
+  // drawn first and mixed with the ground of the map, so that whatever stands on it covers it
+  const flat_ = { blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false };
   const fall = `p.xy+=vec2(${SHADE})*p.z;p.z=.2;far=distance(p.xy,eye);${END}`;
-  return {
+  const kit = {
     uniforms: u,
     tones(c) { for (const k of ['mid', 'dark', 'tone']) u[k].value.copy(rgb(c[k])); },
-    /** Vehicles, trees and tanks: a colour for every corner. */
-    solid: material(`attribute vec3 color; uniform vec2 eye; varying float far; varying vec3 n,c; void main(){${AT}vec4 p=m*vec4(position,1.);n=mat3(m)*normal;c=color;far=distance(p.xy,eye);${END}}`,
+    /** Vehicles, trees and lamps: a colour for every corner. Below 0 it is the paint of the single vehicle, above 1 a lamp that flashes. */
+    solid: material(`attribute vec3 color; uniform float blink; uniform vec2 eye; varying float far; varying vec3 n,c; void main(){${AT}vec4 p=m*vec4(position,1.);vec3 own=vec3(1.);
+#ifdef USE_INSTANCING_COLOR
+own=instanceColor;
+#endif
+n=mat3(m)*normal;c=color.r<0.?own*-color.r:color.r>1.5?(color.g<.5?vec3(1.,.2,.16):vec3(.2,.45,1.))*(abs(color.b-blink)<.5?1.3:.42):color;far=distance(p.xy,eye);${END}}`,
       `${FOG} uniform vec3 sun; varying vec3 n,c; void main(){float l=dot(normalize(n),sun);vec3 s=l>.3?vec3(1.):l>-.25?vec3(.9,.885,.91):vec3(.735,.735,.83);gl_FragColor=vec4(fog(c*s),1.);}`),
     solidShade: material(`uniform vec2 eye; varying float far; void main(){${AT}vec4 p=m*vec4(position,1.);${fall}}`, dim, once),
     /** Buildings. on: metres along the wall, its length, its height, metres up. look: what is drawn on it, floors, a number of its own, shops.
@@ -83,7 +89,15 @@ export function print() {
     /** Boards with names. */
     board: (picture) => material(`attribute vec4 middle; ${CUT} varying vec2 at; varying float far,k; void main(){k=cut(middle);vec4 p=vec4(position,1.);p.z*=k;at=uv;far=distance(p.xy,eye);${END}}`, `${FOG} uniform sampler2D picture; varying vec2 at; varying float k; void main(){if(k<.6)discard;gl_FragColor=vec4(fog(texture2D(picture,at).rgb),1.);}`, { uniforms: { picture: v(picture) }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     /** The ground fades into the paper too. */
-    paper: material(`varying vec2 at; void main(){vec4 p=modelMatrix*vec4(position,1.);at=p.xy;${END}}`, 'uniform vec2 eye; uniform vec3 haze; uniform float near,end; varying vec2 at; void main(){gl_FragColor=vec4(haze,smoothstep(near,end,distance(at,eye)));}', { transparent: true, depthTest: false, depthWrite: false }),
+    paper: material(`varying vec2 at; void main(){vec4 p=modelMatrix*vec4(position,1.);at=p.xy;${END}}`, 'uniform vec2 eye; uniform vec3 haze; uniform float near,end; varying vec2 at; void main(){gl_FragColor=vec4(haze,smoothstep(near,end,distance(at,eye)));}', flat_),
+    /** Paint on the road and kerbs, see roads.js. run: metres along. kind: 0 solid, 1 dashes, 2 kerb stones in two colours, 3 bars of a crossing. */
+    ground: material(`attribute vec3 paint; attribute float run,kind; varying float r,k; varying vec3 c; void main(){vec4 p=vec4(position,1.);c=paint;r=run;k=kind;${END}}`,
+      `varying float r,k; varying vec3 c; float part(float every,float share){float f=fract(r/every),w=fwidth(r)/every*.75;return mix(smoothstep(-w,w,f)*(1.-smoothstep(share-w,share+w,f)),share,smoothstep(.3,.8,w));}
+      void main(){float a=1.;vec3 q=c;if(k>2.5)a=part(1.15,.5);else if(k>1.5)q=mix(vec3(.13,.13,.15),c,part(2.4,.5));else if(k>.5)a=part(7.5,.42);if(a<.02)discard;gl_FragColor=vec4(q,a);}`, flat_),
+    /** The streets themselves: strips with round ends, of which only the edge is smooth. more: metres wider on each side. walks: with the footpath. small: the colour of small streets. aside: metres moved, for the shadow of a bridge. */
+    street: ({ colour, small = colour, more = 0, walks = 0, aside = 0, strong = 1 }) => material(`attribute vec4 seg; attribute vec3 size; attribute vec4 ends; uniform float more,walks,aside; varying vec2 at,e; varying vec4 s; varying float w,rank; void main(){w=size.x+size.y*walks+more;e=ends.xz+ends.yw*walks+more;rank=size.z;s=seg;vec2 d=seg.zw-seg.xy;float l=length(d);d=l>0.?d/l:vec2(1.,0.);at=mix(seg.xy,seg.zw,position.x)+d*(position.x*2.-1.)*(w+.3)+vec2(-d.y,d.x)*position.y*(w+.3);vec4 p=vec4(at+vec2(${SHADE})*aside,.0,1.);${END}}`,
+      'uniform vec3 colour,little; uniform float strong; varying vec2 at,e; varying vec4 s; varying float w,rank; void main(){vec2 d=s.zw-s.xy,q=at-s.xy;float t=dot(q,d)/max(dot(d,d),.0001),m=distance(q,d*clamp(t,0.,1.))-(t<0.?e.x:t>1.?e.y:w),f=length(vec2(dFdx(at.x),dFdy(at.y)))*.6+.01,a=1.-smoothstep(-f,f,m);if(a<.02)discard;gl_FragColor=vec4(rank<1.5?little:colour,a*strong);}',
+      { ...flat_, ...(strong < 1 && { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), uniforms: { colour: v(rgb(colour)), little: v(rgb(small)), more: v(more), walks: v(walks), aside: v(aside), strong: v(strong) } }),
     /** A band along the trip. half: half its width. lift: height of its top. gone: metres already driven. */
     band({ top, side = top, done = top, arrows = '', half, lift, gone = v(-1), flat = true }) {
       return material(`attribute vec2 off; attribute float d,up,a; uniform float half_,lift; varying float far,run,rise,across; uniform vec2 eye; void main(){vec4 p=vec4(position.xy+off*half_,up*lift+.1,1.);far=distance(p.xy,eye);run=d;rise=up;across=a;${END}}`,
@@ -92,6 +106,10 @@ export function print() {
         { uniforms: { top: v(rgb(top)), side: v(rgb(side)), done: v(rgb(done)), mark: v(rgb('#DDEB3A')), half_: half, lift, gone }, depthTest: !flat, depthWrite: !flat });
     }
   };
+  const TAR = '#6E7179', LANE = '#85878E', walk = (rim, stone, more) => [kit.street({ colour: rim, more, walks: 1 }), kit.street({ colour: stone, walks: 1 }), kit.street({ colour: '#F3F0E7', more: 0.28 }), kit.street({ colour: TAR, small: LANE })];
+  /** The coats of paint a street is drawn with on each level, the lowest first. */
+  kit.levels = { 0: walk('#A9A395', '#D6CFC1', 0.3), 1: [kit.street({ colour: '#22222C', more: 1.2, walks: 1, aside: 7, strong: 0.34 }), ...walk('#77746F', '#BDB9B0', 0.5)], 2: [kit.street({ colour: '#A9A395', more: 0.5 }), kit.street({ colour: '#5A5C64' })] };
+  return kit;
 }
 
 /** Collects loose triangles or lines and turns them into one geometry. lists: the numbers of each part, to push into. */

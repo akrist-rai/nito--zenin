@@ -1,5 +1,6 @@
 // Turns a way into what the page draws and reads out.
 import { NONE, apart, line, type Graph, type Point } from './graph.ts';
+import { piece, road } from './roads.ts';
 import { share, type Way } from './search.ts';
 
 export type Turn = 'start' | 'straight' | 'left' | 'right' | 'back';
@@ -16,16 +17,17 @@ function part(g: Graph, way: Way, i: number): Point[] {
   return [first === null ? points[0] : [way.start.lon, way.start.lat], ...inside, last === null ? points[points.length - 1] : [way.end.lon, way.end.lat]];
 }
 
-/** The way as one line, with the seconds since the start at every point. at: when each street is entered, and the end. */
-export function shape(g: Graph, way: Way, at: number[]): { line: Point[]; clock: number[] } {
-  const out: Point[] = [], clock: number[] = [];
+/** The way as one line, with the seconds since the start at every point. at: when each street is entered, and the end. first: the point where each street begins. */
+export function shape(g: Graph, way: Way, at: number[]): { line: Point[]; clock: number[]; first: number[] } {
+  const out: Point[] = [], clock: number[] = [], first: number[] = [];
   way.edges.forEach((_, i) => {
     const points = part(g, way, i), long = points.slice(1).map((p, k) => apart(points[k], p)), total = long.reduce((a, b) => a + b, 0), took = at[i + 1] - at[i];
     if (!out.length) { out.push(points[0]); clock.push(0); }
+    first.push(out.length - 1);
     let gone = 0;
     long.forEach((d, k) => { gone += d; if (d > 0) { out.push(points[k + 1]); clock.push(at[i] - at[0] + (total ? (took * gone) / total : 0)); } });
   });
-  return { line: out, clock };
+  return { line: out, clock, first };
 }
 
 const name = (g: Graph, e: number) => g.header.names[g.name[e]].split(';')[0];
@@ -60,6 +62,10 @@ export function steps(g: Graph, way: Way): Step[] {
     return { ...s, turn: Math.abs(d) < 35 ? 'straight' : Math.abs(d) > 155 ? 'back' : d > 0 ? 'left' : 'right' };
   });
 }
+
+/** The road under the trip, from each junction on: the point of the line where it begins, number of the street, lanes, metres wide, one way. */
+export const under = (g: Graph, way: Way, first: number[]): [number, number, number, number, boolean][] =>
+  way.edges.map((e, i) => { const r = road(g, e); return [first[i], piece(g, e), r.lanes, Math.round(r.width * 10) / 10, g.twin[e] === NONE]; });
 
 export const metres = (g: Graph, way: Way) => way.edges.reduce((s, e, i) => s + g.metres[e] * share(g, way, i), 0);
 

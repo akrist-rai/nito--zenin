@@ -1,7 +1,7 @@
 // Small made-up towns in the format of a street file.
 import { NONE, type Graph } from '../lib/graph.ts';
 
-export type Street = { from: number; to: number; metres?: number; oneway?: boolean; bends?: [number, number][]; kind?: number; free?: number; name?: string };
+export type Street = { from: number; to: number; metres?: number; oneway?: boolean; bends?: [number, number][]; kind?: number; free?: number; name?: string; lanes?: number; level?: number };
 
 /** points: longitude and latitude of each junction. Lengths default to the straight distance. */
 export function town(points: [number, number][], streets: Street[], kinds = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential']): Graph {
@@ -27,7 +27,8 @@ export function town(points: [number, number][], streets: Street[], kinds = ['mo
     from: Uint32Array.from(sorted, (r) => r.from), to: Uint32Array.from(sorted, (r) => r.to),
     metres: Float32Array.from(sorted, (r) => r.length), twin: Uint32Array.from(sorted, (r) => (r.other < 0 ? NONE : place.get(r.other)!)),
     name: Uint32Array.from(sorted, (r) => names.indexOf(r.name ?? '')), shape_first: Uint32Array.from(shapeFirst), shape: Int32Array.from(shape),
-    kind: Uint8Array.from(sorted, (r) => r.kind ?? 5), free: Uint8Array.from(sorted, (r) => r.free ?? 20)
+    kind: Uint8Array.from(sorted, (r) => r.kind ?? 5), free: Uint8Array.from(sorted, (r) => r.free ?? 20),
+    lanes: Uint8Array.from(sorted, (r) => r.lanes ?? 0), level: Uint8Array.from(sorted, (r) => r.level ?? 0)
   };
 }
 

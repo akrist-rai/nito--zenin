@@ -4,12 +4,14 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import worker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import * as THREE from 'three';
 import { INK, WHITE, YELLOW, hatch, lines, look, style } from './paint.js';
-import { print, strip } from './print.js';
-import { models } from './models.js';
+import { print, rgb, strip } from './print.js';
+import { LENGTH, models } from './models.js';
 import { library } from './houses.js';
 import { town } from './town.js';
 import { towers } from './towers.js';
 import { along, flat, measure, place } from './ride.js';
+import { atlas, lane, shift } from './roads.js';
+import { vehicle } from './traffic.js';
 import { long, urgent } from './words.js';
 
 maplibre.setWorkerUrl(worker);
@@ -26,15 +28,16 @@ export async function stage(node, { onpick, reduced = false, centre }) {
     style: style({ colours: look(false), driving: false, small: small(), slow: NONE, others: [], hide: [] })
   });
   map.touchZoomRotate.enable(); map.keyboard.enable();
-  for (const tone of [false, true]) for (const view of ['plan', 'street']) map.once('styledata', () => { const c = look(tone); if (!map.hasImage(`${c.name} ${view}`)) map.addImage(`${c.name} ${view}`, ...hatch(c.tone, view)); });
+  for (const tone of [false, true]) map.once('styledata', () => { const c = look(tone); if (!map.hasImage(`${c.name} plan`)) map.addImage(`${c.name} plan`, ...hatch(c.tone, 'plan')); });
+  map.once('styledata', () => { if (!map.hasImage('land street')) map.addImage('land street', ...hatch('#A5C084', 'street', '#BFD3A0')); });
   map.on('click', (e) => { if (!state.driving) onpick?.([e.lngLat.lng, e.lngLat.lat]); });
 
   // --- three.js ---
-  const scene = new THREE.Scene(), top = new THREE.Scene(), camera = new THREE.Camera(), kit = print(), pixel = { value: 1 }, half = { value: 1 }, edgeHalf = { value: 1 }, stripeHalf = { value: 1 }, lift = { value: 0 }, gone = { value: -1 };
-  const books = {}, files = () => (books[state.city] ??= library(state.city));
+  const scene = new THREE.Scene(), top = new THREE.Scene(), floor = new THREE.Scene(), camera = new THREE.Camera(), kit = print(), pixel = { value: 1 }, half = { value: 1 }, edgeHalf = { value: 1 }, stripeHalf = { value: 1 }, lift = { value: 0 }, gone = { value: -1 };
+  const books = {}, files = () => (books[state.city] ??= library(state.city)), maps = {}, streets = () => (maps[state.city] ??= atlas(state.city)), kinds = {}, hues = {};
   let world = flat(centre), trip = null, city = null, set = {}, shapes = null, renderer = null, paper = null;
   const spot = new THREE.Object3D(), things = {
-    /** Shows a list of {x, y, z, turn, size} with one model. */
+    /** Shows a list of {x, y, z, turn, size, hue} with one model. */
     fill(kind, list) {
       const g = shapes[kind], had = set[kind];
       let m = had;
@@ -44,17 +47,17 @@ export async function stage(node, { onpick, reduced = false, centre }) {
         shade.instanceMatrix = body.instanceMatrix; body.renderOrder = 7; shade.renderOrder = 8; body.frustumCulled = shade.frustumCulled = false;
         scene.add(body, shade); m = set[kind] = { room, body, shade };
       }
-      list.forEach((t, i) => { spot.position.set(t.x, t.y, t.z ?? 0.25); spot.rotation.set(0, 0, t.turn); spot.scale.setScalar(Math.max(0.001, t.size)); spot.updateMatrix(); m.body.setMatrixAt(i, spot.matrix); });
-      m.body.count = m.shade.count = list.length; m.body.instanceMatrix.needsUpdate = true;
+      list.forEach((t, i) => { spot.position.set(t.x, t.y, t.z ?? 0.25); spot.rotation.set(0, 0, t.turn); spot.scale.setScalar(Math.max(0.001, t.size)); spot.updateMatrix(); m.body.setMatrixAt(i, spot.matrix); if (t.hue) m.body.setColorAt(i, (hues[t.hue] ??= rgb(t.hue))); });
+      m.body.count = m.shade.count = list.length; m.body.instanceMatrix.needsUpdate = true; if (m.body.instanceColor) m.body.instanceColor.needsUpdate = true;
     }
   };
   function clear() {
-    for (const part of [scene, top]) { part.traverse((o) => { if (o.geometry && !Object.values(shapes ?? {}).includes(o.geometry)) o.geometry.dispose(); }); part.clear(); }
+    for (const part of [scene, top, floor]) { part.traverse((o) => { if (o.geometry && !Object.values(kinds).some((k) => Object.values(k).includes(o.geometry))) o.geometry.dispose(); }); part.clear(); }
     set = {}; city?.drop(); city = null;
   }
   const add = (g, material, order, where = scene) => { const o = new THREE.Mesh(g, material); o.frustumCulled = false; o.renderOrder = order; where.add(o); return o; };
 
-  /** Two layers: what stands in the city, under the names, and the trip of the plan, above everything. */
+  /** Three layers: the streets of the drive, under their names, what stands in the city, and the trip of the plan, above everything. */
   const layer = (id, part) => ({
     id, type: 'custom', renderingMode: '3d',
     onAdd(m, gl) { if (renderer) return; renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; },
@@ -66,7 +69,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
       kit.uniforms.up.value = state.driving ? e.z / e.w : 1e6; kit.uniforms.small.value = state.driving || map.getZoom() > 15.5 ? 0 : 1;
       pixel.value = 40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180) / 512 / 2 ** map.getZoom();
       const s = small() ? 0.72 : 1;
-      if (state.driving) { edgeHalf.value = 4.3; half.value = 3.3; lift.value = 0; }
+      if (state.driving) { edgeHalf.value = 2.15; half.value = 1.6; lift.value = 0; }
       else {
         edgeHalf.value = 8.5 * s * pixel.value; half.value = 5.4 * s * pixel.value; stripeHalf.value = 1.25 * s * pixel.value; lift.value = 9 * s * pixel.value;
         const c = world.metres(map.getCenter().toArray()), away = Math.max(200, Math.hypot(c[0] - eye.x, c[1] - eye.y));
@@ -94,23 +97,25 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   function draw() {
     const { who, driving, answer, slow, from, to } = state, colours = look(urgent(who));
     signs.forEach((m) => m.remove()); signs = []; turn = null;
-    clear(); detail = -1; kit.tones(colours); shapes = models(colours);
+    clear(); detail = -1; kit.tones(colours); shapes = kinds[state.city] ??= models(state.city);
     const hide = driving ? (answer?.steps ?? []).map((s) => s.street) : [from, to].filter(Boolean).map((p) => p.name.toLowerCase());
-    for (const id of ['trip', 'city']) if (map.getLayer(id)) map.removeLayer(id); // the style is compared layer by layer, and does not know these two
+    for (const id of ['trip', 'city', 'road']) if (map.getLayer(id)) map.removeLayer(id); // the style is compared layer by layer, and does not know these
     map.setStyle(style({ colours, driving, small: small(), slow: driving ? NONE : slow, others: driving ? [] : (answer?.others ?? []).slice(0, small() ? 2 : 3).map((o) => o.line), hide }), { diff: true });
+    if (driving && !map.getLayer('road')) map.addLayer(layer('road', floor), 'names');
     if (!map.getLayer('city')) map.addLayer(layer('city', scene), driving ? undefined : 'others edge');
     if (!map.getLayer('trip')) map.addLayer(layer('trip', top));
     map.setVerticalFieldOfView(driving ? 46 : 36.87);
     world = flat(answer ? answer.line[Math.floor(answer.line.length / 2)] : map.getCenter().toArray());
     if (answer) {
-      const route = answer.line.map(world.metres), far = measure(route);
-      trip = { route, far, total: far[far.length - 1], clock: answer.clock, steps: answer.steps };
+      const middle = answer.line.map(world.metres), lanes = driving && shift(middle, answer.clock, answer.road), { line: route, far, clock } = lanes || { line: middle, far: measure(middle), clock: answer.clock };
+      trip = { route, far, total: far[far.length - 1], clock, steps: lanes ? answer.steps.map((s) => ({ ...s, at: lanes.now(s.at) })) : answer.steps, road: answer.road.map(([i, , n, width, oneway]) => ({ from: lanes ? lanes.now(measure(middle)[i]) : 0, width, oneway, ...lane(n, width, oneway) })) };
       const round = strip(route, far), thin = strip(route, far, false);
       if (driving) {
         paper = add(new THREE.PlaneGeometry(9000, 9000), kit.paper, 0);
-        add(round, kit.band({ top: WHITE, half: edgeHalf, lift }), 1); add(round, kit.band({ top: INK, done: colours.mid, half, lift, gone }), 2);
-        add(thin, kit.band({ top: YELLOW, half, lift, gone, arrows: 'if(run<gone+9.||abs(across)>.78||mod(run+abs(across)*4.2,17.)>2.6)discard;' }), 3);
-        city = town({ map, scene, kit, things, metres: world.metres, globe: world.globe, route, files: files() });
+        const ahead = 'if(run<gone)discard;';
+        add(round, kit.band({ top: WHITE, half: edgeHalf, lift, gone, arrows: ahead }), 1); add(round, kit.band({ top: INK, half, lift, gone, arrows: ahead }), 2);
+        add(thin, kit.band({ top: YELLOW, half, lift, gone, arrows: 'if(run<gone+9.||abs(across)>.74||mod(run+abs(across)*2.2,11.)>1.7)discard;' }), 3);
+        city = town({ map, scene, kit, things, metres: world.metres, globe: world.globe, route, files: files(), floor, streets: streets(), road: answer.road, scale: size() });
       } else {
         // the trip lies on the city like a strip of card
         const down = { value: 0 };
@@ -139,7 +144,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
     if (now !== 1 || key === asked) return;
     asked = key;
     const way = (state.answer?.line ?? [c]).filter((_, i) => i % 12 === 0), near = (b) => way.some((p) => Math.abs(p[0] - b.rings[0][0][0]) + Math.abs(p[1] - b.rings[0][0][1]) < (z < 13 ? 0.06 : 0.035));
-    const list = (await files().has()) ? (await files().tile('tall')).filter((b) => b.height > (z < 13 ? 20 : 15) && near(b)).slice(0, 9000) : (await towers(map, state.answer?.line ?? [c])).map((f) => ({ rings: [f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]].map((r) => r.slice(0, -1)), height: Number(f.properties.render_height), kind: 'flats', shops: 0, signs: [] }));
+    const list = (await files().has()) ? (await files().tile('tall')).filter((b) => b.height > (z < 13 ? 20 : 15) && near(b)).sort((a, b) => b.height - a.height).slice(0, 4500) : (await towers(map, state.answer?.line ?? [c])).map((f) => ({ rings: [f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]].map((r) => r.slice(0, -1)), height: Number(f.properties.render_height), kind: 'flats', shops: 0, signs: [] }));
     if (asked !== key || detail !== 1) return; // the map has moved on
     city?.drop(); city = town({ ...more, reach: 12000, stretch: z < 13 ? 2.4 : 1.8, list }); city.grow({ x, y }); map.triggerRepaint();
   }
@@ -183,7 +188,10 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   // --- driving ---
   let eye = null, before = 0;
   const heading = (d) => { const a = along(trip.route, trip.far, d - 9), b = along(trip.route, trip.far, d + 9); return Math.atan2(b.y - a.y, b.x - a.x); };
-  const oneway = (d) => { let on = false; for (const s of trip.steps) { if (s.at > d) break; on = s.oneway; } return on; };
+  /** The road under the trip after some metres. */
+  const under = (d) => { let out = trip.road[0]; for (const r of trip.road) { if (r.from > d) break; out = r; } return out; };
+  /** Vehicles are drawn a little larger than real, on a phone more so. */
+  const size = () => (small() ? 1.45 : 1.25);
   function camera3(me, d, seconds) {
     const s = small(), ahead = along(trip.route, trip.far, Math.min(trip.total, d + (s ? 52 : 74))), goal = { x: ahead.x, y: ahead.y, turn: Math.atan2(ahead.y - me.y, ahead.x - me.x) };
     if (Math.hypot(ahead.x - me.x, ahead.y - me.y) < 20) { goal.turn = eye?.turn ?? me.turn; goal.x = me.x + Math.cos(goal.turn) * 60; goal.y = me.y + Math.sin(goal.turn) * 60; }
@@ -194,23 +202,31 @@ export async function stage(node, { onpick, reduced = false, centre }) {
 
   /** Shows the trip after some seconds of driving. Returns where the vehicle is. */
   function ride(seconds) {
-    const d = place(trip.clock, trip.far, seconds), step = Math.max(0, Math.min(4, seconds - before)), at = along(trip.route, trip.far, d), me = { ...at, turn: heading(d) }, hot = urgent(state.who), K = small() ? 2 : 1.75;
+    const d = place(trip.clock, trip.far, seconds), step = Math.max(0, Math.min(4, seconds - before)), at = along(trip.route, trip.far, d), me = { ...at, turn: heading(d) }, hot = urgent(state.who), K = size();
+    if (import.meta.env.DEV) window.me = [...world.globe(me.x, me.y), me.turn];
     before = seconds; gone.value = d; kit.uniforms.car.value.set(me.x, me.y); paper.position.set(me.x, me.y, 0);
     kit.uniforms.near.value = small() ? 380 : 420; kit.uniforms.end.value = small() ? 1000 : 1120;
     camera3(me, d, step); city.grow(me);
-    const lists = { white: [], ink: [], tone: [], auto: [], bus: [], 'bus tone': [] }, put = (kind, x, y, turn, size = 1) => lists[kind].push({ x, y, turn, size: size * K * (kind.startsWith('bus') ? 0.88 : 0.95) });
+    kit.uniforms.blink.value = reduced ? 0 : Math.floor(performance.now() / 280) % 2;
+    const lists = Object.fromEntries(Object.keys(LENGTH).flatMap((k) => [[k, []], [`far ${k}`, []]])), put = (kind, x, y, turn, size, hue) => lists[Math.hypot(x - me.x, y - me.y) > 130 ? `far ${kind}` : kind].push({ x, y, z: 0, turn, size: size * K, hue });
     city.move(reduced ? 0 : step, me, put);
-    // the traffic on the trip itself stands at fixed places for an ambulance, and flows along for everyone else
-    const drift = hot ? 0 : d * 0.82, first = Math.ceil((d - 260 - drift) / 19), last = Math.floor((d + 560 - drift) / 19);
-    for (let i = first; i <= last; i++) {
-      const n = ((i % 1009) + 1009) % 1009, on = i * 19 + ((n * 37) % 11) + drift, side = n % 2 ? 1 : -1; if (Math.abs(on - d) < 24 || on < 0 || on > trip.total) continue;
-      const p = along(trip.route, trip.far, on), face = heading(on), aside = hot ? 1 - Math.max(0, Math.min(1, (on - d - KEPT + 80) / 80)) : 0, off = side * mix(4, 5.6, aside), against = side < 0 && !oneway(on);
-      const kind = n % 11 === 5 ? (n % 2 ? 'bus tone' : 'bus') : n % 5 === 2 ? 'auto' : n % 4 === 0 ? 'ink' : n % 7 === 1 ? 'tone' : 'white';
-      const x = p.x - Math.sin(face) * off, y = p.y + Math.cos(face) * off; if (hot && city.onLane(x, y)) continue; // at a corner this is the lane again
-      put(kind, x, y, face + (against ? Math.PI : 0) + aside * side * (against ? 0.1 : -0.1));
-    }
+    // The traffic on the trip itself. For an ambulance it has pulled over to the left and stands; otherwise it flows along in the other lanes. What comes towards it has its own pace.
+    const APART = 15 * K, flow = (from, against) => {
+      const first = Math.ceil((d - 240 - from) / APART), last = Math.floor((d + 520 - from) / APART);
+      for (let i = first; i <= last; i++) {
+        const n = ((i % 1009) + 1009) % 1009, on = i * APART + ((n * 37) % 7) + from; if (on < 4 || on > trip.total - 4) continue;
+        const r = under(on); if (against && r.oneway) continue;
+        const clear = hot && !against && on - d < KEPT, count = r.own, k = n % count, mine = !against && k === r.mine; if (mine && (count > 1 || !hot) && !(hot && !clear)) continue;
+        if (mine && Math.abs(on - d) < 20) continue;
+        const v = vehicle(((n * 0.618) % 1 + 1) % 1, ((n * 0.377) % 1 + 1) % 1, r.width > 6.5), p = along(trip.route, trip.far, on), face = heading(on), u = clear ? Math.min(1, (KEPT - on + d) / 70) : 0;
+        // metres left of the lane of the trip
+        const off = (against ? -r.at(k) : r.at(k)) - r.at(r.mine) + u * (mine ? r.width / 2 - r.at(r.mine) + 0.4 : Math.sign(k - r.mine) * 0.5) - (against && hot && Math.abs(on - d) < KEPT ? Math.min(1, r.width / 8) : 0);
+        put(v.kind, p.x - Math.sin(face) * off, p.y + Math.cos(face) * off, face + (against ? Math.PI : 0) + (mine ? u * 0.12 : 0), 1, v.hue);
+      }
+    };
+    flow(hot ? 0 : d * 0.8, false); flow(reduced ? 0 : -(hot ? 2 : 7) * seconds, true);
     for (const [k, list] of Object.entries(lists)) things.fill(k, list);
-    things.fill(state.who, [{ x: me.x, y: me.y, turn: me.turn, size: K * (hot ? 1.5 : 1.45) }]);
+    things.fill(state.who, [{ x: me.x, y: me.y, z: 0.1, turn: me.turn, size: K * 1.22 }]);
     const next = trip.steps.findIndex((s) => s.at > d + 4), s = trip.steps[next];
     if (s) {
       const p = along(trip.route, trip.far, Math.min(s.at, d + 240)), where = world.globe(p.x, p.y), words = `${s.turn}|${s.street}|${long(s.at - d)}`;

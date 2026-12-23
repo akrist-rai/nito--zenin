@@ -5,6 +5,8 @@ export type Header = { version: number; city: string; box: [number, number, numb
 export type Graph = {
   header: Header; xy: Int32Array; first: Uint32Array; from: Uint32Array; to: Uint32Array; metres: Float32Array; twin: Uint32Array;
   name: Uint32Array; shape_first: Uint32Array; shape: Int32Array; kind: Uint8Array; free: Uint8Array;
+  /** How many lanes the whole street has, 0 if nobody counted them, and 0 on the ground, 1 a bridge, 2 a tunnel. Older files have neither. */
+  lanes?: Uint8Array; level?: Uint8Array;
 };
 /** A place on a street. along: 0 at the start of the street, 1 at its end. metres: how far the asked point was from it. */
 export type Spot = { edge: number; along: number; metres: number; lon: number; lat: number };
@@ -73,6 +75,9 @@ function index(g: Graph) {
   }
   return map;
 }
+
+/** The streets that touch the same square of about 600 metres. */
+export const nearby = (g: Graph, [lon, lat]: Point) => index(g).get(key(Math.floor(lon / CELL), Math.floor(lat / CELL))) ?? [];
 
 /** The closest place on any street, or null when every street is further than `limit` metres. At most about 600. */
 export function nearest(g: Graph, lon: number, lat: number, limit = 500): Spot | null {

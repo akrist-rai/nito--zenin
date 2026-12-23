@@ -1,9 +1,10 @@
 // What each address answers. Every error is one plain sentence for the page to show.
-import { metres, missing, shape, steps } from './answer.ts';
+import { metres, missing, shape, steps, under } from './answer.ts';
 import { buildings } from './buildings.ts';
 import { cities, open, type City, type Place } from './city.ts';
 import { freely, mode, seconds } from './flow.ts';
 import { apart, line, nearest, type Point, type Spot } from './graph.ts';
+import { streets } from './roads.ts';
 import { drive, quickest, type Way } from './search.ts';
 import { Ledger, WHO, enters, pick, urgent, type Who } from './share.ts';
 
@@ -56,9 +57,9 @@ export const route = answer(async (r) => {
   for (const [id, o] of memory.offers) if (o.made < now - 1800) memory.offers.delete(id);
   const offer = crypto.randomUUID();
   memory.offers.set(offer, { city: q.city, way, times, who, made: now });
-  const sum = (w: Way, s = w.cost) => ({ minutes: minutes(s), km: km(metres(g, w)) });
+  const { first, ...drawn } = shape(g, way, times), sum = (w: Way, s = w.cost) => ({ minutes: minutes(s), km: km(metres(g, w)) });
   return {
-    offer, who, ...sum(way), ...shape(g, way, times), steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })),
+    offer, who, ...sum(way), ...drawn, steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })), road: under(g, way, first),
     quickest: sum(best), shortest: sum(short, drive(g, cost, short, now)), cleared, avoided: way === best ? [] : missing(g, best, way),
     others: others.slice(0, 3).map((w) => ({ ...sum(w), line: shape(g, w, enters(g, cost, w, now)).line })),
     readings: { at: flow?.readings ?? null, mode: mode(flow, now) }
@@ -106,6 +107,13 @@ export const houses = answer(async (_, url) => {
   const file = await buildings(url.searchParams.get('city'), url.searchParams.get('tile'));
   if (!file) throw new Wrong(404, 'There are no buildings here.');
   return file;
+});
+
+/** The streets of one map tile, to draw them as they are. */
+export const roads = answer(async (_, url) => {
+  const { g } = await find(url.searchParams.get('city')), name = url.searchParams.get('tile') ?? '';
+  if (!/^\d{1,6}-\d{1,6}$/.test(name)) throw new Wrong(400, 'Say which tile.');
+  return streets(g, name);
 });
 
 /** Streets with a bus reading that flow at under 60% of their free speed, as lines for the map. */

@@ -46,7 +46,8 @@ and are donated for academic research only. Rebuild them with `bun scripts/make-
 ## The map app
 
 `src/lib/map/MapApp.svelte` is the page, `stage.js` holds the MapLibre map and the three.js scene in it, `town.js` brings in the buildings, trees
-and traffic around the driver, `houses.js` draws a building from what is known of it, `print.js` the two-ink look, and `ask.js` asks `route-server/` for a way. A build with `BASE_PATH` or `SINGLE` leaves all of it out,
+and traffic around the driver, `houses.js` draws a building from what is known of it, `roads.js` the streets with their lanes, paint, lamps and signals,
+`traffic.js` moves the other vehicles, `models.js` holds every vehicle, `print.js` the shaders, and `ask.js` asks `route-server/` for a way. A build with `BASE_PATH` or `SINGLE` leaves all of it out,
 because it needs that server and shows speeds that are not published. `check:public` checks the build before it is deployed.
 
 ## Street maps

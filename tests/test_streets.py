@@ -3,8 +3,9 @@ import math
 
 import numpy as np
 import pytest
+import requests
 
-from india.streets import build, load, places, write
+from india.streets import SERVERS, ask, build, load, places, write
 
 NONE = 0xFFFFFFFF
 # About 111 m per step. 1-2-3 runs east, 4-2-5 crosses it in the middle, 6-7 is an island, 8-9-10-11 a roundabout touching 3.
@@ -128,3 +129,29 @@ def test_small_areas_are_told_apart_from_big_ones():
     place = lambda i, x, kind, name: {"type": "node", "id": i, "lon": x, "lat": 12.97, "tags": {"place": kind, "name": name}}
     found = places([place(1, 77.6, "neighbourhood", "Green Park"), place(2, 77.61, "suburb", "Green Park"), place(3, 77.601, "suburb", "Old Town")], header, dict(arrays))
     assert [p for p in found if p[0] == "Green Park"] == [["Green Park", "area", 77.61, 12.97, ""], ["Green Park", "neighbourhood", 77.6, 12.97, "Old Town"]]
+
+
+def test_a_busy_server_is_followed_by_the_next(monkeypatch, tmp_path):
+    asked = []
+
+    class Reply:
+        def __init__(self, url):
+            self.url = url
+
+        def raise_for_status(self):
+            if self.url == SERVERS[0]:
+                raise requests.HTTPError("502")
+
+        def json(self):
+            return {"elements": []}
+
+    monkeypatch.setattr(requests, "post", lambda url, **_: asked.append(url) or Reply(url))
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    assert ask("query", tmp_path / "a.json") == {"elements": []}
+    assert asked == list(SERVERS[:2])
+
+
+def test_lanes_and_bridges_are_kept():
+    header, a = town(way([1, 2], "primary", lanes="4"), way([2, 3], "primary", bridge="yes", lanes="two"), way([4, 2, 5], tunnel="yes"))
+    got = {(int(f), int(t)): (int(n), int(v)) for f, t, n, v in zip(a["from"], a["to"], a["lanes"], a["level"])}
+    assert sorted(set(got.values())) == [(0, 1), (0, 2), (4, 0)]

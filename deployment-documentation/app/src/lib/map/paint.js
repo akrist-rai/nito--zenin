@@ -42,12 +42,11 @@ function plan(c, small, hide) {
   ];
 }
 
-const REAL = [[LANES, 6], [['tertiary'], 10], [['secondary'], 12], [['primary'], 14], [['trunk', 'motorway'], 15]];
-/** The streets at their real width, for driving. hide: the streets of the trip, whose names are on the page. */
-const street = (c, hide) => [...ground(c, 'street'),
-  ...REAL.map(([k, w], i) => roads(`edge ${i}`, k, c.tone, metres(w + 1.3))), ...REAL.map(([k, w], i) => roads(`road ${i}`, k, WHITE, metres(w))),
-  ...REAL.slice(1).map(([k], i) => roads(`dash ${i}`, k, c.mid, metres(0.45), [9, 13])),
-  { id: 'names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', filter: ['!', ['in', ['to-string', NAME], ['literal', hide]]], layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': NAME, 'text-font': ['NL Type'], 'text-size': 14, 'text-transform': 'lowercase' }, paint: { 'text-color': INK, 'text-halo-color': WHITE, 'text-halo-width': 2 } }
+/** The ground of the drive, in the colours of the place and not of the page. The streets are drawn by three.js between the paths and the names, see roads.js. hide: the streets of the trip, whose names are on the page. */
+const LAND = { name: 'land', tone: '#8FB9CE', ground: '#E7E0D1' };
+const street = (hide) => [...ground(LAND, 'street'),
+  ...['edge', 'road'].map((k, i) => ({ ...roads(`path ${k}`, ['service', 'track'], i ? '#D3CCBE' : '#BDB6A8', metres(i ? 3.2 : 3.9)), minzoom: 14 })),
+  { id: 'names', type: 'symbol', source: 'roads', filter: ['all', ['>', ['length', ['get', 'n']], 0], ['!', ['in', ['get', 'n'], ['literal', hide]]]], layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': ['get', 'n'], 'text-font': ['NL Grot'], 'text-size': 13, 'text-transform': 'lowercase', 'text-letter-spacing': 0.02 }, paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#71747C', 'text-halo-width': 1.4 } }
 ];
 
 export const lines = (list) => ({ type: 'FeatureCollection', features: list.map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })) });
@@ -55,13 +54,14 @@ export const lines = (list) => ({ type: 'FeatureCollection', features: list.map(
 export const style = ({ colours: c, driving, small, slow, others, hide }) => ({
   version: 8,
   sky: { 'sky-color': c.tone, 'horizon-color': c.tone, 'fog-color': PAPER, 'sky-horizon-blend': 0, 'horizon-fog-blend': 0, 'fog-ground-blend': 1 },
-  sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, slow: { type: 'geojson', data: slow }, others: { type: 'geojson', data: lines(others) } },
-  layers: driving ? street(c, hide) : plan(c, small, hide)
+  sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, slow: { type: 'geojson', data: slow }, others: { type: 'geojson', data: lines(others) }, ...(driving && { roads: { type: 'geojson', data: lines([]) } }) },
+  layers: driving ? street(hide) : plan(c, small, hide)
 });
 
-/** Diagonal hatching for everything green. */
-export function hatch(colour, view) {
+/** Diagonal hatching for everything green. under: the colour between the lines. */
+export function hatch(colour, view, under) {
   const n = view === 'street' ? 24 : 12, c = new OffscreenCanvas(n, n).getContext('2d');
+  if (under) { c.fillStyle = under; c.fillRect(0, 0, n, n); }
   c.strokeStyle = colour; c.lineWidth = view === 'street' ? 2 : 1.7;
   for (let i = -1; i < 3; i++) { c.beginPath(); c.moveTo(i * n - 2, n + 2); c.lineTo((i + 1) * n + 2, -2); c.stroke(); }
   return [c.getImageData(0, 0, n, n), { pixelRatio: view === 'street' ? 2 : 1.4 }];

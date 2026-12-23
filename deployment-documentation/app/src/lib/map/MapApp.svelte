@@ -158,7 +158,7 @@
     </div>
     {#if !trip && !blind}<p class="legend">{#if slow?.features.length}<span><i class="slow"></i>under 60% of free speed</span>{/if}<span><i class="green"></i>green</span></p>{/if}
   </div>
-  <p class="credit">© OpenStreetMap contributors, © OpenMapTiles, Overture Maps, Google Open Buildings. {trip ? 'paint, windows, cars and trees are drawn.' : 'speeds of streets without a bus are estimated.'} follow the signs on the road.</p>
+  <p class="credit">© OpenStreetMap contributors, © OpenMapTiles, Overture Maps, Google Open Buildings. {trip ? 'paint, windows, road marks, signals, traffic and trees are drawn.' : 'speeds of streets without a bus are estimated.'} follow the signs on the road.</p>
 </main>
 
 <style>

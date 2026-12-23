@@ -96,7 +96,7 @@ pip install -r requirements-india.txt -r requirements-api.txt
 python -m scripts.preview_sites
 ```
 
-**The map app.** Routes over every street of an Indian city, on your own computer only. Needs [Bun](https://bun.sh) 1.3 and Node 22.17 or later. The streets of a city are downloaded once. That can take an hour when the OpenStreetMap server is busy, and a second run goes on where the first one stopped.
+**The map app.** Routes over every street of an Indian city, on your own computer only. Needs [Bun](https://bun.sh) 1.3 and Node 22.17 or later. The streets of a city are downloaded once. It asks a second public server when the first one is busy, and a second run goes on where the first one stopped. The cities are bengaluru, chennai, delhi, hyderabad and mumbai.
 
 ```bash
 pip install -r requirements-india.txt

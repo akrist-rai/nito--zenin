@@ -37,6 +37,21 @@ test('a route goes round the slow road and says what it stands on', async () => 
   expect(a.others.length).toBeGreaterThan(0);
 });
 
+test('a route says what road it runs on, and the streets of a tile can be drawn', async () => {
+  const a = await call('route', { city: 'town', from: A, to: B, who: 'cab' });
+  expect(a.first).toBeUndefined();
+  expect(a.road.map((r: any) => r.slice(2))).toEqual(Array(4).fill([1, 5.4, false]));
+  expect(a.road[0][0]).toBe(0);
+  for (const [i] of a.road) expect(i).toBeLessThan(a.line.length);
+  const ask = async (query: string) => { const r = await api.roads(new Request(`http://127.0.0.1:3030/?${query}`)); return { status: r.status, body: await r.json() }; };
+  const [x, y] = [Math.floor(((77.605 + 180) / 360) * 2 ** 16), Math.floor(((1 - Math.asinh(Math.tan((12.97 * Math.PI) / 180)) / Math.PI) / 2) * 2 ** 16)], rows: any[] = [];
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) rows.push(...(await ask(`city=town&tile=${x + i}-${y + j}`)).body.rows);
+  expect(new Set(rows.map((r) => r[0])).size).toBe(5);
+  for (const r of a.road) expect(rows.some((q) => q[0] === r[1])).toBe(true);
+  expect((await ask('city=town&tile=../x')).status).toBe(400);
+  expect((await ask('city=nowhere&tile=1-1')).status).toBe(503);
+});
+
 test('starting and stopping a trip', async () => {
   const a = await call('route', { city: 'town', from: A, to: B, who: 'ambulance' }), b = await call('start', { offer: a.offer });
   expect(b.trip).toBeString();

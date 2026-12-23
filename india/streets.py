@@ -23,7 +23,7 @@ from scipy.spatial import cKDTree
 from india.maps import BOXES
 
 OUT = Path("output/streets")
-ENDPOINT = "https://overpass-api.de/api/interpreter"
+SERVERS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter")  # public Overpass servers, asked in turn
 AGENT = {"User-Agent": "street-network-builder/1.0"}
 TILE = 0.11  # degrees
 NONE = 0xFFFFFFFF
@@ -40,9 +40,9 @@ def ask(query, path):
     """One Overpass answer, kept on disk so a second run asks for nothing."""
     if path.exists():
         return json.loads(path.read_text())
-    for wait in (15, 45, 90, None):
+    for turn, wait in enumerate((2, 15, 45, 90, None)):
         try:
-            r = requests.post(ENDPOINT, data={"data": query}, headers=AGENT, timeout=(10, 180))
+            r = requests.post(SERVERS[turn % len(SERVERS)], data={"data": query}, headers=AGENT, timeout=(10, 180))
             r.raise_for_status()
             data = r.json()
             if "remark" in data:  # Overpass reports a cut-off answer this way
@@ -116,6 +116,17 @@ def directions(tags):
     return True, True
 
 
+def lanes(tags):
+    """Lanes of the whole street, both directions together. 0 when nobody recorded them."""
+    count = tags.get("lanes", "").split(";")[0].strip()
+    return min(int(count), 12) if count.isdigit() else 0
+
+
+def level(tags):
+    """0 on the ground, 1 a bridge or flyover, 2 a tunnel or underpass."""
+    return 1 if tags.get("bridge", "no") != "no" else 2 if tags.get("tunnel", "no") != "no" else 0
+
+
 def drivable(tags):
     if tags.get("highway") not in KINDS or tags.get("area") == "yes":
         return False
@@ -133,7 +144,7 @@ def build(ways, nodes, city, osm):
     names, pieces = {"": 0}, []
     for tags, path in ways:
         forward, backward = directions(tags)
-        fixed = (KINDS.index(tags["highway"]), speed(tags), names.setdefault(label(tags), len(names)))
+        fixed = (KINDS.index(tags["highway"]), speed(tags), names.setdefault(label(tags), len(names)), lanes(tags), level(tags))
         start = 0
         for i in range(1, len(path)):
             if use[path[i]] < 2:
@@ -184,6 +195,7 @@ def build(ways, nodes, city, osm):
         ("shape_first", np.array(first_bend, dtype=np.uint32)),
         ("shape", micro(np.concatenate(bends))),
         ("kind", fixed[:, 0].astype(np.uint8)), ("free", fixed[:, 1].astype(np.uint8)),
+        ("lanes", fixed[:, 3].astype(np.uint8)), ("level", fixed[:, 4].astype(np.uint8)),
     ]
     header = dict(version=1, city=city, box=[*np.round(xy.min(0), 6).tolist(), *np.round(xy.max(0), 6).tolist()], osm=osm,
                   nodes=len(used), edges=len(keep), names=list(names), kinds=KINDS)

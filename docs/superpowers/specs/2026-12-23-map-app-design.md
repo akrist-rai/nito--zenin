@@ -103,6 +103,9 @@ MapLibre moves the map and draws streets and names, restyled to the poster colou
 site's street maps). three.js draws on top of it: the tilted city, buildings along the route, the route as a ribbon, and trips
 moving along it at the forecast speed. three.js loads only on this page.
 
+Changed since: buildings are drawn from real outlines and heights (D78), and the drive runs on the city's own streets with lanes,
+junctions and traffic that keeps left (D79).
+
 ```
 +--------------------------------------------------+
 |                                                  |
