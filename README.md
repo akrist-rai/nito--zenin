@@ -20,20 +20,21 @@
 Send every trip down its fastest route and they all meet at the same junction. Each trip sees its own delay, but not the delay it adds to everyone behind it.
 
 ```math
-\underbrace{t(v) = t_0\left(1 + 0.35\,(v/c)^2\right)}_{\text{what one trip feels}}
-\qquad
-\underbrace{m(v) = t_0\left(1 + 1.05\,(v/c)^2\right)}_{\text{what it costs everyone}}
+\begin{aligned}
+\text{what one trip feels:} \quad & t(v) = t_0\,\bigl(1 + 0.35\,(v/c)^2\bigr) \\
+\text{what it costs everyone:} \quad & m(v) = t_0\,\bigl(1 + 1.05\,(v/c)^2\bigr)
+\end{aligned}
 ```
 
 On a full road (`v = c`) a trip takes 1.35 times its free-flow time and costs the network 2.05 times. Navigation follows the first curve. The allocator here follows the second, and never offers a route more than 20% slower than the fastest one.
 
 ```mermaid
-flowchart LR
-    O["<b>Observe</b><br/>speeds per road"] --> F["<b>Forecast</b><br/>next hour + interval"]
-    F -. "not joined yet for the<br/>five-minute models" .-> A["<b>Allocate</b><br/>least added delay,<br/>detour cap 20%"]
-    A --> R["<b>Riders choose</b><br/>accept, decline, ignore"]
-    R --> D["<b>Detect</b><br/>a route losing riders"]
-    R --> W["<b>Learn waits</b><br/>signal timing"]
+flowchart TB
+    O["<b>Observe</b> speeds per road"] --> F["<b>Forecast</b> the next hour, with an interval"]
+    F -. "not joined yet for the five-minute models" .-> A["<b>Allocate</b> by least added delay, detour cap 20%"]
+    A --> R["<b>Riders choose</b>: accept, decline or ignore"]
+    R --> D["<b>Detect</b> a route losing riders"]
+    R --> W["<b>Learn waits</b> from signal timing"]
     D -- "caution" --> A
     W -- "expected wait" --> A
 ```
