@@ -70,11 +70,11 @@
   function stop() { if (trip) question('stop', { trip }); trip = better = null; gone = 0; pace = 1; }
   $effect(() => {
     if (trip === null || !stage || !answer) return;
-    const mine = trip; let id, last = performance.now(), told = 0, t = 0, asked = 0;
+    const mine = trip; let id, last = performance.now(), told = 0, t = 0, asked = 0, first = true;
     const tick = (now) => {
       const dt = Math.min(0.5, (now - last) / 1000);
-      if (reduced ? now - last >= 5000 : now - last >= 30) { // 30 pictures a second are enough, and keep a laptop cool
-        last = now; t = Math.min(total, t + (reduced ? 5 : dt) * pace);
+      if (first || now - last >= (reduced ? 5000 : 30)) { // 30 pictures a second are enough, and keep a laptop cool
+        last = now; t = first ? 0 : Math.min(total, t + (reduced ? 5 : dt) * pace); first = false;
         const at = stage.ride(t);
         if (now - told > 250 || t >= total) { told = now; gone = t; step = at.step; here = at.at; }
         if (t - asked > AGAIN && total - t > 90) { asked = t; look(mine, total - t); }
@@ -138,7 +138,7 @@
     {#if trip}
       <button type="button" class="big full" onclick={stop}>{there ? 'done' : 'stop'}</button>
       {#if !there}<button type="button" class="pace" aria-pressed={pace > 1} onclick={() => (pace = pace > 1 ? 1 : 8)}>8 times as fast</button>{/if}
-    {:else if answer}<button type="button" class="big full" onclick={() => start()}>{hot ? 'start, clear the road' : 'start'}</button>{/if}
+    {:else if answer && !blind}<button type="button" class="big full" onclick={() => start()}>{hot ? 'start, clear the road' : 'start'}</button>{/if}
   </div>
   <div class="plot">
     <div class="view" bind:this={node} role="application" aria-label="Map of {CITIES[city].name}"></div>
@@ -147,7 +147,7 @@
       {#if open.length > 1 && !trip}<select aria-label="City" value={city} onchange={(e) => move(e.currentTarget.value)}>{#each open as c (c)}<option value={c}>{CITIES[c].name}</option>{/each}</select>{:else}<strong>{CITIES[city].name}</strong>{/if}
       <span>India</span><small>{CITIES[city].where}</small>
     </div>
-    {#if !trip}<p class="legend">{#if slow?.features.length}<span><i class="slow"></i>under 60% of free speed</span>{/if}<span><i class="green"></i>green</span></p>{/if}
+    {#if !trip && !blind}<p class="legend">{#if slow?.features.length}<span><i class="slow"></i>under 60% of free speed</span>{/if}<span><i class="green"></i>green</span></p>{/if}
   </div>
   <p class="credit">streets © OpenStreetMap contributors, © OpenMapTiles. {trip ? 'the drive runs at the forecast speed. cars and trees are drawn.' : 'speeds of streets without a bus are estimated.'} follow the signs on the road.</p>
 </main>
