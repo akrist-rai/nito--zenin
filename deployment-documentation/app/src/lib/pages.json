@@ -205,11 +205,16 @@
   "art": "dive",
   "section": "engines",
   "note": "",
-  "desc": "The part of Nito Zenin that decides.",
+  "desc": "The objective, the greedy marginal-cost rule and how it compares with equilibrium, the CUSUM share detector, the wait learner, and what the simulated savings are worth.",
   "toc": [
    {
+    "id": "objective",
+    "text": "1 · What is minimised",
+    "sub": false
+   },
+   {
     "id": "1-the-allocator",
-    "text": "1 · The allocator",
+    "text": "2 · The greedy rule",
     "sub": false
    },
    {
@@ -218,28 +223,28 @@
     "sub": true
    },
    {
-    "id": "calling-it-over-http",
-    "text": "Calling it over HTTP",
-    "sub": true
+    "id": "equilibrium",
+    "text": "3 · Against drivers at equilibrium",
+    "sub": false
    },
    {
     "id": "2-the-share-detector",
-    "text": "2 · The share detector",
+    "text": "4 · The share detector",
     "sub": false
    },
    {
     "id": "3-the-wait-learner",
-    "text": "3 · The wait learner",
+    "text": "5 · The wait learner",
     "sub": false
    },
    {
     "id": "4-per-rider-splitting",
-    "text": "4 · Per-rider splitting",
+    "text": "6 · From counts to riders",
     "sub": false
    },
    {
     "id": "evidence",
-    "text": "Evidence",
+    "text": "7 · What the savings are worth",
     "sub": false
    }
   ]
