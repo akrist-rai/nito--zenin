@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PAPER, WHITE } from './paint.js';
 
 export const rgb = (c) => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace);
-const SHADE = [0.52, 0.35]; // where the shadow of one metre of height falls, east and north
+export const SHADE = [0.52, 0.35]; // where the shadow of one metre of height falls, east and north
 
 const FOG = 'uniform vec3 haze; uniform float near,end; varying float far; vec3 fog(vec3 c){return mix(c,haze,smoothstep(near,end,far));}';
 // A building that stands in the line of sight from the camera to the driver is cut down to its first metres. m: middle, reach and height.

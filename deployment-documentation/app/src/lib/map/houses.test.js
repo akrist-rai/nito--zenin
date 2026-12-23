@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { inside, library, mason, plan, raise, unpack } from './houses.js';
+import { inside, library, mason, plan, raise, together, unpack } from './houses.js';
+import { SHADE } from './print.js';
 
 const D = 1 / 111195, ring = (w, h, x = 0, y = 0) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => [77.6 + a * D, b * D]);
 const metres = ([lon, lat]) => [(lon - 77.6) / D, lat / D], house = (more = {}) => ({ rings: [ring(12, 9)], height: 9.4, kind: 'home', shops: 0, signs: [], ...more });
@@ -60,4 +61,19 @@ test('a tile is asked for once, and again after a failure', async () => {
   let n = 0, works = false; const l = library('x', async () => { n++; if (!works) throw new Error('off'); return { ok: false }; });
   expect(await l.tile('1-1')).toEqual([]); works = true; await l.tile('1-1'); await l.tile('1-1'); expect(n).toBe(2);
   expect(l.around(77.6, 12.93, 0)).toHaveLength(1);
+});
+
+test('a piece of the city knows how far it reaches, with its shadow', () => {
+  const it = mason(), b = plan(house({ height: 40 }), metres); raise(it, b, {}); const { wall, edge } = it.done();
+  for (const g of [wall, edge]) {
+    const { center: c, radius } = g.boundingSphere, p = g.attributes.position; let worst = -Infinity;
+    for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]; worst = Math.max(worst, Math.hypot(x - c.x, y - c.y, z - c.z), Math.hypot(x + SHADE[0] * z - c.x, y + SHADE[1] * z - c.y, 0.2 - c.z)); }
+    expect(worst).toBeLessThanOrEqual(radius + 0.01); expect(radius).toBeLessThan(60);
+  }
+});
+
+test('neighbours are drawn together, and nobody is lost', () => {
+  const all = Array.from({ length: 900 }, (_, i) => ({ id: i, rings: [ring(10, 10, (i * 389) % 1200, (i * 701) % 1200)] })), sorted = together(all);
+  const wide = (list) => { let sum = 0; for (let i = 0; i < list.length; i += 100) { const p = list.slice(i, i + 100).map((b) => metres(b.rings[0][0])), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); sum += Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); } return sum; };
+  expect(sorted.map((b) => b.id).sort((a, b) => a - b)).toEqual(all.map((b) => b.id)); expect(wide(sorted)).toBeLessThan(wide(all) * 0.6);
 });

@@ -238,7 +238,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   }
   const arrow = (t) => `<svg viewBox="0 0 26 26" aria-hidden="true"${t === 'left' ? ' style="transform:scaleX(-1)"' : ''}><path d="${t === 'straight' ? 'M13 24V4M6 11l7-7 7 7' : t === 'back' ? 'M7 24V9a5 5 0 0 1 11 0v11M12 15l6 6 6-6' : 'M6 24V12h11M12 5l7 7-7 7'}" fill="none" stroke="${INK}" stroke-width="4"/></svg>`;
 
-  if (import.meta.env.DEV) Object.assign(window, { map, town: () => city?.counts });
+  if (import.meta.env.DEV) Object.assign(window, { map, town: () => city?.counts, scenes: { scene, floor } });
   await new Promise((done) => map.once('load', done));
   draw();
   return {

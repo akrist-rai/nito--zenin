@@ -1,7 +1,7 @@
 // The buildings. What is true of each one comes from the city's files: outline, height, what it is, the names on its signs.
 // What nobody recorded is drawn to suit that: paint, windows, balconies, shutters and what stands on the roof.
 import * as THREE from 'three';
-import { heap, rgb } from './print.js';
+import { SHADE, heap, rgb } from './print.js';
 
 const FLOOR = 3.1, Z = 15;
 /** The same number for the same place every time, from 0 to 1. */
@@ -40,6 +40,17 @@ export function plan(b, metres) {
   const area = Math.abs(spin(outer)), floors = Math.max(1, Math.round(b.height / FLOOR)), glass = b.kind === 'mall' || (b.kind === 'office' && r(1) < 0.55);
   const paint = /^#[0-9a-f]{6}$/i.test(b.paint ?? '') ? b.paint : pick(PAINT[b.kind] ?? (b.kind === 'flats' || b.kind === 'hotel' ? FLATS : b.kind === 'office' || b.kind === 'mall' ? OFFICE : HOME), r(2));
   return { ...b, rings, x, y, seed, area, floors, paint, reach: Math.max(...outer.map((p) => Math.hypot(p[0] - x, p[1] - y))) + 9, trim: pick(TRIM, r(3)), top: pick(ROOF, r(4)), style: glass ? STYLE.glass : LOOK[b.kind] ?? 1 };
+}
+
+/** The buildings of a file, neighbours one after the other: what is drawn in one piece is then in one place, and can be left out when it is behind the driver. */
+export function together(raw, side = 0.0022) {
+  const at = new Map(raw.map((b) => { const [x, y] = b.rings[0][0], i = Math.floor(x / side), j = Math.floor(y / side); return [b, [i, i % 2 ? -j : j]]; }));
+  return [...raw].sort((a, b) => at.get(a)[0] - at.get(b)[0] || at.get(a)[1] - at.get(b)[1]);
+}
+/** Tells a piece how far it reaches, with its shadow on the ground. */
+function reach(g) {
+  g.computeBoundingBox(); const { min, max } = g.boundingBox; max.x += SHADE[0] * max.z; max.y += SHADE[1] * max.z; min.z = Math.min(min.z, 0);
+  g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return g;
 }
 
 /** Collects walls, roofs and lines of many buildings. */
@@ -81,7 +92,7 @@ export function mason() {
       }
     },
     get empty() { return wall.empty; },
-    done: () => ({ wall: wall.done(), edge: edge.done() })
+    done: () => ({ wall: reach(wall.done()), edge: reach(edge.done()) })
   };
   return it;
 }

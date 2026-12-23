@@ -1,6 +1,6 @@
 // The city around the driver, from the tiles the map has already loaded: buildings, trees where the map has green, and traffic.
 import * as THREE from 'three';
-import { chance, hang, inside, mason, plan, raise } from './houses.js';
+import { chance, hang, inside, mason, plan, raise, together } from './houses.js';
 import { plain } from './towers.js';
 import { lights, net, paint, shade, surface } from './roads.js';
 import { traffic } from './traffic.js';
@@ -34,7 +34,7 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
   }
   function put(built, far) {
     const { wall, edge } = built.done(), end = far ? 'Far' : '', parts = [new THREE.Mesh(wall, kit[`wall${end}`]), new THREE.LineSegments(edge, kit[`edge${end}`]), new THREE.Mesh(wall, kit[`wallShade${end}`])];
-    parts.forEach((o, i) => { o.frustumCulled = false; o.renderOrder = [5, 6, 8][i]; scene.add(o); });
+    parts.forEach((o, i) => { o.renderOrder = [5, 6, 8][i]; scene.add(o); });
     return parts;
   }
   const take = (parts) => parts.forEach((o) => { scene.remove(o); o.geometry.dispose(); o.material.uniforms.picture?.value.dispose(); });
@@ -44,7 +44,7 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
   /** Plain buildings of one file, some hundred at a time. */
   function stock(name, raw) {
     const mine = known.get(name); if (!mine || mine.all) return;
-    const some = 250, all = [], own = new Map(), lots = new Map(), now = () => known.get(name) === mine;
+    raw = together(raw); const some = 250, all = [], own = new Map(), lots = new Map(), now = () => known.get(name) === mine;
     for (let i = 0; i < raw.length; i += some) later(() => {
       if (!now()) return;
       const it = mason();
@@ -112,10 +112,11 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
     return best;
   });
 
-  const mark = (i, j, v) => { done.image.data[(((j % 64) + 64) % 64) * 64 + (((i % 64) + 64) % 64)] = v; done.needsUpdate = true; };
+  const mark = (i, j, v) => { done.image.data[(((j % 64) + 64) % 64) * 64 + (((i % 64) + 64) % 64)] = v ? 255 : 0; done.needsUpdate = true; };
   const forget = (k) => { const b = blocks.get(k); take(b.parts); if (b.up) mark(b.i, b.j, 0); blocks.delete(k); };
   /** The blocks around the driver, with everything that belongs on the buildings. Each is built once, the nearest first. */
   function surround() {
+    if (streets && !roads.size) return; // the roads say where the shops are and what stands in the way
     const reach = Math.ceil(NEAR / BLOCK), ci = block(last.x), cj = block(last.y), want = [];
     for (const [k, b] of blocks) if (Math.hypot(b.x - last.x, b.y - last.y) > NEAR + 110) forget(k);
     for (let i = ci - reach; i <= ci + reach; i++) for (let j = cj - reach; j <= cj + reach; j++) {
@@ -130,10 +131,10 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
   /** A building in the middle of a main road, such as the way down to a metro station. */
   function inTheWay(b) {
     const i = Math.floor(b.x / CELL), j = Math.floor(b.y / CELL); let close = false;
-    for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) close ||= roads.get(key(i + u, j + v)) === 2;
-    if (close) for (const p of web.pieces()) if (p.rank > 1 && !p.level && Math.hypot(p.x - b.x, p.y - b.y) < p.reach + 12) for (let n = 1; n < p.line.length; n++) {
-      const [q, r] = [p.line[n - 1], p.line[n]], dx = r[0] - q[0], dy = r[1] - q[1], t = Math.max(0, Math.min(1, ((b.x - q[0]) * dx + (b.y - q[1]) * dy) / (dx * dx + dy * dy || 1)));
-      if (Math.hypot(q[0] + dx * t - b.x, q[1] + dy * t - b.y) < p.width / 2) return true;
+    for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) close ||= roads.get(key(i + u, j + v)) === 2;
+    if (close) for (const p of web.pieces()) if (p.rank > 1 && !p.level && Math.hypot(p.x - b.x, p.y - b.y) < p.reach + 12) {
+      const on = ([x, y], half) => p.line.some((r, n) => { if (!n) return false; const q = p.line[n - 1], dx = r[0] - q[0], dy = r[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q[0] + dx * t - x, q[1] + dy * t - y) < half; });
+      if (on([b.x, b.y], p.width / 2) || (b.area < 250 && b.rings[0].filter((c) => on(c, p.width / 2 - 0.4)).length > 1)) return true;
     }
     return false;
   }
