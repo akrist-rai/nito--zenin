@@ -277,51 +277,51 @@
   "art": "word:API",
   "section": "operate",
   "note": "",
-  "desc": "A small, stateless FastAPI service.",
+  "desc": "From one hour of speeds to a one-hour forecast: features, ONNX session, Laplace intervals, risk head, request router, measured latency, then the endpoints, fields, limits and errors.",
   "toc": [
+   {
+    "id": "inference-path",
+    "text": "Inference path",
+    "sub": false
+   },
+   {
+    "id": "intervals",
+    "text": "Intervals from the Laplace scale",
+    "sub": false
+   },
+   {
+    "id": "risk-head",
+    "text": "Risk head",
+    "sub": false
+   },
+   {
+    "id": "request-router",
+    "text": "Request router",
+    "sub": false
+   },
+   {
+    "id": "latency",
+    "text": "Latency",
+    "sub": false
+   },
    {
     "id": "endpoints",
     "text": "Endpoints",
     "sub": false
    },
    {
-    "id": "guard-order",
-    "text": "Guard order",
+    "id": "request",
+    "text": "Request",
     "sub": false
    },
    {
-    "id": "body-cap-and-rate-window-an-asgi-middleware",
-    "text": "Body cap and rate window: an ASGI middleware",
-    "sub": true
-   },
-   {
-    "id": "schema-strict-by-default",
-    "text": "Schema: strict by default",
-    "sub": true
-   },
-   {
-    "id": "the-route",
-    "text": "The route",
-    "sub": true
-   },
-   {
-    "id": "startup-is-fail-closed",
-    "text": "Startup is fail-closed",
+    "id": "response",
+    "text": "Response",
     "sub": false
    },
    {
     "id": "errors",
-    "text": "Errors",
-    "sub": false
-   },
-   {
-    "id": "calling-it",
-    "text": "Calling it",
-    "sub": false
-   },
-   {
-    "id": "configuration",
-    "text": "Configuration",
+    "text": "Limits and errors, in the order they are checked",
     "sub": false
    }
   ]
