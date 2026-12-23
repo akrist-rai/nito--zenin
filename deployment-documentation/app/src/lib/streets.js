@@ -9,7 +9,7 @@ export const CREDIT = '© OpenStreetMap contributors, © OpenMapTiles';
 export const ease = (u) => 1 - (1 - Math.min(1, u)) ** 3;
 
 /** Lines as flat arrays [x, y, x, y, …], in the units of the map. */
-function unpack(text) {
+export function unpack(text) {
   const bytes = atob(text), lines = [];
   let i = 0, x = 0, y = 0;
   const next = () => {

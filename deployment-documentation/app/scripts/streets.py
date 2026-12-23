@@ -276,5 +276,72 @@ def build(name):
     print(f'  {len(text) // 1000} kB')
 
 
-for area in sys.argv[1:] or AREAS:
-    build(area)
+# --- finding a way along the drawn streets, for the scenes that send trips down them ----------------
+def unpack(text):
+    data, i, x, y, lines = base64.b64decode(text), 0, 0, 0, []
+    while i < len(data):
+        count, i = varint(data, i)
+        lines.append([])
+        for _ in range(count):
+            dx, i = varint(data, i)
+            dy, i = varint(data, i)
+            x, y = x + ((dx >> 1) ^ -(dx & 1)), y + ((dy >> 1) ^ -(dy & 1))
+            lines[-1].append((x, y))
+    return lines
+
+
+def placer(name):
+    """Where a latitude and longitude fall on the map, in map units."""
+    south, west, north, east, metres = AREAS[name]
+    X = lambda lon: (lon + 180) / 360 * 2 ** ZOOM
+    Y = lambda lat: (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * 2 ** ZOOM
+    k = 40075016 * math.cos(math.radians((south + north) / 2)) / 2 ** ZOOM / metres
+    return lambda lat, lon: ((X(lon) - X(west)) * k, (Y(lat) - Y(north)) * k)
+
+
+def network(roads, cost, metres):
+    """Every road as steps of about 30 m. cost: what a metre costs on each tier, or 0 to leave the tier out."""
+    graph = collections.defaultdict(dict)
+    for lines, each in zip(roads, cost):
+        for line in lines if each else ():
+            for p, q in zip(line, line[1:]):
+                n = max(1, int(math.dist(p, q) * metres / 30))
+                steps = distinct((round(p[0] + (q[0] - p[0]) * i / n), round(p[1] + (q[1] - p[1]) * i / n)) for i in range(n + 1))
+                for a, b in zip(steps, steps[1:]):
+                    graph[a][b] = graph[b][a] = min(math.dist(a, b) * metres * each, graph[a].get(b, math.inf))
+    for a in list(graph):  # roads that pass one step apart meet
+        for b in ((a[0] + 1, a[1]), (a[0], a[1] + 1), (a[0] + 1, a[1] + 1), (a[0] + 1, a[1] - 1)):
+            if b in graph and b not in graph[a]:
+                graph[a][b] = graph[b][a] = math.dist(a, b) * metres * max(cost)
+    return graph
+
+
+def nearest(places, p):
+    return min(places, key=lambda q: math.dist(p, q))
+
+
+def reach(graph, start, allowed=lambda p: True):
+    """The cheapest way from start to everywhere: cost, and the step before."""
+    cost, back, heap = {start: 0}, {start: None}, [(0, start)]
+    while heap:
+        c, p = heapq.heappop(heap)
+        if c > cost[p]:
+            continue
+        for q, w in graph[p].items():
+            if c + w < cost.get(q, math.inf) and allowed(q):
+                cost[q], back[q] = c + w, p
+                heapq.heappush(heap, (c + w, q))
+    return cost, back
+
+
+def trail(back, end):
+    out = []
+    while end is not None:
+        out.append(end)
+        end = back[end]
+    return out[::-1]
+
+
+if __name__ == '__main__':
+    for area in sys.argv[1:] or AREAS:
+        build(area)

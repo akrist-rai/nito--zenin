@@ -6,5 +6,6 @@ export const hold = (set) => (node) => {
   const up = (e) => { if (e.key === ' ' || e.key === 'Enter') set(false); };
   const listeners = { pointerdown: on, pointerup: off, pointercancel: off, lostpointercapture: off, keydown: down, keyup: up, blur: off, contextmenu: (e) => e.preventDefault() };
   for (const [name, f] of Object.entries(listeners)) node.addEventListener(name, f);
-  return () => { for (const [name, f] of Object.entries(listeners)) node.removeEventListener(name, f); };
+  addEventListener('blur', off); // the window lost the pointer
+  return () => { removeEventListener('blur', off); for (const [name, f] of Object.entries(listeners)) node.removeEventListener(name, f); };
 };

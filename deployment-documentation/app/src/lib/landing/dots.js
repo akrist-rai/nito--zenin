@@ -1,12 +1,15 @@
 // One set of dots for the whole landing page. Every scene is a list of places for them to go,
 // so scrolling makes the same trips spell a word, stack into a chart, drive a junction and draw a city.
 import { changes, trips } from '#lib/flows.js';
-import { model, unchanged } from './forecast.js';
+import { forecast } from './forecast.js';
 import { sheet, drive } from './cities.js';
 import { ease } from '#lib/streets.js';
 import { cells, outline } from './mass.js';
 
-const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', SKY = '#8FB4FF', GREY = '#A8A392';
+import { price } from './price.js';
+import { split } from './split.js';
+
+const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', GREY = '#A8A392';
 
 /** Points of a word, sampled on a grid and shuffled the same way every time, so trips cross on the way. */
 function word(text, W, H, gap) {
@@ -35,22 +38,6 @@ function shuffle(list) {
   return list;
 }
 
-/** Stacked columns of dots. value(column) gives [height, height of the lower part], in units of `top`. */
-function columns(box, gap, groups, top, value, low, high, lift) {
-  const wide = box.w / groups, across = Math.max(1, Math.floor((wide * (groups > 20 ? 1 : 0.72)) / gap)), rows = Math.floor(box.h / gap);
-  const out = [];
-  for (let c = 0; c < groups; c++) {
-    const [all, part] = value(c), left = box.x + c * wide + (groups > 20 ? wide / 2 : gap / 2);
-    const full = Math.round((all / top) * rows), lower = Math.round((part / top) * rows);
-    for (let r = 0; r < full; r++)
-      for (let a = 0; a < across; a++)
-        out.push({ x: left + a * gap, y: box.y + box.h - (r + 0.5) * gap - (r >= lower ? lift * gap : 0), c: r >= lower ? high : low });
-  }
-  return out;
-}
-
-const smooth = (u) => u * u * (3 - 2 * u);
-
 export function dots(node, stage) {
   const g = node.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,10 +62,7 @@ export function dots(node, stage) {
         : (p, i, t) => { p.x += Math.sin(t * 17 + i * 2.39) * gap * 0.3; p.y += Math.cos(t * 13 + i * 4.78) * gap * 0.3; },
       colour: (i, speed) => stage.one ? (speed > 2 ? YELLOW : WHITE) : i % 9 === 0 ? INK : WHITE
     }) },
-    forecast: { key: () => stage.phase, make: () => {
-      const split = stage.phase > 0;
-      return { points: columns(boxOf('forecast'), gap * 0.8, 12, 5.3, (c) => [unchanged[c], split ? model[c] : unchanged[c]], INK, RED, split ? 1.5 : 0), size: 0.8 };
-    } },
+    forecast: forecast(stage, boxOf, () => gap),
 
     cities: { key: () => stage.city?.name, make: () => {
       const { city } = stage, box = boxOf('cities');
@@ -93,56 +77,8 @@ export function dots(node, stage) {
       };
     } },
 
-    price: { key: () => Math.round(stage.load * 140), make: () => {
-      const box = boxOf('price'), q = gap * 0.8, n = Math.floor(box.w / q);
-      const load = Math.round(stage.load * n) / n;
-      return { points: columns(box, q, n, 2.12, (c) => {
-        const x = c / (n - 1);
-        return x <= load ? [1 + 1.05 * x * x, 1 + 0.35 * x * x] : [1, 1];
-      }, WHITE, RED, 0), size: 0.8 };
-    } },
-    split: { key: () => `${stage.flow.trips}${stage.flow.alone}`, make: () => {
-      const { counts, alone, load } = stage.flow, box = boxOf('split');
-      const unit = Math.min(4.2, box.h / 150), each = gap > 7 ? 30 : 16;
-      const gate = { x: 0.52, y: 0.4 }, way = { x: 0.52, y: 0.86 };
-      const kinds = [
-        { n: counts.A, from: 0.17, via: gate, c: WHITE }, { n: 20, from: 0.4, via: gate, c: alone ? INK : SKY }, { n: counts.D, from: 0.82, via: gate, c: WHITE },
-        { n: counts.B, from: 0.17, via: way, c: YELLOW }, { n: counts.E, from: 0.82, via: way, c: YELLOW }
-      ];
-      // stack the streams side by side, first where they start, then where they meet
-      const total = kinds.reduce((s, k) => s + k.n, 0), used = {};
-      let end = 0;
-      for (const k of kinds) {
-        k.start = (used[k.from] ?? 0) + k.n / 2; used[k.from] = (used[k.from] ?? 0) + k.n;
-        const v = k.via === gate ? 'gate' : 'way';
-        k.mid = (used[v] ?? 0) + k.n / 2; used[v] = (used[v] ?? 0) + k.n;
-        k.end = end + k.n / 2; end += k.n;
-      }
-      const list = [];
-      kinds.forEach((k) => { for (let i = 0; i < k.n * each; i++) list.push(k); });
-      const crowd = load / 35, wait = crowd > 1 ? Math.min(0.82, 0.5 * crowd ** 1.4) : 0.5;
-      return {
-        count: list.length, size: 0.6,
-        at(p, i, t) {
-          const k = list[i], v = k.via === gate ? 'gate' : 'way', r = Math.abs((Math.sin(i * 127.1) * 43758.5) % 1), lane = (Math.abs((Math.sin(i * 311.7) * 24634.6) % 1) - 0.5) * k.n;
-          let u = (r + t * 0.085) % 1;
-          // a full junction holds everyone who has to cross it
-          const slow = v === 'gate' ? wait : 0.5;
-          u = u < slow ? (u / slow) * 0.5 : 0.5 + ((u - slow) / (1 - slow)) * 0.5;
-          const a = box.h * k.from + (k.start - used[k.from] / 2) * unit, b = box.h * k.via.y + (k.mid - used[v] / 2) * unit, c = box.h * 0.5 + (k.end - total / 2) * unit;
-          p.x = box.x + u * box.w;
-          p.y = box.y + (u < 0.5 ? a + (b - a) * smooth(u * 2) : b + (c - b) * smooth(u * 2 - 1)) + lane * unit;
-          if (v === 'gate' && crowd > 1 && u < 0.5) { p.x += Math.sin(t * 17 + i) * gap * 0.25; p.y += Math.cos(t * 13 + i * 2) * gap * 0.25; }
-          p.jump = u < 0.012;
-          p.c = k.c;
-        },
-        over() { // the junction: a gap 35 trips wide
-          const x = box.x + 0.5 * box.w, y = box.y + box.h * gate.y, half = 17.5 * unit, reach = Math.max(18, 8 * unit);
-          g.fillStyle = alone ? INK : WHITE;
-          g.fillRect(x - 3, y - half - reach, 6, reach); g.fillRect(x - 3, y + half, 6, reach);
-        }
-      };
-    } },
+    price: price(stage, boxOf, () => gap),
+    split: split(stage, boxOf, () => gap),
 
     proof: { key: () => `${stage.pass}${!!stage.streets}`, make: () => {
       const { net, volumes, streets } = stage, box = boxOf('proof');
@@ -170,6 +106,12 @@ export function dots(node, stage) {
     } }
   };
 
+  /** The next map rolls down again. */
+  function forget() {
+    before = {};
+    for (const s of Object.values(scenes)) s.forget?.();
+  }
+
   function lanes(box, q, c) {
     const out = [];
     for (let y = q / 2; y < box.h; y += q * 2) for (let x = q / 2; x < box.w; x += q) out.push({ x: box.x + x, y: box.y + y, c });
@@ -183,7 +125,7 @@ export function dots(node, stage) {
     node.width = W * d; node.height = H * d;
     g.setTransform(d, 0, 0, d, 0, 0);
     gap = Math.max(6, Math.round(Math.min(W, H * 1.6) / 120));
-    before = {};
+    forget();
     words = { jam: word('JAM', W, H, gap), one: word('ONE', W, H, gap) };
     key = '';
   }
@@ -198,7 +140,7 @@ export function dots(node, stage) {
       // keep every dot where it is on the screen while the page moves under it, then carry it with its scene
       const shift = stage.scene === scene ? stage.top - top : 0;
       if (shift) for (const p of all) p.y += shift;
-      if (stage.scene !== scene) { key = ''; before = {}; }
+      if (stage.scene !== scene) { key = ''; forget(); }
       scene = stage.scene; top = stage.top; calm = 0;
     }
     const id = scene + '|' + scenes[scene].key();
@@ -249,7 +191,7 @@ export function dots(node, stage) {
       g.fillStyle = c;
       for (let i = 0; i < q.length; i += 4) g.fillRect(q[i], q[i + 1], q[i + 2], q[i + 3]);
     }
-    if (shape.over) { g.save(); g.translate(0, top); shape.over(age); g.restore(); }
+    if (shape.over) { g.save(); g.translate(0, top); shape.over(age, g); g.restore(); }
     const moving = !still && (shape.move || shape.at || ((shape.under || shape.over) && age < 2));
     calm = !moving && busy < 0.03 ? calm + 1 : 0;
   }
