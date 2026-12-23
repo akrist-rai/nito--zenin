@@ -440,11 +440,21 @@
   "art": "rickshaw",
   "section": "apply",
   "note": "for people on the road",
-  "desc": "Nito Zenin is two reusable pieces, not an app: a forecaster that turns recent speeds into the next hour, and an allocator that splits a batch of trips over routes so the shared links do not jam.",
+  "desc": "What the allocator and the forecaster need from you, what a wrong capacity or riders who ignore advice cost, who could use them, and when not to.",
   "toc": [
    {
-    "id": "where-it-plugs-in",
-    "text": "Where it plugs in",
+    "id": "interface",
+    "text": "Interface",
+    "sub": false
+   },
+   {
+    "id": "inputs",
+    "text": "Required inputs",
+    "sub": false
+   },
+   {
+    "id": "input-errors",
+    "text": "What a wrong input costs",
     "sub": false
    },
    {
@@ -453,17 +463,12 @@
     "sub": false
    },
    {
-    "id": "where-to-implement",
-    "text": "Where to implement",
+    "id": "ladder",
+    "text": "Steps to a pilot",
     "sub": false
    },
    {
-    "id": "the-integration-ladder",
-    "text": "The integration ladder",
-    "sub": false
-   },
-   {
-    "id": "when-not-to-use-it",
+    "id": "when-not",
     "text": "When not to use it",
     "sub": false
    }
