@@ -124,11 +124,11 @@
   "art": "rings",
   "section": "engines",
   "note": "delay spreads in rings",
-  "desc": "Two forecasters share one input contract and one output contract: twelve 5-minute frames in, twelve 5-minute horizons out, each with a mean speed and a Laplace scale.",
+  "desc": "Two forecasters for one task, 12 five-minute speeds with a Laplace scale for every sensor: the equations, the loss, the training setup, the calibration, and where each model loses.",
   "toc": [
    {
     "id": "two-models-one-contract",
-    "text": "Two models, one contract",
+    "text": "The problem, with shapes",
     "sub": false
    },
    {
@@ -138,23 +138,38 @@
    },
    {
     "id": "1-the-graph-prior-static-plus-learned",
-    "text": "1 · The graph prior: static plus learned",
+    "text": "3a · The graph prior",
     "sub": true
    },
    {
     "id": "2-attention-over-roads-every-frame-at-once",
-    "text": "2 · Attention over roads, every frame at once",
+    "text": "3b · Attention over roads",
     "sub": true
    },
    {
     "id": "3-the-selective-scan-in-plain-pytorch",
-    "text": "3 · The selective scan, in plain PyTorch",
+    "text": "4 · The selective scan",
     "sub": true
    },
    {
     "id": "4-the-head-a-residual-on-the-last-speed",
-    "text": "4 · The head: a residual on the last speed",
+    "text": "5 · Residual head and loss",
     "sub": true
+   },
+   {
+    "id": "directedmlp-the-cheap-forecaster",
+    "text": "DirectedMLP: one graph pooling",
+    "sub": false
+   },
+   {
+    "id": "size-and-cost",
+    "text": "Parameters and latency",
+    "sub": false
+   },
+   {
+    "id": "training",
+    "text": "Training setup",
+    "sub": false
    },
    {
     "id": "accuracy-by-horizon",
@@ -162,18 +177,23 @@
     "sub": false
    },
    {
-    "id": "directedmlp-the-cheap-forecaster",
-    "text": "DirectedMLP: the cheap forecaster",
+    "id": "calibration",
+    "text": "Calibration",
     "sub": false
    },
    {
-    "id": "size-and-cost",
-    "text": "Size and cost",
+    "id": "conformal",
+    "text": "Conformal correction under a shift",
+    "sub": true
+   },
+   {
+    "id": "ablations",
+    "text": "What each part adds",
     "sub": false
    },
    {
-    "id": "from-weights-to-artifact",
-    "text": "From weights to artifact",
+    "id": "where-each-model-loses",
+    "text": "Where each model loses",
     "sub": false
    }
   ]
