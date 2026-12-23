@@ -158,7 +158,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
 
   /** Moves the camera so that all points fit, seen from 50 degrees. The far side of the trip lies at the top. */
   function frame(points, animate) {
-    const w = node.clientWidth, h = node.clientHeight, s = small(), pad = s ? { l: 44, r: 44, t: 92, b: 48 } : { l: 125, r: 125, t: 195, b: 84 };
+    const w = node.clientWidth, h = node.clientHeight, s = small(), pad = s ? { l: 44, r: 44, t: 128, b: 48 } : { l: 125, r: 125, t: 195, b: 84 };
     const now = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
     const [a, b] = [points[0], points.at(-1)], heading = (Math.atan2((b[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180), b[1] - a[1]) * 180) / Math.PI;
     // turned towards the trip, so that it runs into the picture, but never so far that north is lost
