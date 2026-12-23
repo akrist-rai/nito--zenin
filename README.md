@@ -96,6 +96,17 @@ pip install -r requirements-india.txt -r requirements-api.txt
 python -m scripts.preview_sites
 ```
 
+**The map app.** Routes over every street of an Indian city, on your own computer only. Needs [Bun](https://bun.sh) 1.3 and Node 22.17 or later. The streets of a city are downloaded once. That can take an hour when the OpenStreetMap server is busy, and a second run goes on where the first one stopped.
+
+```bash
+pip install -r requirements-india.txt
+(cd route-server && bun install) && (cd deployment-documentation/app && bun install)
+python -m india.streets bengaluru
+python scripts/map_app.py            # then open http://localhost:5190/map
+```
+
+Without bus readings in `output/india/` it uses assumed speeds and says so. The ambulance mode is not for real dispatch.
+
 **Training on METR-LA.** Download `metr-la.h5`, `adj_mx.pkl` and `distances_la_2012.csv` first. The [Kaggle guide](docs/learning/kaggle-training.md) covers the GPU route.
 
 ```bash
@@ -120,10 +131,11 @@ python -m pytest -q
 | `dataset/` | METR-LA conversion, windows, splits and a synthetic city |
 | `experiments/` | training, evaluation, comparison and the coordination sweeps |
 | `controllers/` | the allocator, the detectors and the replay simulator |
-| `india/` | bus speed collection and the hourly models for five cities |
+| `india/` | bus speed collection, the hourly models for five cities, and the streets and speeds of the map app |
+| `route-server/` | the Next.js server that picks a way for the map app |
 | `service/` | ONNX export and the FastAPI forecast service |
 | `nito-zenin/` | the trip planner and Route lab ([README](nito-zenin/README.md)) |
-| `deployment-documentation/app/` | the public website ([README](deployment-documentation/app/README.md)) |
+| `deployment-documentation/app/` | the public website and the page of the map app ([README](deployment-documentation/app/README.md)) |
 | `research/` | dated reports and the result files behind the numbers |
 | `decision.md` | why each choice was made, and what it costs if wrong |
 
