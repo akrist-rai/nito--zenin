@@ -1,6 +1,7 @@
 <script>
   import { onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
+  import Lockup from '#lib/components/Lockup.svelte';
   import { dots } from '#lib/landing/dots.js';
   import { cities, place, NEEDED } from '#lib/landing/cities.js';
   import { model, unchanged, overall } from '#lib/landing/forecast.js';
@@ -134,6 +135,7 @@
     <section data-scene="hold">
       <div class="frame">
         <button type="button" class="pad" {@attach hold(set)} aria-pressed={held}><span>{one ? 'route as one' : 'hold'}</span></button>
+        <div class="letterhead"><Lockup {one} /></div>
         <h1>it forecasts road speed, then splits departing trips across routes so no junction takes the whole load. scroll for how.</h1>
       </div>
     </section>
@@ -250,6 +252,9 @@
   .pad { position: absolute; inset: 0; width: 100%; background: none; border: 0; color: inherit; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .pad span { position: absolute; left: 0; right: 0; bottom: 10vh; font: 700 clamp(28px, 5vw, 64px)/1 var(--g); letter-spacing: -.04em; }
   .pad:focus-visible { outline: 4px solid currentColor; outline-offset: -10px; }
+  /* the letterhead stands in for the name in the corner while the first screen is up */
+  .letterhead { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; font-size: min(28px, 3.15svh, 6vw); pointer-events: none; }
+  .at-hold header > a { visibility: hidden; }
   h1 { position: absolute; left: 24px; right: 24px; bottom: 3.4vh; margin: 0 auto; max-width: 100ch; text-align: center; font: 400 15px/1.45 var(--t); pointer-events: none; text-wrap: balance; }
 
   h2 { margin: 0; font: 700 clamp(38px, min(8.2vw, 13svh), 150px)/.9 var(--g); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
@@ -302,10 +307,11 @@
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   @media (max-width: 700px) {
+    .letterhead { top: 58px; }
     header, .frame { padding-inline: 16px; }
     header a { font-size: 16px; } header nav { gap: 14px; }
     header { height: 54px; margin-bottom: -54px; } .frame { padding-top: 64px; }
-    .pad span { bottom: 15vh; }
+    .pad span { bottom: max(15vh, 132px); }
     .say, .key { font-size: 13px; }
     .axis li:not(:nth-child(3n)) { visibility: hidden; } .axis.ends li { visibility: visible; font-size: 12px; }
     .map h2, .map .say, .map .key { max-width: none; } .map .say, .map .key { font-size: 13px; } .map h2 { font-size: 34px; } .land .map h2 em { font-size: 2em; }

@@ -13,10 +13,10 @@ function word(text, W, H, gap) {
   c.width = W; c.height = H;
   const k = c.getContext('2d', { willReadFrequently: true });
   k.font = "700 100px 'NL Grot', sans-serif";
-  const size = Math.min((W * 0.92 * 100) / k.measureText(text).width, H * 0.62);
+  const size = Math.min((W * 0.92 * 100) / k.measureText(text).width, H * 0.5);
   k.font = `700 ${size}px 'NL Grot', sans-serif`;
   k.textAlign = 'center'; k.textBaseline = 'middle';
-  k.fillText(text, W / 2, H / 2);
+  k.fillText(text, W / 2, H * 0.585); // the letterhead stands above the word
   const data = k.getImageData(0, 0, W, H).data, points = [];
   for (let y = gap / 2; y < H; y += gap)
     for (let x = gap / 2; x < W; x += gap)
