@@ -40,13 +40,31 @@ function heading(points: Point[], end: boolean): number {
   return end ? Math.atan2(-dy, -dx) : Math.atan2(dy, dx);
 }
 
-/** One entry for each street. Pieces without a name, and those under 25 metres, belong to the street before them. */
+const turned = (from: number, to: number) => { const d = to - from; return (Math.atan2(Math.sin(d), Math.cos(d)) * 180) / Math.PI; };
+/** Where the trip turns round: onto the other side of the same road, or straight back. The street of each such place, by its number in the way.
+    Both sides have to be one-way, or it is a hairpin bend. */
+function rounds(g: Graph, way: Way): Map<number, string> {
+  const out = new Map<number, string>(), parts = way.edges.map((_, i) => part(g, way, i)), long = parts.map((p) => apart(p[0], p[p.length - 1]) > 2); // shorter ones have no direction
+  let from = 0;
+  way.edges.forEach((e, i) => {
+    if (!long[i] || !name(g, e)) return;
+    let gap = 0;
+    for (let j = i - 1; j >= from && gap <= 45; gap += g.metres[way.edges[j]], j--) {
+      const f = way.edges[j]; if (!long[j] || name(g, f) !== name(g, e) || !(g.twin[f] === e || (g.twin[f] === NONE && g.twin[e] === NONE))) continue;
+      if (Math.abs(turned(heading(parts[j], true), heading(parts[i], false))) > 150) { out.set(j + 1, name(g, e)); from = i; break; }
+    }
+  });
+  return out;
+}
+
+/** One entry for each street, and one for each time the trip turns round. Pieces without a name, and those under 25 metres, belong to the street before them. */
 export function steps(g: Graph, way: Way): Step[] {
-  const out: (Step & { line: Point[] })[] = [];
+  const out: (Step & { line: Point[] })[] = [], round = rounds(g, way);
   let at = 0;
   way.edges.forEach((e, i) => {
     const metres = g.metres[e] * share(g, way, i), street = name(g, e), points = part(g, way, i), last = out[out.length - 1], oneway = g.twin[e] === NONE;
-    if (last && (!street || street === last.street)) { last.metres += metres; last.line.push(...points.slice(1)); last.oneway &&= oneway; }
+    if (round.has(i)) out.push({ turn: 'back', street: round.get(i)!, metres, at, oneway, line: points });
+    else if (last && (!street || street === last.street)) { last.metres += metres; last.line.push(...points.slice(1)); last.oneway &&= oneway; }
     else if (last && !last.street) { last.street = street; last.metres += metres; last.line.push(...points.slice(1)); last.oneway = oneway; }
     else out.push({ turn: 'start', street, metres, at, oneway, line: points });
     at += metres;
@@ -54,11 +72,11 @@ export function steps(g: Graph, way: Way): Step[] {
   const kept: typeof out = [];
   for (const s of out) {
     const last = kept[kept.length - 1];
-    if (last && (s.metres < 25 || s.street === last.street)) { last.metres += s.metres; last.line.push(...s.line.slice(1)); } else kept.push(s);
+    if (last && s.turn !== 'back' && (s.metres < 25 || s.street === last.street)) { last.metres += s.metres; last.line.push(...s.line.slice(1)); } else kept.push(s);
   }
   return kept.map(({ line: points, ...s }, i) => {
-    if (!i) return s;
-    const bend = heading(points, false) - heading(kept[i - 1].line, true), d = (Math.atan2(Math.sin(bend), Math.cos(bend)) * 180) / Math.PI;
+    if (!i || s.turn === 'back') return s;
+    const d = turned(heading(kept[i - 1].line, true), heading(points, false));
     return { ...s, turn: Math.abs(d) < 35 ? 'straight' : Math.abs(d) > 155 ? 'back' : d > 0 ? 'left' : 'right' };
   });
 }

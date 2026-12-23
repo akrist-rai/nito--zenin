@@ -134,7 +134,7 @@
   {#if better && !there}<button type="button" class="better" onclick={take}>{better.minutes} min quicker{better.without ? `, without ${better.without.toLowerCase()}` : ''}. take it</button>{/if}
   {#if answer && !there}
     <ol class="marks">
-      {#each steps.slice(trip ? Math.max(0, steps.findLastIndex((s) => s.at <= (answer.steps[step]?.at ?? 0))) : 0).slice(0, 5) as s, i (s.at)}<li class={{ now: !i }}><span>{i + 1}. {s.street.toLowerCase()}</span><i>{long(s.metres)}</i></li>{/each}
+      {#each steps.slice(trip ? Math.max(0, steps.findLastIndex((s) => s.at <= (answer.steps[step]?.at ?? 0))) : 0).slice(0, 5) as s, i (s.at)}<li class={{ now: !i }}><span>{i + 1}. {s.turn === 'back' ? 'turn round, ' : ''}{s.street.toLowerCase()}</span><i>{long(s.metres)}</i></li>{/each}
     </ol>
   {/if}
   {#if !trip}

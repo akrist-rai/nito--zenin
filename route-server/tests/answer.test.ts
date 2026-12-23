@@ -35,3 +35,27 @@ test('a start and end at one point of a bend', () => {
   expect(line).toHaveLength(3); // both ends and the bend between them
   expect(steps(g, w)).toHaveLength(1);
 });
+
+test('turning round onto the other side of the same road is told', () => {
+  // a road with two sides, 15 metres apart, joined by a short street in the east; the south side runs east, the north side west
+  const N = 12.97 + 15 / 111195, D = 1 / 108360, both = (more: object = {}) => town([[77.6, 12.97], [77.6 + 300 * D, 12.97], [77.6 + 300 * D, N], [77.6, N], [77.6 + 330 * D, 12.97]], [
+    { from: 0, to: 1, name: 'Long Road', oneway: true }, { from: 1, to: 2, ...more }, { from: 2, to: 3, name: 'Long Road', oneway: true }, { from: 1, to: 4, name: 'Long Road' }]);
+  for (const more of [{}, { name: 'Long Road' }, { name: 'Gap Lane' }]) {
+    const t = both(more), c: Cost = (e) => t.metres[e] / 10, w = quickest(t, c, spot(t, street(t, 0, 1), 0.2), spot(t, street(t, 2, 3), 0.6), 0)!, list = steps(t, w);
+    expect(list.map((s) => [s.turn, s.street])).toEqual([['start', 'Long Road'], ['back', 'Long Road']]);
+    expect(list[1].at).toBeCloseTo(240, -1); expect(list[0].metres + list[1].metres).toBeCloseTo(w.cost * 10, 3);
+  }
+});
+
+test('a hairpin bend is no turn', () => {
+  const D = 1 / 108360, t = town([[77.6, 12.97], [77.6 + 200 * D, 12.97], [77.6 + 200 * D, 12.97 + 15 / 111195], [77.6, 12.97 + 15 / 111195]], [{ from: 0, to: 1, name: 'Hill Road' }, { from: 1, to: 2, name: 'Hill Road' }, { from: 2, to: 3, name: 'Hill Road' }]);
+  const c: Cost = (e) => t.metres[e] / 10, w = quickest(t, c, spot(t, street(t, 0, 1), 0.2), spot(t, street(t, 2, 3), 0.6), 0)!;
+  expect(steps(t, w)).toHaveLength(1);
+});
+
+test('a turn is told once, also when the last piece before it is short', () => {
+  const N = 12.97 + 15 / 111195, D = 1 / 108360, t = town([[0, 0], [292, 0], [300, 0], [300, 1], [200, 1], [0, 1]].map(([m, side]): [number, number] => [77.6 + m * D, side ? N : 12.97]),
+    Array.from({ length: 5 }, (_, i) => ({ from: i, to: i + 1, oneway: true, name: i === 2 ? '' : 'Long Road' })));
+  const c: Cost = (e) => t.metres[e] / 10, w = quickest(t, c, spot(t, street(t, 0, 1), 0.2), spot(t, street(t, 4, 5), 0.6), 0)!, list = steps(t, w);
+  expect(list.map((s) => s.turn)).toEqual(['start', 'back']); expect(list[1].at).toBeCloseTo(292 * 0.8 + 8, -1);
+});
