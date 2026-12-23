@@ -16,16 +16,11 @@
   "art": "road",
   "section": "understand",
   "note": "start here",
-  "desc": "Selfish routing is a known failure mode: if every rider is sent down the individually fastest route, the shared junction becomes the slowest part of everyone's trip.",
+  "desc": "The routing problem as average against marginal cost, the seven-stage control loop, and what is measured or only simulated.",
   "toc": [
    {
-    "id": "why-batches-not-riders",
-    "text": "Why batches, not riders",
-    "sub": false
-   },
-   {
-    "id": "four-mechanisms",
-    "text": "Four mechanisms",
+    "id": "average-and-marginal-cost",
+    "text": "Average cost and marginal cost",
     "sub": false
    },
    {
@@ -34,18 +29,8 @@
     "sub": false
    },
    {
-    "id": "the-core-algorithm-in-thirteen-lines",
-    "text": "The core algorithm, in thirteen lines",
-    "sub": false
-   },
-   {
-    "id": "design-constraints",
-    "text": "Design constraints",
-    "sub": false
-   },
-   {
-    "id": "what-is-in-the-repository",
-    "text": "What is in the repository",
+    "id": "measured-and-simulated",
+    "text": "What is measured and what is simulated",
     "sub": false
    }
   ]
@@ -57,36 +42,31 @@
   "art": "district",
   "section": "understand",
   "note": "every block has one job",
-  "desc": "Offline training produces a checksummed ONNX artifact; an online, stateless service loads it and answers forecast requests on CPU; a separate pure-Python library allocates departure batches.",
+  "desc": "Tensor shapes, units and hashes on every edge between training, the ONNX artifact, the forecast service and the allocator, and the failures that no check catches.",
   "toc": [
    {
     "id": "component-view",
-    "text": "Component view",
-    "sub": false
-   },
-   {
-    "id": "one-forecast-request",
-    "text": "One forecast request",
+    "text": "Components",
     "sub": false
    },
    {
     "id": "data-contracts",
-    "text": "Data contracts",
+    "text": "Tensors and units",
     "sub": false
    },
    {
-    "id": "runtime-topologies",
-    "text": "Runtime topologies",
+    "id": "the-artifact",
+    "text": "The artifact",
     "sub": false
    },
    {
-    "id": "invariants",
-    "text": "Invariants",
+    "id": "parity",
+    "text": "Parity between training and serving",
     "sub": false
    },
    {
     "id": "failure-behavior",
-    "text": "Failure behavior",
+    "text": "What no check catches",
     "sub": false
    }
   ]
@@ -144,11 +124,11 @@
   "art": "rings",
   "section": "engines",
   "note": "delay spreads in rings",
-  "desc": "Two forecasters share one input contract and one output contract: twelve 5-minute frames in, twelve 5-minute horizons out, each with a mean speed and a Laplace scale.",
+  "desc": "Two forecasters for one task, 12 five-minute speeds with a Laplace scale for every sensor: the equations, the loss, the training setup, the calibration, and where each model loses.",
   "toc": [
    {
     "id": "two-models-one-contract",
-    "text": "Two models, one contract",
+    "text": "The problem, with shapes",
     "sub": false
    },
    {
@@ -158,23 +138,38 @@
    },
    {
     "id": "1-the-graph-prior-static-plus-learned",
-    "text": "1 · The graph prior: static plus learned",
+    "text": "3a · The graph prior",
     "sub": true
    },
    {
     "id": "2-attention-over-roads-every-frame-at-once",
-    "text": "2 · Attention over roads, every frame at once",
+    "text": "3b · Attention over roads",
     "sub": true
    },
    {
     "id": "3-the-selective-scan-in-plain-pytorch",
-    "text": "3 · The selective scan, in plain PyTorch",
+    "text": "4 · The selective scan",
     "sub": true
    },
    {
     "id": "4-the-head-a-residual-on-the-last-speed",
-    "text": "4 · The head: a residual on the last speed",
+    "text": "5 · Residual head and loss",
     "sub": true
+   },
+   {
+    "id": "directedmlp-the-cheap-forecaster",
+    "text": "DirectedMLP: one graph pooling",
+    "sub": false
+   },
+   {
+    "id": "size-and-cost",
+    "text": "Parameters and latency",
+    "sub": false
+   },
+   {
+    "id": "training",
+    "text": "Training setup",
+    "sub": false
    },
    {
     "id": "accuracy-by-horizon",
@@ -182,18 +177,23 @@
     "sub": false
    },
    {
-    "id": "directedmlp-the-cheap-forecaster",
-    "text": "DirectedMLP: the cheap forecaster",
+    "id": "calibration",
+    "text": "Calibration",
     "sub": false
    },
    {
-    "id": "size-and-cost",
-    "text": "Size and cost",
+    "id": "conformal",
+    "text": "Conformal correction under a shift",
+    "sub": true
+   },
+   {
+    "id": "ablations",
+    "text": "What each part adds",
     "sub": false
    },
    {
-    "id": "from-weights-to-artifact",
-    "text": "From weights to artifact",
+    "id": "where-each-model-loses",
+    "text": "Where each model loses",
     "sub": false
    }
   ]
@@ -205,11 +205,16 @@
   "art": "dive",
   "section": "engines",
   "note": "",
-  "desc": "The part of Nito Zenin that decides.",
+  "desc": "The objective, the greedy marginal-cost rule and how it compares with equilibrium, the CUSUM share detector, the wait learner, and what the simulated savings are worth.",
   "toc": [
    {
+    "id": "objective",
+    "text": "1 · What is minimised",
+    "sub": false
+   },
+   {
     "id": "1-the-allocator",
-    "text": "1 · The allocator",
+    "text": "2 · The greedy rule",
     "sub": false
    },
    {
@@ -218,28 +223,28 @@
     "sub": true
    },
    {
-    "id": "calling-it-over-http",
-    "text": "Calling it over HTTP",
-    "sub": true
+    "id": "equilibrium",
+    "text": "3 · Against drivers at equilibrium",
+    "sub": false
    },
    {
     "id": "2-the-share-detector",
-    "text": "2 · The share detector",
+    "text": "4 · The share detector",
     "sub": false
    },
    {
     "id": "3-the-wait-learner",
-    "text": "3 · The wait learner",
+    "text": "5 · The wait learner",
     "sub": false
    },
    {
     "id": "4-per-rider-splitting",
-    "text": "4 · Per-rider splitting",
+    "text": "6 · From counts to riders",
     "sub": false
    },
    {
     "id": "evidence",
-    "text": "Evidence",
+    "text": "7 · What the savings are worth",
     "sub": false
    }
   ]
@@ -251,41 +256,46 @@
   "art": "contour",
   "section": "engines",
   "note": "raw readings in",
-  "desc": "Live traffic data is untrusted until proven otherwise.",
+  "desc": "How a public bus-speed feed becomes training data: the checks, the pairing rule, the coverage gate, the rules against leakage, and the 16 numbers a model sees per link and hour.",
   "toc": [
    {
     "id": "end-to-end",
-    "text": "End to end",
-    "sub": false
-   },
-   {
-    "id": "fetch-transient-errors-only",
-    "text": "Fetch: transient errors only",
+    "text": "1 · From feed to training pair",
     "sub": false
    },
    {
     "id": "observe-validate-before-you-store",
-    "text": "Observe: validate before you store",
+    "text": "2 · What enters the archive",
     "sub": false
    },
    {
     "id": "what-a-good-link-becomes",
-    "text": "What a good link becomes",
+    "text": "Derived quantities",
     "sub": true
    },
    {
     "id": "archive-and-pairs",
-    "text": "Archive and pairs",
+    "text": "3 · The pairing rule",
     "sub": false
    },
    {
     "id": "the-coverage-gate",
-    "text": "The coverage gate",
+    "text": "4 · The coverage gate",
+    "sub": false
+   },
+   {
+    "id": "leakage",
+    "text": "5 · Leakage control",
+    "sub": false
+   },
+   {
+    "id": "inputs",
+    "text": "6 · What the models see",
     "sub": false
    },
    {
     "id": "corridors-time-distance-fuel",
-    "text": "Corridors: time, distance, fuel",
+    "text": "7 · The same links as a route graph",
     "sub": false
    }
   ]
@@ -297,51 +307,51 @@
   "art": "word:API",
   "section": "operate",
   "note": "",
-  "desc": "A small, stateless FastAPI service.",
+  "desc": "From one hour of speeds to a one-hour forecast: features, ONNX session, Laplace intervals, risk head, request router, measured latency, then the endpoints, fields, limits and errors.",
   "toc": [
+   {
+    "id": "inference-path",
+    "text": "Inference path",
+    "sub": false
+   },
+   {
+    "id": "intervals",
+    "text": "Intervals from the Laplace scale",
+    "sub": false
+   },
+   {
+    "id": "risk-head",
+    "text": "Risk head",
+    "sub": false
+   },
+   {
+    "id": "request-router",
+    "text": "Request router",
+    "sub": false
+   },
+   {
+    "id": "latency",
+    "text": "Latency",
+    "sub": false
+   },
    {
     "id": "endpoints",
     "text": "Endpoints",
     "sub": false
    },
    {
-    "id": "guard-order",
-    "text": "Guard order",
+    "id": "request",
+    "text": "Request",
     "sub": false
    },
    {
-    "id": "body-cap-and-rate-window-an-asgi-middleware",
-    "text": "Body cap and rate window: an ASGI middleware",
-    "sub": true
-   },
-   {
-    "id": "schema-strict-by-default",
-    "text": "Schema: strict by default",
-    "sub": true
-   },
-   {
-    "id": "the-route",
-    "text": "The route",
-    "sub": true
-   },
-   {
-    "id": "startup-is-fail-closed",
-    "text": "Startup is fail-closed",
+    "id": "response",
+    "text": "Response",
     "sub": false
    },
    {
     "id": "errors",
-    "text": "Errors",
-    "sub": false
-   },
-   {
-    "id": "calling-it",
-    "text": "Calling it",
-    "sub": false
-   },
-   {
-    "id": "configuration",
-    "text": "Configuration",
+    "text": "Limits and errors, in the order they are checked",
     "sub": false
    }
   ]
@@ -353,46 +363,51 @@
   "art": "riso",
   "section": "operate",
   "note": "",
-  "desc": "Two things deploy, and they deploy differently.",
+  "desc": "Shipping a model: export, numerical parity, promotion, one container, CPU sizing and rollback by hash, and what is not monitored after release.",
   "toc": [
    {
-    "id": "pick-a-topology",
-    "text": "Pick a topology",
+    "id": "ship",
+    "text": "From run to traffic",
     "sub": false
    },
    {
-    "id": "the-forecast-container",
-    "text": "The forecast container",
+    "id": "parity",
+    "text": "Parity check",
     "sub": false
    },
    {
-    "id": "render-blueprint",
-    "text": "Render blueprint",
+    "id": "promotion",
+    "text": "Promotion",
     "sub": false
    },
    {
-    "id": "static-hosting-the-documentation-workflow",
-    "text": "Static hosting: the documentation workflow",
+    "id": "container",
+    "text": "Container",
     "sub": false
    },
    {
-    "id": "the-bun-edge",
-    "text": "The Bun edge",
+    "id": "sizing",
+    "text": "Threads and sizing",
     "sub": false
    },
    {
-    "id": "hardening-checklist",
-    "text": "Hardening checklist",
+    "id": "rollback",
+    "text": "Rollback",
     "sub": false
    },
    {
-    "id": "operating-it",
-    "text": "Operating it",
+    "id": "monitoring",
+    "text": "Monitoring",
     "sub": false
    },
    {
-    "id": "pilot-readiness",
-    "text": "Pilot readiness",
+    "id": "not-built",
+    "text": "Not built",
+    "sub": false
+   },
+   {
+    "id": "web-tier",
+    "text": "Web tier",
     "sub": false
    }
   ]
@@ -404,41 +419,66 @@
   "art": "contour",
   "section": "operate",
   "note": "how do we know?",
-  "desc": "Every number in this documentation, with the dataset it came from, the number of runs, and the interval where one exists.",
+  "desc": "All results with data, split, sample size, seeds and interval: METR-LA forecasts and alerts, a provisional comparison of twelve models in five Indian cities, latency, coordination, providers, and the detector.",
   "toc": [
    {
     "id": "1-forecast-accuracy",
-    "text": "1 · Forecast accuracy",
+    "text": "1 · METR-LA: speed for the next hour",
     "sub": false
    },
    {
+    "id": "alerts",
+    "text": "Slow-road alerts",
+    "sub": true
+   },
+   {
+    "id": "india",
+    "text": "2 · Five Indian cities, provisional",
+    "sub": false
+   },
+   {
+    "id": "india-forecast",
+    "text": "Forecast ranking",
+    "sub": true
+   },
+   {
+    "id": "india-warnings",
+    "text": "Slow-road warning",
+    "sub": true
+   },
+   {
+    "id": "india-router",
+    "text": "Choosing a model per link",
+    "sub": true
+   },
+   {
+    "id": "india-losses",
+    "text": "Where models lose",
+    "sub": true
+   },
+   {
     "id": "2-serving-cost",
-    "text": "2 · Serving cost",
+    "text": "3 · Cost of one forecast",
     "sub": false
    },
    {
     "id": "3-does-coordination-help",
-    "text": "3 · Does coordination help?",
+    "text": "4 · Does coordination help?",
     "sub": false
    },
    {
-    "id": "the-honest-part-the-gap-to-rational-riders-is-small-and-depends-on-one-assumption",
-    "text": "The honest part: the gap to rational riders is small and depends on one assumption",
+    "id": "temperature",
+    "text": "The answer depends on one assumed constant",
     "sub": true
    },
    {
     "id": "4-herding-among-providers",
-    "text": "4 · Herding among providers",
+    "text": "5 · Several providers on the same roads",
     "sub": false
    },
    {
     "id": "5-detector-and-wait-learner",
-    "text": "5 · Detector and wait learner",
-    "sub": false
-   },
-   {
-    "id": "6-data-coverage",
-    "text": "6 · Data coverage",
+    "text": "6 · Detector and wait learner",
     "sub": false
    },
    {
@@ -455,11 +495,21 @@
   "art": "rickshaw",
   "section": "apply",
   "note": "for people on the road",
-  "desc": "Nito Zenin is two reusable pieces, not an app: a forecaster that turns recent speeds into the next hour, and an allocator that splits a batch of trips over routes so the shared links do not jam.",
+  "desc": "What the allocator and the forecaster need from you, what a wrong capacity or riders who ignore advice cost, who could use them, and when not to.",
   "toc": [
    {
-    "id": "where-it-plugs-in",
-    "text": "Where it plugs in",
+    "id": "interface",
+    "text": "Interface",
+    "sub": false
+   },
+   {
+    "id": "inputs",
+    "text": "Required inputs",
+    "sub": false
+   },
+   {
+    "id": "input-errors",
+    "text": "What a wrong input costs",
     "sub": false
    },
    {
@@ -468,17 +518,12 @@
     "sub": false
    },
    {
-    "id": "where-to-implement",
-    "text": "Where to implement",
+    "id": "ladder",
+    "text": "Steps to a pilot",
     "sub": false
    },
    {
-    "id": "the-integration-ladder",
-    "text": "The integration ladder",
-    "sub": false
-   },
-   {
-    "id": "when-not-to-use-it",
+    "id": "when-not",
     "text": "When not to use it",
     "sub": false
    }
@@ -491,26 +536,31 @@
   "art": "district",
   "section": "apply",
   "note": "side by side",
-  "desc": "Nito Zenin is often asked about next to Google Maps, Waze and signal-control systems.",
+  "desc": "Fastest route, logit choice, user equilibrium, system optimum and this allocator: what each minimises, needs and assumes, the simulated results, and when another method is better.",
   "toc": [
    {
-    "id": "where-each-system-sits",
-    "text": "Where each system sits",
+    "id": "variables",
+    "text": "Who changes which term",
     "sub": false
    },
    {
-    "id": "what-each-one-optimizes",
-    "text": "What each one optimizes",
+    "id": "objectives",
+    "text": "Objectives",
     "sub": false
    },
    {
-    "id": "what-this-project-does-that-the-others-do-not-and-the-reverse",
-    "text": "What this project does that the others do not (and the reverse)",
+    "id": "simulated",
+    "text": "The same demand under each method",
     "sub": false
    },
    {
-    "id": "how-they-can-combine",
-    "text": "How they can combine",
+    "id": "better-choice",
+    "text": "When another method is better",
+    "sub": false
+   },
+   {
+    "id": "other-systems",
+    "text": "Other kinds of systems",
     "sub": false
    }
   ]
@@ -522,37 +572,42 @@
   "art": "word:REF",
   "section": "apply",
   "note": "",
-  "desc": "The lookup page: repository map, every command, environment variables, manifest fields, a glossary and the questions developers ask first.",
+  "desc": "Commands to train, evaluate, export, time, simulate and test; manifest fields; symbols with units; terms; environment variables; repository map.",
   "toc": [
-   {
-    "id": "repository-map",
-    "text": "Repository map",
-    "sub": false
-   },
    {
     "id": "commands",
     "text": "Commands",
     "sub": false
    },
    {
-    "id": "python-side",
-    "text": "Python side",
+    "id": "train-evaluate",
+    "text": "Train and evaluate",
     "sub": true
    },
    {
-    "id": "web-side",
+    "id": "export-time",
+    "text": "Export, route and time",
+    "sub": true
+   },
+   {
+    "id": "simulate",
+    "text": "Coordination and detector",
+    "sub": true
+   },
+   {
+    "id": "city-archive",
+    "text": "City archive and hourly models",
+    "sub": true
+   },
+   {
+    "id": "tests",
+    "text": "Tests",
+    "sub": true
+   },
+   {
+    "id": "web",
     "text": "Web side",
     "sub": true
-   },
-   {
-    "id": "this-documentation",
-    "text": "This documentation",
-    "sub": true
-   },
-   {
-    "id": "environment-variables",
-    "text": "Environment variables",
-    "sub": false
    },
    {
     "id": "manifest-fields",
@@ -560,13 +615,23 @@
     "sub": false
    },
    {
-    "id": "glossary",
-    "text": "Glossary",
+    "id": "symbols",
+    "text": "Symbols and units",
     "sub": false
    },
    {
-    "id": "questions-developers-ask-first",
-    "text": "Questions developers ask first",
+    "id": "glossary",
+    "text": "Terms",
+    "sub": false
+   },
+   {
+    "id": "environment",
+    "text": "Environment variables",
+    "sub": false
+   },
+   {
+    "id": "repository-map",
+    "text": "Repository map",
     "sub": false
    }
   ]
