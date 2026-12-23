@@ -1,53 +1,41 @@
 <script>
   import { untrack } from 'svelte';
-  import { W, H } from '#lib/city.js';
-  import { drawRoads, drawTrips, roadAt } from '#lib/citydraw.js';
+  import { stage, layer } from '#lib/stage.js';
+  import { place, ground, busy, trips, labels, rain as pour, roadAt, BLUE, RED, INK, YELLOW } from '#lib/kolkata.js';
 
-  let { side, alone, closed, onroad } = $props();
-  let hover = null;
-  let view = { turn: false, scale: 1, x: 0, y: 0 };
+  let { town, side, alone, shut, match, rain, onroad } = $props();
+  let view = null, streets = null, traffic = null, key = '', drawn = null;
+  let over = $state(-1), spot = $state([0, 0]);
+  const name = $derived(over < 0 ? '' : town.roads[over].name || 'a street without a name');
 
-  const paint = (node) => {
-    const g = node.getContext('2d');
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let frame = 0, last = 0, clock = 0;
-    function loop(now) {
-      frame = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000 || 0);
-      last = now;
-      if (!still) clock += dt * 14;
-      const d = Math.min(2, devicePixelRatio || 1), cw = node.clientWidth, ch = node.clientHeight;
-      if (!cw || !ch) return;
-      if (node.width !== Math.round(cw * d) || node.height !== Math.round(ch * d)) { node.width = Math.round(cw * d); node.height = Math.round(ch * d); }
-      // stand the city on end on a tall screen
-      const turn = ch > cw * 1.15;
-      const ww = turn ? H : W, wh = turn ? W : H;
-      const scale = Math.min(cw / ww, ch / wh);
-      view = { turn, scale, x: (cw - ww * scale) / 2, y: (ch - wh * scale) / 2 };
-      g.setTransform(d, 0, 0, d, 0, 0);
-      g.clearRect(0, 0, cw, ch);
-      g.translate(view.x, view.y);
-      g.scale(scale, scale);
-      if (turn) { g.translate(H, 0); g.rotate(Math.PI / 2); }
-      drawRoads(g, side, closed, alone ? '#141414' : '#FDFDFB', hover);
-      drawTrips(g, side, clock, alone ? '#141414' : '#DDEB3A');
+  let base = {};
+  function paint(g, box, clock) {
+    const tone = alone ? RED : BLUE, now = `${box.w} ${box.h}`;
+    if (now !== key) { key = now; view = place(town.map, box); base = {}; drawn = null; }
+    base[tone] ??= layer(box, (c) => ground(c, town, view, box, tone));
+    if (drawn !== side) { drawn = side; streets = layer(box, (c) => busy(c, town, side, view, box)); traffic = trips(town, side, view, box, Math.min(900, box.w * 1.15)); }
+    g.drawImage(base[tone], 0, 0, box.w, box.h);
+    g.drawImage(streets, 0, 0, box.w, box.h);
+    traffic(g, clock);
+    if (over >= 0) {
+      const l = town.roads[over].line;
+      g.strokeStyle = INK; g.lineJoin = g.lineCap = 'round';
+      for (const [wide, colour] of [[13, INK], [8, YELLOW]]) { g.beginPath(); for (let j = 0; j < l.length; j += 2) g.lineTo(view.x + l[j] * view.k, view.y + l[j + 1] * view.k); g.lineWidth = wide; g.strokeStyle = colour; g.stroke(); }
     }
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  };
+    if (rain) pour(g, box, clock);
+    labels(g, town, view, box, { shut, match, clock, tone });
+  }
 
-  const world = (e) => {
-    const b = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - b.left - view.x) / view.scale, y = (e.clientY - b.top - view.y) / view.scale;
-    return view.turn ? [y, H - x] : [x, y];
-  };
-  const move = (e) => { hover = roadAt(...world(e)); e.currentTarget.style.cursor = hover ? 'crosshair' : 'default'; };
-  const click = (e) => { const road = roadAt(...world(e), 26); if (road) onroad(road); };
+  const at = (e) => { const b = e.currentTarget.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const move = (e) => { if (e.pointerType !== 'mouse' || !view) return; spot = at(e); over = roadAt(town, view, ...spot); };
+  const click = (e) => { const road = view ? roadAt(town, view, ...at(e), 22) : -1; if (road >= 0) onroad(road); };
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_no_interactive_element_to_noninteractive_role -->
-<canvas {@attach (node) => untrack(() => paint(node))} role="img" aria-label="Streets of an invented city with each trip as a moving square. The bridges can also be shut with the buttons below." onpointermove={move} onpointerleave={() => (hover = null)} onclick={click}></canvas>
+<canvas class={{ hit: over >= 0 }} {@attach (node) => untrack(() => stage(paint)(node))} role="img" aria-label="Street map of Kolkata with each trip as a moving square. The bridges can also be shut with the buttons in the list." onpointermove={move} onpointerleave={() => (over = -1)} onclick={click}></canvas>
+{#if over >= 0}<p class="tip" style="left: {spot[0]}px; top: {spot[1]}px">{name}<br />{shut.has(over) ? 'shut. press to open' : `${Math.round(side.full[over] * 100)}% full. press to shut`}</p>{/if}
 
 <style>
-  canvas { display: block; width: 100%; height: 100%; }
+  .hit { cursor: pointer; }
+  .tip { position: absolute; margin: 0; transform: translate(-50%, calc(-100% - 16px)); padding: 4px 9px 3px; background: #141414; color: #FDFDFB; font: 700 13px/1.35 var(--t); white-space: nowrap; pointer-events: none; }
 </style>
