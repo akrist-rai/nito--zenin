@@ -1,5 +1,6 @@
 // One set of dots for the whole landing page. Every scene is a list of places for them to go,
 // so scrolling makes the same trips spell a word, stack into a chart, drive a junction and draw a city.
+import { changes, trips } from '#lib/flows.js';
 import { model, unchanged } from './forecast.js';
 import { ease } from '#lib/streets.js';
 
@@ -128,10 +129,17 @@ export function dots(node, stage) {
       };
     } },
 
-    proof: { key: () => stage.pass, make: () => {
-      const { net, volumes } = stage;
-      if (!net) return { points: lanes(boxOf('proof'), gap * 1.6, GREY), size: 0.5 };
-      return { points: roads(net, volumes, boxOf('proof')), size: 0.5 };
+    proof: { key: () => `${stage.pass}${!!stage.streets}`, make: () => {
+      const { net, volumes, streets } = stage, box = boxOf('proof');
+      if (!net || !streets) return { points: lanes(box, gap * 1.6, GREY), size: 0.5 };
+      const first = !before.proof, old = before.proof, map = (before.proof = changes(streets, net, volumes, box));
+      return {
+        ...trips(streets, net, volumes, map.view, box), size: 0.42, rail: 'proof',
+        under(g, age) { // roll the map down once, then change only the roads
+          if (first) map.show(g, ease(age / 0.9));
+          else { old.show(g); g.globalAlpha = Math.min(1, age / 0.25); map.show(g); g.globalAlpha = 1; }
+        }
+      };
     } },
 
     end: { key: () => 0, make: () => {
@@ -149,29 +157,6 @@ export function dots(node, stage) {
   function lanes(box, q, c) {
     const out = [];
     for (let y = q / 2; y < box.h; y += q * 2) for (let x = q / 2; x < box.w; x += q) out.push({ x: box.x + x, y: box.y + y, c });
-    return out;
-  }
-
-  // Three lanes of dots along each road. They spread apart as the road's traffic moves away from equilibrium.
-  function roads(net, volumes, box) {
-    const pts = net.nodes.filter(Boolean), k = Math.cos((pts[0][1] * Math.PI) / 180);
-    const xs = pts.map((p) => p[0] * k), ys = pts.map((p) => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    // a wide screen gets the map stretched a little rather than a small map in the middle
-    const sx = box.w / (x1 - x0), sy = box.h / (y1 - y0), one = Math.min(sx, sy), kx = Math.min(sx, one * 1.7), ky = Math.min(sy, one * 1.7);
-    const ox = box.x + (box.w - (x1 - x0) * kx) / 2, oy = box.y + (box.h + (y1 - y0) * ky) / 2;
-    const at = (n) => [ox + (net.nodes[n][0] * k - x0) * kx, oy - (net.nodes[n][1] - y0) * ky];
-    const ends = net.links.map((l) => [at(l.a), at(l.b)]), long = ends.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
-    const step = Math.max(gap * 0.5, (long.reduce((a, b) => a + b, 0) * 3) / 6600), out = [];
-    net.links.forEach((l, i) => {
-      const [[ax, ay], [bx, by]] = ends[i], len = long[i] || 1, n = Math.max(1, Math.round(len / step));
-      const diff = (volumes[i] - l.published) / l.cap, moved = Math.abs(diff) > 0.04, wide = moved ? Math.min(gap * 0.62, 1 + Math.abs(diff) * gap * 3) : 0;
-      const nx = -(by - ay) / len, ny = (bx - ax) / len, c = !moved ? GREY : diff > 0 ? BLUE : RED;
-      for (let j = 0; j < n; j++) for (let lane = -1; lane < 2; lane++) {
-        const u = (j + 0.5 + lane / 3) / n, off = gap * 0.2 + lane * wide;
-        out.push({ x: ax + (bx - ax) * u + nx * off, y: ay + (by - ay) * u + ny * off, c, order: moved ? 1 : 0 });
-      }
-    });
     return out;
   }
 

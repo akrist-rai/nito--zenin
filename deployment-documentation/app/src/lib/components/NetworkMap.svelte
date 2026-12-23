@@ -1,5 +1,25 @@
 <script>
+  import { city } from '#lib/streets.js';
+  import { changes } from '#lib/flows.js';
+
   let { net, volumes } = $props();
+  let streets = $state.raw(null);
+  // Anaheim is drawn on its real streets, Sioux Falls has only its test network
+  $effect(() => { if (net.name === 'Anaheim') city('anaheim').then((map) => (streets = map)); });
+
+  const onStreets = (net, volumes, map) => (node) => {
+    const draw = () => {
+      const w = node.clientWidth, h = Math.round(Math.min(innerHeight * 0.92, Math.max(w * 0.6, 380))), d = Math.min(2, devicePixelRatio || 1);
+      if (!w) return;
+      node.width = w * d; node.height = h * d; node.style.height = h + 'px';
+      const g = node.getContext('2d');
+      g.setTransform(d, 0, 0, d, 0, 0);
+      changes(map, net, volumes, { x: 0, y: 0, w, h }).show(g);
+    };
+    const seen = new ResizeObserver(draw);
+    seen.observe(node.parentElement);
+    return () => seen.disconnect();
+  };
 
   const paint = (net, volumes) => (node) => {
     const draw = () => {
@@ -41,8 +61,8 @@
 
 <figure>
   <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
-  <canvas {@attach paint(net, volumes)} role="img" aria-label="Road map of {net.name}. Blue roads carry more traffic than at equilibrium, red roads less."></canvas>
-  <figcaption>{net.name}. blue roads take more traffic than at equilibrium, red roads less</figcaption>
+  <canvas {@attach net.name === 'Anaheim' ? (streets ? onStreets(net, volumes, streets) : () => {}) : paint(net, volumes)} role="img" aria-label="Road map of {net.name}. Blue roads carry more traffic than at equilibrium, red roads less."></canvas>
+  <figcaption>{net.name}. blue roads take more traffic than at equilibrium, red roads less{#if net.name === 'Anaheim'}. streets © OpenStreetMap contributors, © OpenMapTiles{/if}</figcaption>
 </figure>
 
 <style>
