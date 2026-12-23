@@ -42,36 +42,31 @@
   "art": "district",
   "section": "understand",
   "note": "every block has one job",
-  "desc": "Offline training produces a checksummed ONNX artifact; an online, stateless service loads it and answers forecast requests on CPU; a separate pure-Python library allocates departure batches.",
+  "desc": "Tensor shapes, units and hashes on every edge between training, the ONNX artifact, the forecast service and the allocator, and the failures that no check catches.",
   "toc": [
    {
     "id": "component-view",
-    "text": "Component view",
-    "sub": false
-   },
-   {
-    "id": "one-forecast-request",
-    "text": "One forecast request",
+    "text": "Components",
     "sub": false
    },
    {
     "id": "data-contracts",
-    "text": "Data contracts",
+    "text": "Tensors and units",
     "sub": false
    },
    {
-    "id": "runtime-topologies",
-    "text": "Runtime topologies",
+    "id": "the-artifact",
+    "text": "The artifact",
     "sub": false
    },
    {
-    "id": "invariants",
-    "text": "Invariants",
+    "id": "parity",
+    "text": "Parity between training and serving",
     "sub": false
    },
    {
     "id": "failure-behavior",
-    "text": "Failure behavior",
+    "text": "What no check catches",
     "sub": false
    }
   ]
