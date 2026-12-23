@@ -13,7 +13,7 @@
   let scene = $state('hold');
   let progress = $state(0);
   // what the dots read on every frame
-  const stage = { scene: 'hold', top: 0, one: false, phase: 0, load: 0, flow: null, streets: null, net: null, volumes: null, pass: -1, plots: {} };
+  const stage = { scene: 'hold', top: 0, pass: -1, plots: {} };
 
   // hold: the jam becomes one
   let held = $state(false), peek = $state(false), touched = false;
@@ -22,6 +22,7 @@
 
   // forecast: first the naive guess, then the model takes the red part away
   const phase = $derived(scene === 'forecast' && progress > 0.4 ? 1 : 0);
+  $effect.pre(() => { Object.assign(stage, { phase }); });
   let column = $state(-1);
   const less = Math.round((1 - overall.model / overall.unchanged) * 100);
 
@@ -57,6 +58,7 @@
   const junction = $derived(20 + side.junction);
   const saved = $derived((1 - plan.coordinated.minutes / plan.fastest.minutes) * 100);
   const flow = $derived({ trips, alone, load: junction, counts: alone ? { A: trips - Math.round((trips * 3) / 8), B: 0, D: Math.round((trips * 3) / 8), E: 0 } : plan.coordinated.counts });
+  $effect.pre(() => { Object.assign(stage, { load, flow }); });
 
   // proof: the same rule on a real road network, solved here and replayed by scrolling
   const PASSES = 10;
@@ -80,7 +82,7 @@
     setTimeout(next, 30);
   }
 
-  $effect.pre(() => { Object.assign(stage, { one, phase, load, flow, streets, net, pass, volumes: pass < 0 ? null : history[pass].volumes }); });
+  $effect.pre(() => { Object.assign(stage, { one, streets, net, pass, volumes: pass < 0 ? null : history[pass].volumes }); });
   // end: the routes after the last pass
   $effect.pre(() => { stage.last = history.length === PASSES ? history[PASSES - 1].volumes : null; });
 
@@ -116,7 +118,7 @@
   };
 </script>
 
-<svelte:window onscroll={look} onresize={look} onkeydown={space(true)} onkeyup={space(false)} onblur={() => (held = alone = false)} />
+<svelte:window onscroll={look} onresize={look} onkeydown={space(true)} onkeyup={space(false)} onblur={() => (held = false)} />
 
 <svelte:head><title>Nito Zenin: route as one</title><meta name="description" content="Nito Zenin forecasts road speed with a graph and state-space model, and splits a batch of trips across routes so no junction takes the whole load." /></svelte:head>
 
@@ -185,7 +187,7 @@
         <p class="maths"><span>t(x) = t₀ (1 + 0.35 x²)</span><span>d/dx [x · t(x)] = t₀ (1 + 1.05 x²)</span></p>
         <p class="key"><span><i class="white"></i>your own time</span> <span><i class="red"></i>time you add to the others</span></p>
         <div class="plot" bind:this={stage.plots.price}></div>
-        <ol class="axis ends"><li>empty road</li><li>x = load / capacity</li><li>full</li></ol>
+        <ol class="ends"><li>empty road</li><li>x = load / capacity</li><li>full</li></ol>
       </div>
     </section>
 
@@ -269,18 +271,11 @@
   h2 { margin: 0; font: 700 clamp(38px, min(8.2vw, 13svh), 150px)/.9 var(--g); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
   .say { margin: 18px 0 0; max-width: 78ch; font: 400 14px/1.5 var(--t); }
   .say b { border: 1px solid currentColor; padding: 1px 6px; margin-right: 6px; white-space: nowrap; }
-  .key, .maths { margin: 10px 0 0; font: 700 14px/1.5 var(--t); }
-  .maths { display: flex; flex-wrap: wrap; gap: 4px 34px; font-size: clamp(14px, 1.5vw, 20px); }
+  .key { margin: 10px 0 0; font: 700 14px/1.5 var(--t); }
   .key i { display: inline-block; width: 11px; height: 11px; margin: 0 7px 0 0; }
+  .red { background: #E5362B; } .blue { background: #0B4FD9; }
   .key span { white-space: nowrap; margin-right: 16px; }
-  .ink { background: #141414; } .red { background: #E5362B; } .white { background: #FDFDFB; } .blue { background: #0B4FD9; } .yellow { background: #DDEB3A; } .sky { background: #8FB4FF; }
   .plot { position: relative; flex: 1; min-height: 0; margin-top: 14px; }
-  .plot span { position: absolute; font: 700 14px/1 var(--t); white-space: nowrap; }
-  .plot .mid { transform: translateX(-50%); }
-  .axis { display: grid; grid-template-columns: repeat(12, 1fr); list-style: none; margin: 6px 0 0; padding: 0; font: 400 13px var(--t); }
-  .axis li { margin: 0; white-space: nowrap; }
-  .axis .on { font-weight: 700; }
-  .axis.ends { grid-template-columns: 1fr auto 1fr; } .axis.ends li:last-child { text-align: right; }
 
   /* a street map fills the right side as a poster, the words stay on the left */
   .map h2 { font-size: clamp(34px, min(4.6vw, 8.6svh), 92px); max-width: 38vw; }
@@ -303,10 +298,7 @@
   .marks span { background: #FDFDFB; color: #141414; padding: 1px 8px 0; white-space: nowrap; }
   .marks [aria-current] span, .marks button:hover span { background: #DDEB3A; }
 
-  .dock { display: flex; align-items: center; gap: 14px 28px; margin-top: 16px; }
   .big { background: none; color: inherit; cursor: pointer; border: 3px solid; padding: 10px 20px; font: 700 clamp(18px, 2.2vw, 30px) var(--g); letter-spacing: -.02em; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; white-space: nowrap; }
-  label { flex: 1; display: flex; align-items: center; gap: 16px; font: 700 18px var(--g); letter-spacing: -.02em; white-space: nowrap; }
-  input { flex: 1; min-width: 0; accent-color: currentColor; }
 
   .land h2 em { font-style: normal; display: block; font-size: 1.55em; line-height: .84; color: #E5362B; transition: color .2s; }
   .land.wins h2 em { color: #0B4FD9; }
@@ -321,7 +313,6 @@
   .doors a:hover, .doors a:focus-visible { background: #0B4FD9; color: #FDFDFB; }
   .at-end .plot { --wide: min(54vw, 62svh * 1.43); position: absolute; left: calc(52vw - var(--wide) / 2); top: 24svh; width: var(--wide); aspect-ratio: 1.43; margin: 0; container-type: inline-size; }
   .col { position: absolute; width: 17em; margin: 0; font: 400 min(1.02vw, 1.9svh)/1.32 var(--t); }
-  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   @media (max-width: 700px) {
     .letterhead { top: 58px; }
@@ -330,19 +321,33 @@
     header { height: 54px; margin-bottom: -54px; } .frame { padding-top: 64px; }
     .pad span { bottom: max(15vh, 132px); }
     .say, .key { font-size: 13px; }
-    .axis li:not(:nth-child(3n)) { visibility: hidden; } .axis.ends li { visibility: visible; font-size: 12px; }
     .map h2, .map .say, .map .key { max-width: none; } .map .say, .map .key { font-size: 13px; } .map h2 { font-size: 34px; } .land .map h2 em { font-size: 2em; }
     .map .key span { display: inline; } .map .plot { position: relative; top: 0; width: auto; margin: 12px -16px 0; } .credit { margin: 6px 0 0; font-size: 11px; }
     .plate { top: 12px; border-width: 4px; padding: 8px 14px 7px; }
-    .dock { flex-direction: column; align-items: stretch; }
     .at-cities .credit { max-width: none; } .marks { width: 100%; } .marks li { margin-bottom: 2px; } .marks button { font-size: 14px; line-height: 1.4; } .plate.low { bottom: 12px; }
-    label { flex: none; }
   }
   @media (max-width: 700px) and (max-height: 700px) { .map .say { font-size: 12px; line-height: 1.4; } .plate { padding: 5px 10px; } .plot .plate span, .plate small { display: none; } }
+  /* forecast */
+  .ink { background: #141414; }
+  .axis { display: grid; grid-template-columns: repeat(12, 1fr); list-style: none; margin: 6px 0 0; padding: 0; font: 400 13px var(--t); }
+  .axis li { margin: 0; white-space: nowrap; } .axis .on { font-weight: 700; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 700px) { .axis li:not(:nth-child(3n)) { visibility: hidden; } }
+
   @media (prefers-reduced-motion: reduce) { .land { transition: none; } }
   @media (max-width: 1000px) {
     [data-scene=end], [data-scene=end] .frame { height: auto; } [data-scene=end] .frame { display: block; position: relative; min-height: 100svh; }
     .type { position: static; font-size: 11.5vw; line-height: .95; white-space: normal; } .list { position: static; margin-top: 16px; } .doors { position: absolute; left: 0; top: calc(100% + 12px); margin: 0; } .list a { font-size: 16px; }
     .at-end .plot { position: relative; left: 0; top: 0; width: auto; margin: 18px 0 120px; } .col { position: static; width: auto !important; margin: 0 0 14px; font-size: 14px; } .col:nth-of-type(even) { margin-left: 22%; } .doors a { font-size: 21px; line-height: 1.35; }
   }
+
+  /* price and split */
+  .maths { display: flex; flex-wrap: wrap; gap: 4px 34px; margin: 10px 0 0; font: 700 clamp(14px, 1.5vw, 20px)/1.5 var(--t); }
+  .white { background: #FDFDFB; } .yellow { background: #DDEB3A; } .sky { background: #8FB4FF; } .key .ink { background: #141414; }
+  .ends { display: grid; grid-template-columns: 1fr auto 1fr; list-style: none; margin: 6px 0 0; padding: 0; font: 400 13px var(--t); } .ends li { margin: 0; white-space: nowrap; } .ends li:last-child { text-align: right; }
+  .at-split .plot span { position: absolute; font: 700 14px/1 var(--t); white-space: nowrap; } .at-split .plot .mid { transform: translateX(-50%); }
+  .dock { display: flex; align-items: center; gap: 14px 28px; margin-top: 16px; }
+  label { flex: 1; display: flex; align-items: center; gap: 16px; font: 700 18px var(--g); letter-spacing: -.02em; white-space: nowrap; }
+  input { flex: 1; min-width: 0; accent-color: currentColor; }
+  @media (max-width: 700px) { .dock { flex-direction: column; align-items: stretch; } label { flex: none; } }
 </style>
