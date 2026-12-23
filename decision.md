@@ -431,3 +431,8 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The owner chose this design. The text of the 13 technical pages carries over, apart from small fixes and a new note on Benchmarks that points to the proof page; the four brand pages are shorter and describe the new look. The check before publishing found and fixed a copy button that copied line numbers, chart labels that were cut off, doubled braces in two API examples, a "0.0 minutes" result when every bridge is shut, and a downloadable script whose Sioux Falls figures differed from the page because the two settled equal routes differently.
 **Considered.** Replacing the files in `site/` with the built app (not chosen: built files in git are hard to review, and the previous site would be lost as a quick way back).
 **Cost if wrong.** Publish `deployment-documentation/site` again by changing the path in the workflow. The two road networks are donated for academic research only, so a commercial use of the proof page needs other data.
+
+## D74 · 2026-12-23 · [site] Delete the previous static site and its generator
+**Decision.** `deployment-documentation/site`, `deployment-documentation/build` and the folder README are deleted. The SvelteKit app in `deployment-documentation/app` is the only documentation site in the repository, and the tests that checked the old pages went with them.
+**Why.** The owner removed them: the app replaced them, and nothing published or built from them any more.
+**Cost if wrong.** D73's way back is now git history: `git revert` of the merge, or the tag `site-v1`, brings the folders back.
