@@ -75,7 +75,7 @@ The proposed-architecture diagram is `static/architecture/target-architecture.ht
 
 ### GitHub Pages
 
-GitHub Pages serves the documentation site in `deployment-documentation/site` (workflow `.github/workflows/pages.yml`), not this app. This app's workflow (`.github/workflows/docs.yml`) installs with Bun, runs `bun test`, `bun run check`, `bun run check:types` and `BASE_PATH=/nito--zenin bun run build`, and publishes nothing; the base-path build proves the app still works under a sub-path. `BASE_PATH` is baked into every link of such a build, and `PLANNER_URL` (optional) is where the guide's planner and lab links point.
+GitHub Pages serves the website and documentation in `deployment-documentation/app` (workflow `.github/workflows/pages.yml`), not this app. This app's workflow (`.github/workflows/docs.yml`) installs with Bun, runs `bun test`, `bun run check`, `bun run check:types` and `BASE_PATH=/nito--zenin bun run build`, and publishes nothing; the base-path build proves the app still works under a sub-path. `BASE_PATH` is baked into every link of such a build, and `PLANNER_URL` (optional) is where the guide's planner and lab links point.
 
 The planner and Route lab need the Python service, so a static host shows only their offline state. To publish this app, host the Koa server and the Python service on a machine that can run both.
 

@@ -1,0 +1,5 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": { "checkJs": false, "strict": false },
+  "include": ["src"]
+}

@@ -90,14 +90,17 @@ def test_workflow_checks_the_bun_app_and_does_not_publish_it():
 
 def test_pages_publishes_the_documentation_site():
     text = (ROOT / ".github/workflows/pages.yml").read_text()
-    assert "path: deployment-documentation/site" in text
+    assert "path: deployment-documentation/app/build" in text
     assert "actions/upload-pages-artifact" in text and "actions/deploy-pages" in text
-    assert "touch deployment-documentation/site/.nojekyll" in text
+    assert "BASE_PATH: /nito--zenin" in text and "working-directory: deployment-documentation/app" in text
+    # nothing is published unless the types and every link of the build are right
+    steps = [text.index(f"run: {step}") for step in ("npm ci --ignore-scripts", "npm run check\n", "npm run build", "npm run check:links")]
+    assert steps == sorted(steps) and steps[-1] < text.index("actions/upload-pages-artifact")
     assert "nito-zenin/build" not in text
     paths = re.search(r"paths: \[(.*?)\]", text).group(1)
-    for path in ("deployment-documentation/site/**", ".github/workflows/pages.yml"):
+    for path in ("deployment-documentation/app/**", ".github/workflows/pages.yml"):
         assert f"'{path}'" in paths, path
-    assert (ROOT / "deployment-documentation/site/index.html").is_file()
+    assert (ROOT / "deployment-documentation/app/package-lock.json").is_file()
 
 
 def files_read_by_this_module() -> set[str]:
@@ -123,7 +126,7 @@ def files_read_by_this_module() -> set[str]:
     found.discard("nito-zenin")  # APP's own definition
     found.discard(".git")  # only asks whether this is a checkout
     found.add(".github/workflows/docs.yml")
-    found.update((".github/workflows/pages.yml", "deployment-documentation/site/index.html"))
+    found.update((".github/workflows/pages.yml", "deployment-documentation/app/package-lock.json"))
     found.update(f"nito-zenin/{p}" for p in GONE)
     return found
 

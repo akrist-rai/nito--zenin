@@ -1,0 +1,604 @@
+[
+ {
+  "slug": "docs",
+  "name": "Docs home",
+  "title": "Route as one.",
+  "art": "dive",
+  "section": "to arrive",
+  "note": "",
+  "desc": "Nito Zenin is a coordination layer for urban routing.",
+  "toc": []
+ },
+ {
+  "slug": "overview",
+  "name": "Overview",
+  "title": "The solution",
+  "art": "road",
+  "section": "understand",
+  "note": "start here",
+  "desc": "Selfish routing is a known failure mode: if every rider is sent down the individually fastest route, the shared junction becomes the slowest part of everyone's trip.",
+  "toc": [
+   {
+    "id": "why-batches-not-riders",
+    "text": "Why batches, not riders",
+    "sub": false
+   },
+   {
+    "id": "four-mechanisms",
+    "text": "Four mechanisms",
+    "sub": false
+   },
+   {
+    "id": "the-control-loop",
+    "text": "The control loop",
+    "sub": false
+   },
+   {
+    "id": "the-core-algorithm-in-thirteen-lines",
+    "text": "The core algorithm, in thirteen lines",
+    "sub": false
+   },
+   {
+    "id": "design-constraints",
+    "text": "Design constraints",
+    "sub": false
+   },
+   {
+    "id": "what-is-in-the-repository",
+    "text": "What is in the repository",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "architecture",
+  "name": "Architecture",
+  "title": "Architecture",
+  "art": "district",
+  "section": "understand",
+  "note": "every block has one job",
+  "desc": "Offline training produces a checksummed ONNX artifact; an online, stateless service loads it and answers forecast requests on CPU; a separate pure-Python library allocates departure batches.",
+  "toc": [
+   {
+    "id": "component-view",
+    "text": "Component view",
+    "sub": false
+   },
+   {
+    "id": "one-forecast-request",
+    "text": "One forecast request",
+    "sub": false
+   },
+   {
+    "id": "data-contracts",
+    "text": "Data contracts",
+    "sub": false
+   },
+   {
+    "id": "runtime-topologies",
+    "text": "Runtime topologies",
+    "sub": false
+   },
+   {
+    "id": "invariants",
+    "text": "Invariants",
+    "sub": false
+   },
+   {
+    "id": "failure-behavior",
+    "text": "Failure behavior",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "stack",
+  "name": "Stack",
+  "title": "The stack",
+  "art": "riso",
+  "section": "understand",
+  "note": "what it stands on",
+  "desc": "Three web technologies and one ML runtime: Bun runs, tests and installs the web tier; Next.js builds the static documentation guide; Svelte (SvelteKit) builds the interactive planner and Route lab; Python 3.12 serves forecasts through ONNX Runtime and hosts the allocator.",
+  "toc": [
+   {
+    "id": "stack-by-layer",
+    "text": "Stack by layer",
+    "sub": false
+   },
+   {
+    "id": "web-tier-bun-next-js-and-svelte",
+    "text": "Web tier: Bun, Next.js and Svelte",
+    "sub": false
+   },
+   {
+    "id": "the-edge-in-code",
+    "text": "The edge, in code",
+    "sub": true
+   },
+   {
+    "id": "python-tier",
+    "text": "Python tier",
+    "sub": false
+   },
+   {
+    "id": "delivery-and-hosting",
+    "text": "Delivery and hosting",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "forecasting",
+  "name": "Forecasting",
+  "title": "Forecasting",
+  "art": "rings",
+  "section": "engines",
+  "note": "delay spreads in rings",
+  "desc": "Two forecasters share one input contract and one output contract: twelve 5-minute frames in, twelve 5-minute horizons out, each with a mean speed and a Laplace scale.",
+  "toc": [
+   {
+    "id": "two-models-one-contract",
+    "text": "Two models, one contract",
+    "sub": false
+   },
+   {
+    "id": "st-mamba-anatomy",
+    "text": "ST-Mamba anatomy",
+    "sub": false
+   },
+   {
+    "id": "1-the-graph-prior-static-plus-learned",
+    "text": "1 · The graph prior: static plus learned",
+    "sub": true
+   },
+   {
+    "id": "2-attention-over-roads-every-frame-at-once",
+    "text": "2 · Attention over roads, every frame at once",
+    "sub": true
+   },
+   {
+    "id": "3-the-selective-scan-in-plain-pytorch",
+    "text": "3 · The selective scan, in plain PyTorch",
+    "sub": true
+   },
+   {
+    "id": "4-the-head-a-residual-on-the-last-speed",
+    "text": "4 · The head: a residual on the last speed",
+    "sub": true
+   },
+   {
+    "id": "accuracy-by-horizon",
+    "text": "Accuracy by horizon",
+    "sub": false
+   },
+   {
+    "id": "directedmlp-the-cheap-forecaster",
+    "text": "DirectedMLP: the cheap forecaster",
+    "sub": false
+   },
+   {
+    "id": "size-and-cost",
+    "text": "Size and cost",
+    "sub": false
+   },
+   {
+    "id": "from-weights-to-artifact",
+    "text": "From weights to artifact",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "coordination",
+  "name": "Coordination",
+  "title": "Coordination engine",
+  "art": "dive",
+  "section": "engines",
+  "note": "",
+  "desc": "The part of Nito Zenin that decides.",
+  "toc": [
+   {
+    "id": "1-the-allocator",
+    "text": "1 · The allocator",
+    "sub": false
+   },
+   {
+    "id": "try-it",
+    "text": "Try it",
+    "sub": true
+   },
+   {
+    "id": "calling-it-over-http",
+    "text": "Calling it over HTTP",
+    "sub": true
+   },
+   {
+    "id": "2-the-share-detector",
+    "text": "2 · The share detector",
+    "sub": false
+   },
+   {
+    "id": "3-the-wait-learner",
+    "text": "3 · The wait learner",
+    "sub": false
+   },
+   {
+    "id": "4-per-rider-splitting",
+    "text": "4 · Per-rider splitting",
+    "sub": false
+   },
+   {
+    "id": "evidence",
+    "text": "Evidence",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "data-pipeline",
+  "name": "Data pipeline",
+  "title": "Data pipeline",
+  "art": "contour",
+  "section": "engines",
+  "note": "raw readings in",
+  "desc": "Live traffic data is untrusted until proven otherwise.",
+  "toc": [
+   {
+    "id": "end-to-end",
+    "text": "End to end",
+    "sub": false
+   },
+   {
+    "id": "fetch-transient-errors-only",
+    "text": "Fetch: transient errors only",
+    "sub": false
+   },
+   {
+    "id": "observe-validate-before-you-store",
+    "text": "Observe: validate before you store",
+    "sub": false
+   },
+   {
+    "id": "what-a-good-link-becomes",
+    "text": "What a good link becomes",
+    "sub": true
+   },
+   {
+    "id": "archive-and-pairs",
+    "text": "Archive and pairs",
+    "sub": false
+   },
+   {
+    "id": "the-coverage-gate",
+    "text": "The coverage gate",
+    "sub": false
+   },
+   {
+    "id": "corridors-time-distance-fuel",
+    "text": "Corridors: time, distance, fuel",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "serving-api",
+  "name": "Serving API",
+  "title": "Serving API",
+  "art": "word:API",
+  "section": "operate",
+  "note": "",
+  "desc": "A small, stateless FastAPI service.",
+  "toc": [
+   {
+    "id": "endpoints",
+    "text": "Endpoints",
+    "sub": false
+   },
+   {
+    "id": "guard-order",
+    "text": "Guard order",
+    "sub": false
+   },
+   {
+    "id": "body-cap-and-rate-window-an-asgi-middleware",
+    "text": "Body cap and rate window: an ASGI middleware",
+    "sub": true
+   },
+   {
+    "id": "schema-strict-by-default",
+    "text": "Schema: strict by default",
+    "sub": true
+   },
+   {
+    "id": "the-route",
+    "text": "The route",
+    "sub": true
+   },
+   {
+    "id": "startup-is-fail-closed",
+    "text": "Startup is fail-closed",
+    "sub": false
+   },
+   {
+    "id": "errors",
+    "text": "Errors",
+    "sub": false
+   },
+   {
+    "id": "calling-it",
+    "text": "Calling it",
+    "sub": false
+   },
+   {
+    "id": "configuration",
+    "text": "Configuration",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "deployment",
+  "name": "Deployment",
+  "title": "Deployment",
+  "art": "riso",
+  "section": "operate",
+  "note": "",
+  "desc": "Two things deploy, and they deploy differently.",
+  "toc": [
+   {
+    "id": "pick-a-topology",
+    "text": "Pick a topology",
+    "sub": false
+   },
+   {
+    "id": "the-forecast-container",
+    "text": "The forecast container",
+    "sub": false
+   },
+   {
+    "id": "render-blueprint",
+    "text": "Render blueprint",
+    "sub": false
+   },
+   {
+    "id": "static-hosting-the-documentation-workflow",
+    "text": "Static hosting: the documentation workflow",
+    "sub": false
+   },
+   {
+    "id": "the-bun-edge",
+    "text": "The Bun edge",
+    "sub": false
+   },
+   {
+    "id": "hardening-checklist",
+    "text": "Hardening checklist",
+    "sub": false
+   },
+   {
+    "id": "operating-it",
+    "text": "Operating it",
+    "sub": false
+   },
+   {
+    "id": "pilot-readiness",
+    "text": "Pilot readiness",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "benchmarks",
+  "name": "Benchmarks",
+  "title": "Benchmarks",
+  "art": "contour",
+  "section": "operate",
+  "note": "how do we know?",
+  "desc": "Every number in this documentation, with the dataset it came from, the number of runs, and the interval where one exists.",
+  "toc": [
+   {
+    "id": "1-forecast-accuracy",
+    "text": "1 · Forecast accuracy",
+    "sub": false
+   },
+   {
+    "id": "2-serving-cost",
+    "text": "2 · Serving cost",
+    "sub": false
+   },
+   {
+    "id": "3-does-coordination-help",
+    "text": "3 · Does coordination help?",
+    "sub": false
+   },
+   {
+    "id": "the-honest-part-the-gap-to-rational-riders-is-small-and-depends-on-one-assumption",
+    "text": "The honest part: the gap to rational riders is small and depends on one assumption",
+    "sub": true
+   },
+   {
+    "id": "4-herding-among-providers",
+    "text": "4 · Herding among providers",
+    "sub": false
+   },
+   {
+    "id": "5-detector-and-wait-learner",
+    "text": "5 · Detector and wait learner",
+    "sub": false
+   },
+   {
+    "id": "6-data-coverage",
+    "text": "6 · Data coverage",
+    "sub": false
+   },
+   {
+    "id": "reproduce",
+    "text": "Reproduce",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "applications",
+  "name": "Applications",
+  "title": "Applications",
+  "art": "rickshaw",
+  "section": "apply",
+  "note": "for people on the road",
+  "desc": "Nito Zenin is two reusable pieces, not an app: a forecaster that turns recent speeds into the next hour, and an allocator that splits a batch of trips over routes so the shared links do not jam.",
+  "toc": [
+   {
+    "id": "where-it-plugs-in",
+    "text": "Where it plugs in",
+    "sub": false
+   },
+   {
+    "id": "use-cases",
+    "text": "Use cases",
+    "sub": false
+   },
+   {
+    "id": "where-to-implement",
+    "text": "Where to implement",
+    "sub": false
+   },
+   {
+    "id": "the-integration-ladder",
+    "text": "The integration ladder",
+    "sub": false
+   },
+   {
+    "id": "when-not-to-use-it",
+    "text": "When not to use it",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "comparison",
+  "name": "Comparison",
+  "title": "Comparison",
+  "art": "district",
+  "section": "apply",
+  "note": "side by side",
+  "desc": "Nito Zenin is often asked about next to Google Maps, Waze and signal-control systems.",
+  "toc": [
+   {
+    "id": "where-each-system-sits",
+    "text": "Where each system sits",
+    "sub": false
+   },
+   {
+    "id": "what-each-one-optimizes",
+    "text": "What each one optimizes",
+    "sub": false
+   },
+   {
+    "id": "what-this-project-does-that-the-others-do-not-and-the-reverse",
+    "text": "What this project does that the others do not (and the reverse)",
+    "sub": false
+   },
+   {
+    "id": "how-they-can-combine",
+    "text": "How they can combine",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "reference",
+  "name": "Reference",
+  "title": "Reference",
+  "art": "word:REF",
+  "section": "apply",
+  "note": "",
+  "desc": "The lookup page: repository map, every command, environment variables, manifest fields, a glossary and the questions developers ask first.",
+  "toc": [
+   {
+    "id": "repository-map",
+    "text": "Repository map",
+    "sub": false
+   },
+   {
+    "id": "commands",
+    "text": "Commands",
+    "sub": false
+   },
+   {
+    "id": "python-side",
+    "text": "Python side",
+    "sub": true
+   },
+   {
+    "id": "web-side",
+    "text": "Web side",
+    "sub": true
+   },
+   {
+    "id": "this-documentation",
+    "text": "This documentation",
+    "sub": true
+   },
+   {
+    "id": "environment-variables",
+    "text": "Environment variables",
+    "sub": false
+   },
+   {
+    "id": "manifest-fields",
+    "text": "Manifest fields",
+    "sub": false
+   },
+   {
+    "id": "glossary",
+    "text": "Glossary",
+    "sub": false
+   },
+   {
+    "id": "questions-developers-ask-first",
+    "text": "Questions developers ask first",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "brand",
+  "name": "Identity",
+  "title": "Identity",
+  "art": "dive",
+  "section": "brand",
+  "note": "",
+  "desc": "A dot grid where two upright roads and one diagonal trip draw an N.",
+  "toc": []
+ },
+ {
+  "slug": "brand-color-type",
+  "name": "Color and type",
+  "title": "Color and type",
+  "art": "rings",
+  "section": "brand",
+  "note": "",
+  "desc": "Mostly paper and ink.",
+  "toc": []
+ },
+ {
+  "slug": "brand-graphics",
+  "name": "Graphics",
+  "title": "Graphics",
+  "art": "riso",
+  "section": "brand",
+  "note": "",
+  "desc": "Six techniques, each drawn in code from roads, trips and junctions.",
+  "toc": []
+ },
+ {
+  "slug": "brand-voice",
+  "name": "Voice and use",
+  "title": "Voice and use",
+  "art": "road",
+  "section": "brand",
+  "note": "say what is known",
+  "desc": "Plain, specific and calm.",
+  "toc": []
+ }
+]

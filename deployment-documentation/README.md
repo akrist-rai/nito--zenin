@@ -1,20 +1,27 @@
-# Nito Zenin deployment documentation
+# Nito Zenin website and documentation
 
-A static documentation site for developers who will integrate, host or extend Nito Zenin.
+The public site is the SvelteKit app in [`app/`](app/README.md): the landing page, the city, the proof and the documentation.
+`.github/workflows/pages.yml` builds it and publishes it to GitHub Pages on every push to `main` that changes it.
+
+The rest of this folder is the previous static documentation site. It is no longer published. It stays as the way back:
+publish `deployment-documentation/site` in the workflow instead of `deployment-documentation/app/build`.
+A change to the text of the documentation belongs in `app/src/lib/content/`.
+
 Open `site/index.html` in a browser (no server needed), or serve `site/` from any static host.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `site/` | the built site: 17 HTML pages, `assets/` (CSS, JS, self-hosted fonts, brand files) |
+| `app/` | the public site (SvelteKit) |
+| `site/` | the previous site, built: 17 HTML pages, `assets/` (CSS, JS, self-hosted fonts, brand files) |
 | `site/assets/brand/` | logos, tiles, icons, `tokens.css`, `tokens.json` (generated) |
 | `build/` | the generator: `build.py` (pages), `make_brand.py` (brand assets), `lib/`, `pages/` |
 | `build/src/` | frozen snapshot of the real source files the code snippets are cut from |
 | `build/data/` | measured data used by charts (`forecast_val.json`) |
 | `screenshots/` | review screenshots |
 
-## Rebuild
+## Rebuild the previous site
 
 ```bash
 cd build
