@@ -98,31 +98,41 @@
   "art": "riso",
   "section": "understand",
   "note": "what it stands on",
-  "desc": "Three web technologies and one ML runtime: Bun runs, tests and installs the web tier; Next.js builds the static documentation guide; Svelte (SvelteKit) builds the interactive planner and Route lab; Python 3.12 serves forecasts through ONNX Runtime and hosts the allocator.",
+  "desc": "Models train in PyTorch, ship as ONNX files and answer on one CPU thread; the route allocator needs only the Python standard library.",
   "toc": [
    {
     "id": "stack-by-layer",
-    "text": "Stack by layer",
+    "text": "Stack by stage",
     "sub": false
    },
    {
-    "id": "web-tier-bun-next-js-and-svelte",
-    "text": "Web tier: Bun, Next.js and Svelte",
+    "id": "models-side-by-side",
+    "text": "What each model costs",
     "sub": false
    },
    {
-    "id": "the-edge-in-code",
-    "text": "The edge, in code",
-    "sub": true
-   },
-   {
-    "id": "python-tier",
-    "text": "Python tier",
+    "id": "why-these",
+    "text": "Why these, and what they cost",
     "sub": false
    },
    {
-    "id": "delivery-and-hosting",
-    "text": "Delivery and hosting",
+    "id": "export-must-agree",
+    "text": "The export has to agree with training",
+    "sub": false
+   },
+   {
+    "id": "trees-without-xgboost",
+    "text": "Boosted trees without XGBoost in the server",
+    "sub": false
+   },
+   {
+    "id": "serving-dependencies",
+    "text": "Everything the server installs",
+    "sub": false
+   },
+   {
+    "id": "the-web-part",
+    "text": "The web part, in one paragraph",
     "sub": false
    }
   ]
