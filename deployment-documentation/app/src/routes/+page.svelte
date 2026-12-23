@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { dots } from '#lib/landing/dots.js';
+  import { cities, place, NEEDED } from '#lib/landing/cities.js';
   import { model, unchanged, overall } from '#lib/landing/forecast.js';
   import { simulate } from '#lib/allocation.js';
   import { hold } from '#lib/hold.js';
@@ -21,6 +22,24 @@
   const phase = $derived(scene === 'forecast' && progress > 0.4 ? 1 : 0);
   let column = $state(-1);
   const less = Math.round((1 - overall.model / overall.unchanged) * 100);
+
+  // cities: scrolling turns the pages of five map posters
+  const which = $derived(scene === 'cities' ? Math.min(cities.length - 1, Math.floor(progress * cities.length)) : 0);
+  let city = $state.raw(null), near = $state(false);
+  $effect(() => {
+    if (!near) return;
+    const want = cities[which];
+    import('#lib/streets.js').then(async (streets) => {
+      const map = await streets.city(want.name);
+      if (cities[which] === want) city = { ...want, map };
+      if (cities[which + 1]) streets.city(cities[which + 1].name);
+    });
+  });
+  $effect.pre(() => { stage.city = city; });
+  const turn = (i) => {
+    const s = main.querySelector('[data-scene=cities]');
+    scrollTo({ top: s.getBoundingClientRect().top + scrollY + ((i + 0.5) / cities.length) * (s.offsetHeight - innerHeight) });
+  };
 
   // price: scrolling fills the road
   const load = $derived(scene === 'price' ? Math.min(1, progress * 1.15) : 0);
@@ -71,6 +90,7 @@
     progress = Math.round(Math.max(0, Math.min(1, -box.top / Math.max(1, box.height - frame.height))) * 200) / 200;
     if (['split', 'proof', 'end'].includes(scene)) solve();
     if (scene !== 'hold') { held = peek = false; touched = true; }
+    near ||= scene === 'forecast' || scene === 'cities';
   }
 
   onMount(() => {
@@ -138,6 +158,21 @@
       </div>
     </section>
 
+    <section data-scene="cities" class="map" style="--long: 480">
+      <div class="frame">
+        <h2>five cities.<br />one hour ahead.</h2>
+        <p class="say"><b>provisional</b> buses give the speed of each road, and a model per city forecasts the next hour. off by 2.56 km/h, against 2.74 for the road’s usual speed at that hour, over 119 city-hours. the best models tie, so this waits for more data.</p>
+        <p class="key">pairs of readings an hour apart, {NEEDED} needed</p>
+        <ol class="marks">
+          {#each cities as c, i}
+            <li><button type="button" aria-current={which === i ? 'true' : undefined} onclick={() => turn(i)}><span style="width: {(c.pairs / NEEDED) * 100}%">{i + 1}. {c.name}</span> {c.pairs}</button></li>
+          {/each}
+        </ol>
+        <div class="plot" bind:this={stage.plots.cities}>{#if city}<p class="plate low"><strong>{city.name}</strong><span>india</span><small>{place(city.map.at)}</small></p>{/if}</div>
+        <p class="credit">streets © OpenStreetMap contributors, © OpenMapTiles. the moving trips are drawn, not measured.</p>
+      </div>
+    </section>
+
     <section data-scene="price" style="--long: 260">
       <div class="frame">
         <h2>you feel {feel.toFixed(2)}×.<br />everyone pays {cost.toFixed(2)}×.</h2>
@@ -193,6 +228,7 @@
   .land { --bg: #E5362B; --fg: #000; position: relative; background: var(--bg); color: var(--fg); transition: background .35s, color .35s; }
   .at-hold.one { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-forecast { --bg: #DDEB3A; --fg: #141414; }
+  .at-cities { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-price { --bg: #141414; --fg: #FDFDFB; }
   .at-split { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-split.alone { --bg: #E5362B; --fg: #000; }
@@ -244,6 +280,15 @@
   .plot .plate span { position: static; display: block; margin: 7px -.7em 5px 0; font: 700 14px/1 var(--g); letter-spacing: .7em; text-transform: uppercase; }
   .plate small { font: 400 12px/1 var(--t); }
 
+  .at-cities .credit { max-width: 35vw; }
+  .plate.low { top: auto; bottom: 26px; --bg: #F0EDE3; --fg: #0B4FD9; }
+  /* a highlighted list: the marker runs as far as the data does */
+  .marks { list-style: none; margin: 8px 0 0; padding: 0; width: min(35vw, 520px); border-right: 2px dashed; }
+  .marks li { margin: 0 0 3px; }
+  .marks button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; font: 700 clamp(15px, 1.35vw, 20px)/1.5 var(--t); text-align: left; }
+  .marks span { background: #FDFDFB; color: #141414; padding: 1px 8px 0; white-space: nowrap; }
+  .marks [aria-current] span, .marks button:hover span { background: #DDEB3A; }
+
   .dock { display: flex; align-items: center; gap: 14px 28px; margin-top: 16px; }
   .big { background: none; color: inherit; cursor: pointer; border: 3px solid; padding: 10px 20px; font: 700 clamp(18px, 2.2vw, 30px) var(--g); letter-spacing: -.02em; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; white-space: nowrap; }
   label { flex: 1; display: flex; align-items: center; gap: 16px; font: 700 18px var(--g); letter-spacing: -.02em; white-space: nowrap; }
@@ -267,6 +312,7 @@
     .map .key span { display: inline; } .map .plot { position: relative; top: 0; width: auto; margin: 12px -16px 0; } .credit { margin: 6px 0 0; font-size: 11px; }
     .plate { top: 12px; border-width: 4px; padding: 8px 14px 7px; }
     .dock { flex-direction: column; align-items: stretch; }
+    .at-cities .credit { max-width: none; } .marks { width: 100%; } .marks li { margin-bottom: 2px; } .marks button { font-size: 14px; line-height: 1.4; } .plate.low { bottom: 12px; }
     label { flex: none; }
   }
   @media (max-width: 700px) and (max-height: 700px) { .map .say { font-size: 12px; line-height: 1.4; } .plate { padding: 5px 10px; } .plot .plate span, .plate small { display: none; } }
