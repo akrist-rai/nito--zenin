@@ -507,37 +507,42 @@
   "art": "word:REF",
   "section": "apply",
   "note": "",
-  "desc": "The lookup page: repository map, every command, environment variables, manifest fields, a glossary and the questions developers ask first.",
+  "desc": "Commands to train, evaluate, export, time, simulate and test; manifest fields; symbols with units; terms; environment variables; repository map.",
   "toc": [
-   {
-    "id": "repository-map",
-    "text": "Repository map",
-    "sub": false
-   },
    {
     "id": "commands",
     "text": "Commands",
     "sub": false
    },
    {
-    "id": "python-side",
-    "text": "Python side",
+    "id": "train-evaluate",
+    "text": "Train and evaluate",
     "sub": true
    },
    {
-    "id": "web-side",
+    "id": "export-time",
+    "text": "Export, route and time",
+    "sub": true
+   },
+   {
+    "id": "simulate",
+    "text": "Coordination and detector",
+    "sub": true
+   },
+   {
+    "id": "city-archive",
+    "text": "City archive and hourly models",
+    "sub": true
+   },
+   {
+    "id": "tests",
+    "text": "Tests",
+    "sub": true
+   },
+   {
+    "id": "web",
     "text": "Web side",
     "sub": true
-   },
-   {
-    "id": "this-documentation",
-    "text": "This documentation",
-    "sub": true
-   },
-   {
-    "id": "environment-variables",
-    "text": "Environment variables",
-    "sub": false
    },
    {
     "id": "manifest-fields",
@@ -545,13 +550,23 @@
     "sub": false
    },
    {
-    "id": "glossary",
-    "text": "Glossary",
+    "id": "symbols",
+    "text": "Symbols and units",
     "sub": false
    },
    {
-    "id": "questions-developers-ask-first",
-    "text": "Questions developers ask first",
+    "id": "glossary",
+    "text": "Terms",
+    "sub": false
+   },
+   {
+    "id": "environment",
+    "text": "Environment variables",
+    "sub": false
+   },
+   {
+    "id": "repository-map",
+    "text": "Repository map",
     "sub": false
    }
   ]
