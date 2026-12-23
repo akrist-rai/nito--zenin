@@ -6,8 +6,7 @@ import { sheet, drive } from './cities.js';
 import { ease } from '#lib/streets.js';
 import { cells, outline } from './mass.js';
 
-import { price } from './price.js';
-import { split } from './split.js';
+import { river } from './river.js';
 
 const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', GREY = '#A8A392';
 
@@ -77,8 +76,7 @@ export function dots(node, stage) {
       };
     } },
 
-    price: price(stage, boxOf, () => gap),
-    split: split(stage, boxOf, () => gap),
+    river: river(stage, boxOf, (box, c) => ({ points: lanes(box, gap * 1.6, c), size: 0.5 })),
 
     proof: { key: () => `${stage.pass}${!!stage.streets}`, make: () => {
       const { net, volumes, streets } = stage, box = boxOf('proof');

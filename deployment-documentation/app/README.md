@@ -26,6 +26,10 @@ The build also leaves a forwarding page at each address of the previous site (`c
 | `/proof` | The allocator on published networks, run live | `src/routes/proof/+page.svelte`, `src/lib/assign.js`, `static/rebalance.py` |
 | `/docs`, `/docs/<name>` | Documentation | `src/lib/content/*.html`, `src/lib/pages.json` |
 
+The Ahmedabad scene sends trips over six bridges. `python3 scripts/bridges.py` finds the quickest way along the drawn streets from
+six places on each bank and writes `src/lib/landing/bridges.json`. The page itself decides who takes which bridge, with the rule in
+`src/lib/allocation.js`. What a bridge carries, the speeds and the demand are assumed.
+
 Adding a docs page: add an HTML file in `src/lib/content`, then an entry in `src/lib/pages.json`
 and, if it should be searchable, in `src/lib/search.json`.
 
