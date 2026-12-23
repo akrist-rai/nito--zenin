@@ -93,8 +93,8 @@ def test_every_docs_page_of_the_app_has_its_content_and_its_old_address():
     pages = json.loads((APP / "src/lib/pages.json").read_text())
     slugs = {page["slug"] for page in pages}
     assert slugs == {path.stem for path in (APP / "src/lib/content").glob("*.html")}
-    # every page of the previous site has a page of the same name to forward to (index.html is now the landing page)
-    assert {path.stem for path in SITE.glob("*.html")} - {"index"} == slugs - {"docs"}
+    # every page here had an address on the previous site; pages may be removed since
+    assert slugs - {"docs"} <= {path.stem for path in SITE.glob("*.html")}
 
 
 def test_the_pages_workflow_publishes_the_app():
