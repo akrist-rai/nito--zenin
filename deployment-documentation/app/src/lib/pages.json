@@ -419,41 +419,66 @@
   "art": "contour",
   "section": "operate",
   "note": "how do we know?",
-  "desc": "Every number in this documentation, with the dataset it came from, the number of runs, and the interval where one exists.",
+  "desc": "All results with data, split, sample size, seeds and interval: METR-LA forecasts and alerts, a provisional comparison of twelve models in five Indian cities, latency, coordination, providers, and the detector.",
   "toc": [
    {
     "id": "1-forecast-accuracy",
-    "text": "1 · Forecast accuracy",
+    "text": "1 · METR-LA: speed for the next hour",
     "sub": false
    },
    {
+    "id": "alerts",
+    "text": "Slow-road alerts",
+    "sub": true
+   },
+   {
+    "id": "india",
+    "text": "2 · Five Indian cities, provisional",
+    "sub": false
+   },
+   {
+    "id": "india-forecast",
+    "text": "Forecast ranking",
+    "sub": true
+   },
+   {
+    "id": "india-warnings",
+    "text": "Slow-road warning",
+    "sub": true
+   },
+   {
+    "id": "india-router",
+    "text": "Choosing a model per link",
+    "sub": true
+   },
+   {
+    "id": "india-losses",
+    "text": "Where models lose",
+    "sub": true
+   },
+   {
     "id": "2-serving-cost",
-    "text": "2 · Serving cost",
+    "text": "3 · Cost of one forecast",
     "sub": false
    },
    {
     "id": "3-does-coordination-help",
-    "text": "3 · Does coordination help?",
+    "text": "4 · Does coordination help?",
     "sub": false
    },
    {
-    "id": "the-honest-part-the-gap-to-rational-riders-is-small-and-depends-on-one-assumption",
-    "text": "The honest part: the gap to rational riders is small and depends on one assumption",
+    "id": "temperature",
+    "text": "The answer depends on one assumed constant",
     "sub": true
    },
    {
     "id": "4-herding-among-providers",
-    "text": "4 · Herding among providers",
+    "text": "5 · Several providers on the same roads",
     "sub": false
    },
    {
     "id": "5-detector-and-wait-learner",
-    "text": "5 · Detector and wait learner",
-    "sub": false
-   },
-   {
-    "id": "6-data-coverage",
-    "text": "6 · Data coverage",
+    "text": "6 · Detector and wait learner",
     "sub": false
    },
    {
