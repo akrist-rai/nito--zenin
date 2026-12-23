@@ -99,6 +99,6 @@ export function pick(g: Graph, cost: Cost, ledger: Ledger, { start, end, at, who
       return [`${n}:${i}`];
     });
   });
-  const counts: Record<string, number> = allocate(links, [{ trips: 1, routes }], DETOUR).counts;
+  const counts = allocate(links, [{ trips: 1, routes }], DETOUR).counts as Record<string, number>;
   return shown(fit[Number(Object.keys(counts).find((n) => counts[n]))]);
 }

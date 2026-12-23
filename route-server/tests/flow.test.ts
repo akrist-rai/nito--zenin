@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mode, readFlow, seconds } from '../lib/flow.ts';
 import { quickest } from '../lib/search.ts';
 import { spot } from '../lib/graph.ts';
-import { street, town } from './town.ts';
+import { pack, street, town } from './town.ts';
 
 const READ = Date.UTC(2026, 11, 23, 15, 0) / 1000; // 8:30 in the evening in India
 const g = town([[77.6, 12.97], [77.61, 12.97], [77.605, 12.98]], [{ from: 0, to: 1, metres: 1000, free: 36 }, { from: 0, to: 2, metres: 700, free: 36 }, { from: 2, to: 1, metres: 700, free: 36 }]);
@@ -12,12 +12,7 @@ const [straight, up] = [street(g, 0, 1), street(g, 0, 2)]; // 100 s and 70 s whe
 function file({ streets = 'town', now = 0.5, next = 0.25, hours = Array(24).fill(0.8) as number[], rows = g.header.edges, version = 1 } = {}) {
   const row = new Uint32Array(rows).fill(0), table = Uint8Array.from([...Array(26).fill(200), now * 200, next * 200, ...hours.map((h) => h * 200)]);
   row[straight] = 1;
-  const text = JSON.stringify({ version, city: 'town', streets, readings: READ, forecast: true, rows: 2, arrays: [['row', 'uint32', rows], ['table', 'uint8', 52]] });
-  const head = new TextEncoder().encode(text.padEnd(Math.ceil(text.length / 4) * 4));
-  const out = new Uint8Array(4 + head.length + row.byteLength + table.length);
-  new DataView(out.buffer).setUint32(0, head.length, true);
-  out.set(head, 4); out.set(new Uint8Array(row.buffer), 4 + head.length); out.set(table, 4 + head.length + row.byteLength);
-  return out.buffer;
+  return pack({ version, city: 'town', streets, readings: READ, forecast: true, rows: 2 }, { row, table });
 }
 const MINUTE = 60, HOUR = 3600;
 

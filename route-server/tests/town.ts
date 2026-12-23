@@ -36,3 +36,16 @@ export const street = (g: Graph, from: number, to: number) => { for (let e = g.f
 
 /** The same numbers on every run. */
 export function random(seed: number) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+const KINDS = { Int32Array: 'int32', Uint32Array: 'uint32', Float32Array: 'float32', Uint8Array: 'uint8' } as Record<string, string>;
+/** The bytes of a street file or a flow file. */
+export function pack(header: object, arrays: Record<string, Int32Array | Uint32Array | Float32Array | Uint8Array>): ArrayBuffer {
+  const text = JSON.stringify({ ...header, arrays: Object.entries(arrays).map(([k, a]) => [k, KINDS[a.constructor.name], a.length]) });
+  const head = new TextEncoder().encode(text.padEnd(Math.ceil(text.length / 4) * 4)), parts = Object.values(arrays);
+  const out = new Uint8Array(4 + head.length + parts.reduce((s, a) => s + a.byteLength, 0));
+  new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4);
+  let at = 4 + head.length;
+  for (const a of parts) { out.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), at); at += a.byteLength; }
+  return out.buffer;
+}
+export const packGraph = ({ header, ...arrays }: Graph) => pack(header, arrays);

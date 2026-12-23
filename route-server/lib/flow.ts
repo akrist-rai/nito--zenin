@@ -3,7 +3,7 @@ import { unpack, type Graph } from './graph.ts';
 import type { Cost } from './search.ts';
 
 /** table: 26 numbers a row, 200 is as on an empty road: now, in an hour, then every hour of the day in India. */
-export type Flow = { readings: number; row: Uint32Array; table: Uint8Array };
+export type Flow = { readings: number; row: Uint32Array; table: Uint8Array; /** rows below this one are the usual flow of a kind of road, not of a street with a bus */ measured: number };
 export type Mode = 'forecast' | 'typical' | 'assumed';
 
 const COLUMNS = 26, FREE = 200, HOUR = 3600, INDIA = 5.5 * HOUR, OLD = 90 * 60;
@@ -12,7 +12,7 @@ const COLUMNS = 26, FREE = 200, HOUR = 3600, INDIA = 5.5 * HOUR, OLD = 90 * 60;
 export function readFlow(bytes: ArrayBuffer, g: Graph): Flow | null {
   const { header, arrays } = unpack(bytes);
   if (header.version !== 1 || header.streets !== g.header.id || arrays.row.length !== g.header.edges) return null;
-  return { readings: header.readings, row: arrays.row, table: arrays.table };
+  return { readings: header.readings, row: arrays.row, table: arrays.table, measured: header.rows - (header.covered ?? 0) };
 }
 
 /** What the times stand on at this moment. now is in seconds since 1970, as is every time here. */
