@@ -333,46 +333,51 @@
   "art": "riso",
   "section": "operate",
   "note": "",
-  "desc": "Two things deploy, and they deploy differently.",
+  "desc": "Shipping a model: export, numerical parity, promotion, one container, CPU sizing and rollback by hash, and what is not monitored after release.",
   "toc": [
    {
-    "id": "pick-a-topology",
-    "text": "Pick a topology",
+    "id": "ship",
+    "text": "From run to traffic",
     "sub": false
    },
    {
-    "id": "the-forecast-container",
-    "text": "The forecast container",
+    "id": "parity",
+    "text": "Parity check",
     "sub": false
    },
    {
-    "id": "render-blueprint",
-    "text": "Render blueprint",
+    "id": "promotion",
+    "text": "Promotion",
     "sub": false
    },
    {
-    "id": "static-hosting-the-documentation-workflow",
-    "text": "Static hosting: the documentation workflow",
+    "id": "container",
+    "text": "Container",
     "sub": false
    },
    {
-    "id": "the-bun-edge",
-    "text": "The Bun edge",
+    "id": "sizing",
+    "text": "Threads and sizing",
     "sub": false
    },
    {
-    "id": "hardening-checklist",
-    "text": "Hardening checklist",
+    "id": "rollback",
+    "text": "Rollback",
     "sub": false
    },
    {
-    "id": "operating-it",
-    "text": "Operating it",
+    "id": "monitoring",
+    "text": "Monitoring",
     "sub": false
    },
    {
-    "id": "pilot-readiness",
-    "text": "Pilot readiness",
+    "id": "not-built",
+    "text": "Not built",
+    "sub": false
+   },
+   {
+    "id": "web-tier",
+    "text": "Web tier",
     "sub": false
    }
   ]
