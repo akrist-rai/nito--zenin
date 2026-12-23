@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { heap, rgb } from './print.js';
 
-const FLOOR = 3.1, Z = 15, SIZE = 360 / 2 ** Z;
+const FLOOR = 3.1, Z = 15;
 /** The same number for the same place every time, from 0 to 1. */
 export const chance = (a, b, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
@@ -192,7 +192,14 @@ export function hang(boards, kit, most = 12) {
   return new THREE.Mesh(h.done(), kit.board(picture));
 }
 
-/** The files of the city around a spot, asked for once. `null` when the city has none. */
+/** The names of the map tiles of one level within some degrees of a spot. */
+export function around(z, lon, lat, d) {
+  const n = 2 ** z, col = (v) => Math.floor(((v + 180) / 360) * n), row = (v) => Math.floor(((1 - Math.asinh(Math.tan((v * Math.PI) / 180)) / Math.PI) / 2) * n), out = [];
+  for (let x = col(lon - d); x <= col(lon + d); x++) for (let y = row(lat + d); y <= row(lat - d); y++) out.push(`${x}-${y}`);
+  return out;
+}
+
+/** The files of the city around a spot, asked for once. */
 export function library(city, send = fetch) {
   const held = new Map(); let any = null;
   const tile = (name) => { if (!held.has(name)) held.set(name, send(`/api/buildings?city=${city}&tile=${name}`).then(async (r) => (r.ok ? unpack(await r.arrayBuffer()) : [])).catch(() => { held.delete(name); return []; })); return held.get(name); };
@@ -200,11 +207,6 @@ export function library(city, send = fetch) {
     tile,
     /** Does this city have buildings of its own? */
     has: () => (any ??= tile('tall').then((l) => l.length > 0)),
-    /** The names of the tiles within some degrees of a spot. */
-    around(lon, lat, d) {
-      const n = 2 ** Z, row = (v) => Math.floor(((1 - Math.asinh(Math.tan((v * Math.PI) / 180)) / Math.PI) / 2) * n), out = [];
-      for (let x = Math.floor((lon - d + 180) / SIZE); x <= Math.floor((lon + d + 180) / SIZE); x++) for (let y = row(lat + d); y <= row(lat - d); y++) out.push(`${x}-${y}`);
-      return out;
-    }
+    around: (lon, lat, d) => around(Z, lon, lat, d)
   };
 }

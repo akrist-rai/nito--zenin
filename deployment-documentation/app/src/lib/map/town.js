@@ -1,6 +1,7 @@
 // The city around the driver, from the tiles the map has already loaded: buildings, trees where the map has green, and traffic.
 import * as THREE from 'three';
 import { chance, hang, inside, mason, plan, raise } from './houses.js';
+import { plain } from './towers.js';
 import { along, measure } from './ride.js';
 
 const BUSY = 480, NEAR = 260, CELL = 6, BLOCK = 64, LOT = 20; // metres
@@ -8,7 +9,7 @@ const rings = (f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] :
 const paths = (f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []);
 
 /** kit: the shaders. metres and globe: longitude and latitude to metres and back. route: the trip in metres, or null for the plan, which has no trees and no traffic.
-    reach: how far buildings are drawn. stretch: how much taller than real. files: the buildings of the city. list: these buildings and no others. */
+    reach: how far buildings are drawn. stretch: how much taller than real. files: the buildings of the city, those of the map if it has none. list: these buildings and no others. */
 export function town({ map, scene, kit, things, metres, globe, route = null, reach = 1150, stretch = 1, files = null, list = null }) {
   const known = new Map(), trees = new Map(), cars = new Map(), jobs = [];
   const blocks = new Map(), roads = new Map(), done = kit.uniforms.done.value;
@@ -100,13 +101,10 @@ export function town({ map, scene, kit, things, metres, globe, route = null, rea
     w.up = true; mark(w.i, w.j, 1);
   }
 
-  /** The buildings the map itself has, for a city without files: outlines, and few heights. */
-  const mapped = () => { const seen = new Set(), out = []; for (const f of tiles('building')) for (const poly of rings(f)) { const h = Number(f.properties.render_height) || 6, key = `${poly[0][0]}`; if (seen.has(key)) continue; seen.add(key); out.push({ rings: poly.map((r) => r.slice(0, -1)), height: Math.max(3, h), kind: h > 14 ? 'flats' : 'home', shops: 0, signs: [] }); } return out; };
-
   async function build(me) {
     const drop = (name) => { take(known.get(name).parts); known.delete(name); };
     if (list) { if (!known.size) { known.set('list', { parts: [] }); stock('list', list); } return; }
-    if (!(await files?.has())) { if (dead) return; if (known.has('map')) drop('map'); known.set('map', { parts: [] }); files = null; stock('map', mapped().filter((b) => { const p = metres(b.rings[0][0]); return Math.hypot(p[0] - me.x, p[1] - me.y) < reach; })); return; }
+    if (!(await files.has())) files = plain(map);
     if (dead) return;
     const [lon, lat] = globe(me.x, me.y), want = files.around(lon, lat, reach / 111195);
     for (const name of [...known.keys()]) if (!want.includes(name)) drop(name);
