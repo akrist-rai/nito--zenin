@@ -11,9 +11,9 @@
 [![Python](https://github.com/akrist-rai/nito--zenin/actions/workflows/python.yml/badge.svg)](https://github.com/akrist-rai/nito--zenin/actions/workflows/python.yml)
 [![Website](https://github.com/akrist-rai/nito--zenin/actions/workflows/pages.yml/badge.svg)](https://github.com/akrist-rai/nito--zenin/actions/workflows/pages.yml)
 
-[![Four screens of the website: JAM written in stuck cars, the forecast error by horizon, a street map of Mumbai, and the Anaheim test network with traffic moved off the crowded roads](docs/images/landing.webp)](https://akrist-rai.github.io/nito--zenin/)
+[![Four screens of the website: JAM written in stuck cars, the trained model's attention between detectors on a map of Los Angeles, a street map of Mumbai, and the Anaheim test network with traffic moved off the crowded roads](docs/images/landing.webp)](https://akrist-rai.github.io/nito--zenin/)
 
-<sub>Streets © OpenStreetMap contributors, © OpenMapTiles. The moving trips on the Mumbai map are drawn, not measured.</sub>
+<sub>Streets © OpenStreetMap contributors, © OpenMapTiles. Los Angeles detectors from METR-LA, CC BY 4.0. The moving trips on the Mumbai map are drawn, not measured.</sub>
 
 ## The idea
 
@@ -149,7 +149,7 @@ python -m pytest -q
 
 - **Streets:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [OpenMapTiles](https://openmaptiles.org/).
 - **Test networks:** [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks), donated for academic research only.
-- **Los Angeles speeds:** METR-LA, from the DCRNN release. Not included here.
+- **Los Angeles speeds:** [METR-LA](https://zenodo.org/records/5724362), CC BY 4.0. One recorded hour is included for the website's landing page; the full dataset is not.
 - **Indian bus speeds:** not redistributed. Only counts and aggregate results are published.
 
 nito zenin © 2026
