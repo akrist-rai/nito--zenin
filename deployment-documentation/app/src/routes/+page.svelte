@@ -4,7 +4,8 @@
   import Lockup from '#lib/components/Lockup.svelte';
   import { dots } from '#lib/landing/dots.js';
   import { cities, place, NEEDED } from '#lib/landing/cities.js';
-  import { model, unchanged, overall } from '#lib/landing/forecast.js';
+  import { overall } from '#lib/landing/forecast.js';
+  import { open, speeds, mean, clock, SLOW, FREE, SENSORS } from '#lib/landing/morning.js';
   import pages from '#lib/pages.json';
   import { simulate } from '#lib/allocation.js';
   import { hold } from '#lib/hold.js';
@@ -20,11 +21,22 @@
   const one = $derived(held || peek);
   const set = (v) => { touched = true; peek = false; held = v; };
 
-  // forecast: first the naive guess, then the model takes the red part away
-  const phase = $derived(scene === 'forecast' && progress > 0.4 ? 1 : 0);
-  $effect.pre(() => { Object.assign(stage, { phase }); });
-  let column = $state(-1);
-  const less = Math.round((1 - overall.model / overall.unchanged) * 100);
+  // morning: scrolling moves the clock. The model reads an hour, weighs its sensors, and forecasts the next hour
+  const TOUR = [26, 91, 140, 9, 183, 70, 55, 118];
+  let la = $state.raw(null), truth = $state(false), over = $state(-1), stop = $state(0);
+  const step = $derived(scene !== 'morning' ? 0 : progress < 0.3 ? 0 : progress < 0.52 ? 1 : 2);
+  const minute = $derived(step === 0 ? Math.min(0, -55 + (scene === 'morning' ? progress / 0.26 : 0) * 55) : step === 1 ? 0 : Math.max(5, Math.min(60, 5 + ((progress - 0.55) / 0.35) * 55)));
+  const who = $derived(over >= 0 ? over : TOUR[stop % TOUR.length]);
+  const now = $derived(la && speeds(la, minute, truth));
+  const pace = $derived(la ? la.freeways.map((f) => mean(now, f.list)) : []);
+  const slow = $derived(now ? now.filter((v) => v < SLOW).length : 0);
+  $effect.pre(() => { Object.assign(stage, { la, minute, truth, who, look: step === 1 }); });
+  $effect(() => {
+    if (step !== 1 || over >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setInterval(() => stop++, 2400);
+    return () => clearInterval(t);
+  });
+  $effect(() => { if (near && !la) open().then((v) => (la = v)); });
 
   // cities: scrolling turns the pages of five map posters
   const which = $derived(scene === 'cities' ? Math.min(cities.length - 1, Math.floor(progress * cities.length)) : 0);
@@ -96,7 +108,7 @@
     progress = Math.round(Math.max(0, Math.min(1, -box.top / Math.max(1, box.height - frame.height))) * 200) / 200;
     if (['split', 'proof', 'end'].includes(scene)) solve();
     if (scene !== 'hold') { held = peek = false; touched = true; }
-    near ||= scene === 'forecast' || scene === 'cities';
+    near ||= scrollY > 0;
   }
 
   onMount(() => {
@@ -114,7 +126,7 @@
   };
   const point = (e) => {
     const b = e.currentTarget.getBoundingClientRect();
-    column = Math.max(0, Math.min(11, Math.floor(((e.clientX - b.left) / b.width) * 12)));
+    over = step === 1 ? (stage.nearest?.(e.clientX - b.left + e.currentTarget.offsetLeft, e.clientY - b.top + e.currentTarget.offsetTop) ?? -1) : -1;
   };
 </script>
 
@@ -145,23 +157,28 @@
       </div>
     </section>
 
-    <section data-scene="forecast" style="--long: 230">
+    <section data-scene="morning" class="map" style="--long: 560">
       <div class="frame">
-        <h2>{#if phase}read the roads.<br />off by {overall.model.toFixed(2)} mph.{:else}say nothing changes.<br />off by {overall.unchanged.toFixed(2)} mph.{/if}</h2>
-        <p class="say"><b>measured</b> graph attention across 207 los angeles sensors, then a selective state-space scan through the last hour, for the next hour in 5-minute steps. mean absolute error on validation data, one training seed.</p>
-        <p class="key" aria-live="off">
-          {#if column >= 0}{(column + 1) * 5} min ahead: {model[column].toFixed(2)} mph, against {unchanged[column].toFixed(2)}
-          {:else if phase}<span><i class="ink"></i>error left</span> <span><i class="red"></i>error the model removes, {less}%</span>
-          {:else}<span><i class="ink"></i>error of repeating the last reading</span>{/if}
-        </p>
+        <h2>{#if step === 0}it reads<br />the last hour.{:else if step === 1}it looks<br />across the city.{:else}it sees the jam<br />coming.{/if}</h2>
+        {#if step === 0}
+          <p class="say"><b>measured</b> {SENSORS} detectors on the freeways of los angeles, on a thursday morning in 2012. the trips drive at the speed each detector recorded. red is under {SLOW} mph: {slow} detectors now.</p>
+        {:else if step === 1}
+          <p class="say"><b>measured</b> graph attention: every sensor weighs all {SENSORS}. {#if la}only {Math.round(la.neighbours * 100)}% of the weight goes to its neighbours on the road and {Math.round(la.own * 100)}% to itself. the rest goes where training sent it: ten sensors collect {Math.round(la.hubs * 100)}% of all attention.{/if} mean of 12 readings, 4 heads, 2 layers.</p>
+        {:else}
+          <p class="say"><b>{truth ? 'measured' : 'forecast'}</b> {#if truth}what really happened: {slow} of {SENSORS} detectors under {SLOW} mph.{:else}made at 7:00, by attention and a selective state-space scan. it expects {slow} of {SENSORS} detectors under {SLOW} mph.{/if} off by {la?.error.toFixed(2)} mph in this hour, against {la?.unchanged.toFixed(2)} for saying nothing changes. over all validation days: {overall.model.toFixed(2)} against {overall.unchanged.toFixed(2)}.</p>
+        {/if}
+        <p class="key">{step === 1 ? 'the red one listens to these. pick another' : `mean speed per freeway, line = ${FREE} mph`}</p>
+        <ol class={['marks still', { open: step === 1 }]}>
+          {#if la && step === 1}
+            {#each la.listens(who).slice(0, 6) as h, i}<li class="over" style="--share: {(h.share / 0.15) * 100}%">{i + 1}. {h.on}, {h.km.toFixed(0)} km away, {(h.share * 100).toFixed(1)}%</li>{/each}
+          {:else if la}
+            {#each la.freeways as f, i}<li class={{ slow: pace[i] < SLOW }}><span style="width: {(pace[i] / FREE) * 100}%">{i + 1}. {f.name}</span> {pace[i].toFixed(0)}</li>{/each}
+          {/if}
+        </ol>
+        {#if step === 2}<button type="button" class="big small" {@attach hold((v) => (truth = v))} aria-pressed={truth}>hold for what happened</button>{/if}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="plot" bind:this={stage.plots.forecast} onpointermove={point} onpointerdown={point} onpointerleave={() => (column = -1)}></div>
-        <ol class="axis">{#each model as _, i}<li class={{ on: column === i }}>{(i + 1) * 5}<span>{i === 11 ? ' min' : ''}</span></li>{/each}</ol>
-        <table class="unseen">
-          <caption>Mean absolute error in mph by minutes ahead</caption>
-          <thead><tr><th>Minutes ahead</th><th>ST-Mamba</th><th>Last reading repeated</th></tr></thead>
-          <tbody>{#each model as m, i}<tr><td>{(i + 1) * 5}</td><td>{m.toFixed(2)}</td><td>{unchanged[i].toFixed(2)}</td></tr>{/each}</tbody>
-        </table>
+        <div class="plot" bind:this={stage.plots.morning} onpointermove={point} onpointerdown={point} onpointerleave={(e) => { if (e.pointerType === 'mouse') over = -1; }}><p class="plate clock"><strong>{la ? clock(la.hour, minute) : '7:00'}</strong><span>los angeles</span><small>{step === 2 ? (truth ? 'what happened' : `forecast, ${Math.round(minute / 5) * 5} min ahead`) : 'thursday 24 may 2012'}</small></p></div>
+        <p class="credit">speeds: METR-LA, CC BY 4.0. the hour was picked because a jam forms in it. streets © OpenStreetMap contributors, © OpenMapTiles.</p>
       </div>
     </section>
 
@@ -240,7 +257,7 @@
 <style>
   .land { --bg: #E5362B; --fg: #000; position: relative; background: var(--bg); color: var(--fg); transition: background .35s, color .35s; }
   .at-hold.one { --bg: #0B4FD9; --fg: #FDFDFB; }
-  .at-forecast { --bg: #DDEB3A; --fg: #141414; }
+  .at-morning { --bg: #DDEB3A; --fg: #141414; }
   .at-cities { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-price { --bg: #141414; --fg: #FDFDFB; }
   .at-split { --bg: #0B4FD9; --fg: #FDFDFB; }
@@ -327,12 +344,22 @@
     .at-cities .credit { max-width: none; } .marks { width: 100%; } .marks li { margin-bottom: 2px; } .marks button { font-size: 14px; line-height: 1.4; } .plate.low { bottom: 12px; }
   }
   @media (max-width: 700px) and (max-height: 700px) { .map .say { font-size: 12px; line-height: 1.4; } .plate { padding: 5px 10px; } .plot .plate span, .plate small { display: none; } }
-  /* forecast */
-  .ink { background: #141414; }
-  .axis { display: grid; grid-template-columns: repeat(12, 1fr); list-style: none; margin: 6px 0 0; padding: 0; font: 400 13px var(--t); }
-  .axis li { margin: 0; white-space: nowrap; } .axis .on { font-weight: 700; }
-  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  @media (max-width: 700px) { .axis li:not(:nth-child(3n)) { visibility: hidden; } }
+  /* morning */
+  .at-morning .credit { max-width: 35vw; }
+  .still { border-right: 0; } .still li { display: flex; align-items: center; gap: 10px; border-right: 2px dashed; font: 700 clamp(13px, min(1.35vw, 2.4svh), 20px)/1.5 var(--t); } .still .slow span { background: #E5362B; }
+  .open li { border-color: transparent; }
+  .still .over { padding: 1px 8px 0; background: linear-gradient(#FDFDFB, #FDFDFB) no-repeat 0 0 / min(100%, var(--share)) 100%; }
+  .big.small { align-self: flex-start; margin-top: 16px; padding: 8px 16px; font-size: clamp(16px, 1.6vw, 24px); }
+  .plate.clock { top: auto; left: 22px; bottom: 26px; transform: none; } .clock strong { text-transform: none; font-variant-numeric: tabular-nums; } .plot .clock span { letter-spacing: .28em; margin-right: -.28em; }
+  /* a wide map under the words, on a phone and on a tablet held upright */
+  @media (max-width: 1000px) and (orientation: portrait) {
+    .at-morning .credit { max-width: none; margin-top: 6px; }
+    [data-scene=morning] h2, [data-scene=morning] .say, [data-scene=morning] .key { max-width: none; } [data-scene=morning] .plot { position: relative; top: 0; width: auto; margin: 12px -24px 0; }
+    .still:not(.open) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .still { width: 100%; } .still li { margin-bottom: 2px; font-size: 14px; line-height: 1.4; } .still li:nth-child(n + 5):is(.over) { display: none; }
+    .big.small { margin-top: 8px; padding: 4px 12px; border-width: 2px; font-size: 16px; }
+    .plate.clock { left: 12px; bottom: 12px; padding: 6px 10px; border-width: 3px; } .clock strong { font-size: 24px; } .plot .clock span { display: none; } .clock small { font-size: 11px; }
+  }
+  @media (max-width: 700px) { [data-scene=morning] .plot { margin-inline: -16px; } }
 
   @media (prefers-reduced-motion: reduce) { .land { transition: none; } }
   @media (max-width: 1000px) {

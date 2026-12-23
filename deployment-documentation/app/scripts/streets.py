@@ -16,6 +16,7 @@ AREAS = {  # south, west, north, east, metres per step
     'mumbai': (18.88, 72.745, 19.29, 73.10, 14), 'delhi': (28.45, 77.00, 28.78, 77.38, 14),
     'bengaluru': (12.84, 77.45, 13.11, 77.75, 14), 'chennai': (12.92, 80.08, 13.21, 80.38, 14),
     'hyderabad': (17.28, 78.30, 17.56, 78.60, 14), 'anaheim': (33.735, -118.045, 33.925, -117.745, 8),
+    'los-angeles': (33.99, -118.56, 34.26, -118.13, 14),
 }
 TIERS = {'motorway': 0, 'trunk': 0, 'primary': 1, 'secondary': 2, 'tertiary': 2, 'minor': 3}
 
