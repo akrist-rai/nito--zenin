@@ -7,7 +7,7 @@
   import { overall } from '#lib/landing/forecast.js';
   import { open, speeds, mean, clock, SLOW, FREE, SENSORS } from '#lib/landing/morning.js';
   import pages from '#lib/pages.json';
-  import { simulate } from '#lib/allocation.js';
+  import { open as openRiver, plan, TRIPS } from '#lib/landing/river.js';
   import { hold } from '#lib/hold.js';
 
   let main;
@@ -56,21 +56,19 @@
     scrollTo({ top: s.getBoundingClientRect().top + scrollY + ((i + 0.5) / cities.length) * (s.offsetHeight - innerHeight) });
   };
 
-  // price: scrolling fills the road
-  const load = $derived(scene === 'price' ? Math.min(1, progress * 1.15) : 0);
-  const feel = $derived(1 + 0.35 * load * load), cost = $derived(1 + 1.05 * load * load);
-
-  // split: the allocation rule itself, run here
-  let trips = $state(32), alone = $state(false);
-  const plan = $derived.by(() => {
-    const west = Math.round((trips * 5) / 8);
-    return simulate({ west, east: trips - west, detailed: true });
-  });
-  const side = $derived(alone ? plan.fastest : plan.coordinated);
-  const junction = $derived(20 + side.junction);
-  const saved = $derived((1 - plan.coordinated.minutes / plan.fastest.minutes) * 100);
-  const flow = $derived({ trips, alone, load: junction, counts: alone ? { A: trips - Math.round((trips * 3) / 8), B: 0, D: Math.round((trips * 3) / 8), E: 0 } : plan.coordinated.counts });
-  $effect.pre(() => { Object.assign(stage, { load, flow }); });
+  // river: first every trip for itself, then the allocator. Any bridge can be shut
+  let town = $state.raw(null), shut = $state.raw([]), flip = $state(false);
+  const alone = $derived(scene === 'river' && progress < 0.42 !== flip);
+  const ways = $derived(town && plan(town, shut));
+  const north = $derived(town ? town.bridges.map(([name], i) => ({ name, alone: ways.alone.full[i], one: ways.one.full[i] })).reverse() : []);
+  const load = (b) => (alone ? b.alone : b.one);
+  const worst = $derived(north.length ? north.reduce((a, b) => (load(b) > load(a) ? b : a)) : { name: 'one' });
+  const usable = $derived(north.length - shut.length), idle = $derived(north.filter((b) => b.alone < 0.5 && !shut.includes(b.name)).length);
+  const saved = $derived(ways ? (1 - ways.one.minutes / ways.alone.minutes) * 100 : 0);
+  const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+  const toggle = (name) => { if (name) shut = shut.includes(name) ? shut.filter((n) => n !== name) : usable > 1 ? [...shut, name] : shut; };
+  $effect.pre(() => { Object.assign(stage, { town, ways, alone }); });
+  $effect(() => { if (near && !town) openRiver().then((v) => (town = v)); });
 
   // proof: the same rule on a real road network, solved here and replayed by scrolling
   const PASSES = 10;
@@ -106,7 +104,7 @@
     stage.scene = scene = now.dataset.scene;
     stage.top = frame.top - main.querySelector('.stage').getBoundingClientRect().top;
     progress = Math.round(Math.max(0, Math.min(1, -box.top / Math.max(1, box.height - frame.height))) * 200) / 200;
-    if (['split', 'proof', 'end'].includes(scene)) solve();
+    if (['river', 'proof', 'end'].includes(scene)) solve();
     if (scene !== 'hold') { held = peek = false; touched = true; }
     near ||= scrollY > 0;
   }
@@ -145,7 +143,7 @@
   </header>
   <div class="stage">
     <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
-    <canvas {@attach (node) => untrack(() => dots(node, stage))} role="img" aria-label="One set of small squares, each a trip. They spell {one ? 'ONE' : 'JAM'}, then stack into charts, drive through a junction and draw a road map."></canvas>
+    <canvas {@attach (node) => untrack(() => dots(node, stage))} role="img" aria-label="One set of small squares, each a trip. They spell {one ? 'ONE' : 'JAM'}, then drive the freeways of Los Angeles, five Indian cities, the bridges of Ahmedabad and the streets of Anaheim."></canvas>
   </div>
 
   <div class="scenes">
@@ -197,30 +195,20 @@
       </div>
     </section>
 
-    <section data-scene="price" style="--long: 260">
+    <section data-scene="river" class="map" style="--long: 380">
       <div class="frame">
-        <h2>you feel {feel.toFixed(2)}×.<br />everyone pays {cost.toFixed(2)}×.</h2>
-        <p class="say"><b>assumed curve</b> one more trip on a road at {Math.round(load * 100)}% of capacity. the allocator minimises the second line, not the first.</p>
-        <p class="maths"><span>t(x) = t₀ (1 + 0.35 x²)</span><span>d/dx [x · t(x)] = t₀ (1 + 1.05 x²)</span></p>
-        <p class="key"><span><i class="white"></i>your own time</span> <span><i class="red"></i>time you add to the others</span></p>
-        <div class="plot" bind:this={stage.plots.price}></div>
-        <ol class="ends"><li>empty road</li><li>x = load / capacity</li><li>full</li></ol>
-      </div>
-    </section>
-
-    <section data-scene="split" style="--long: 170">
-      <div class="frame">
-        <h2>{trips} trips leave.<br />junction {Math.round((junction / 35) * 100)}% full.</h2>
-        <p class="say"><b>simulated, live</b> this is the allocation rule itself, running in your browser. {#if alone}every group on its fastest route: {plan.fastest.minutes.toFixed(0)} vehicle-minutes.{:else}as one: {plan.coordinated.minutes.toFixed(0)} vehicle-minutes, {saved.toFixed(1)}% less than every group on its fastest route.{/if}</p>
-        <p class="key"><span><i class="white"></i>through the junction</span> {#if !alone}<span><i class="yellow"></i>sent round it</span>{/if} <span><i class={alone ? 'ink' : 'sky'}></i>20 already on the road</span></p>
-        <div class="plot" bind:this={stage.plots.split}>
-          <span style="left: 0; top: 0">west</span><span style="left: 0; top: 94%">east</span>
-          <span class="mid" style="left: 52%; top: 0">junction, room for 35</span><span class="mid" style="left: 52%; top: 97%">bypass</span>
-        </div>
-        <div class="dock">
-          <button type="button" class="big" {@attach hold((v) => (alone = v))} aria-pressed={alone}>hold to be alone</button>
-          <label>{trips} trips<input type="range" min="4" max="64" step="4" bind:value={trips} aria-label="Trips leaving at once" /></label>
-        </div>
+        <h2>{#if alone}too many pick<br />{worst.name} bridge.{:else if load(worst) <= 1.0001}{COUNT[usable]} bridge{usable > 1 ? 's' : ''}.<br />none too full.{:else}{COUNT[usable]} bridge{usable > 1 ? 's' : ''}<br />cannot carry it.{/if}</h2>
+        <p class="say"><b>simulated, live</b> {#if alone}{TRIPS} trips cross the sabarmati in ahmedabad on the real streets, each on its own fastest way. {worst.name} bridge gets {Math.round(load(worst) * 100)}% of what it can carry{#if idle}, while {COUNT[idle]} other{idle > 1 ? 's stay' : ' stays'} under half full{/if}.{:else}the same {TRIPS} trips, placed by the allocator. it charges a trip for the delay it adds to everyone, <span class="whole">t₀ (1 + 1.05 x²)</span>, not only for its own, <span class="whole">t₀ (1 + 0.35 x²)</span>. {saved >= 0 ? `${saved.toFixed(1)}% less` : `${(-saved).toFixed(1)}% more`} time in total. room, speeds and demand are assumed.{/if}</p>
+        <p class="key">load per bridge. press one to shut it{#if !alone}<br /><i class="yellow"></i>sent to another bridge{/if}</p>
+        <ol class="marks room">
+          {#each north as b, i}
+            <li><button type="button" class={{ full: load(b) > 1.0001, shut: shut.includes(b.name) }} aria-pressed={shut.includes(b.name)} aria-label="Shut {b.name} bridge" onclick={() => toggle(b.name)}><span style="width: {Math.min(1.68, load(b)) * 52}%">{i + 1}. {b.name}</span> {shut.includes(b.name) ? 'shut' : `${Math.round(load(b) * 100)}%`}</button></li>
+          {/each}
+        </ol>
+        <button type="button" class="big slim" {@attach hold((v) => (flip = v))} aria-pressed={flip}>{progress < 0.42 ? 'hold to route as one' : 'hold to be alone'}</button>
+        <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+        <div class="plot" bind:this={stage.plots.river} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); toggle(stage.bridge?.(e.clientX - b.left + e.currentTarget.offsetLeft, e.clientY - b.top + e.currentTarget.offsetTop)); }}><p class="plate town"><strong>ahmedabad</strong><span>india</span><small>23°02′N 72°35′E</small></p></div>
+        <p class="credit">streets © OpenStreetMap contributors, © OpenMapTiles. subhash bridge is left out: openstreetmap has it under construction.</p>
       </div>
     </section>
 
@@ -259,9 +247,8 @@
   .at-hold.one { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-morning { --bg: #DDEB3A; --fg: #141414; }
   .at-cities { --bg: #0B4FD9; --fg: #FDFDFB; }
-  .at-price { --bg: #141414; --fg: #FDFDFB; }
-  .at-split { --bg: #0B4FD9; --fg: #FDFDFB; }
-  .at-split.alone { --bg: #E5362B; --fg: #000; }
+  .at-river { --bg: #0B4FD9; --fg: #FDFDFB; }
+  .at-river.alone { --bg: #E5362B; --fg: #000; }
   .at-proof { --bg: #F0EDE3; --fg: #141414; }
   .at-end { --bg: #FDFDFB; --fg: #141414; }
 
@@ -338,7 +325,7 @@
     header { height: 54px; margin-bottom: -54px; } .frame { padding-top: 64px; }
     .pad span { bottom: max(15vh, 132px); }
     .say, .key { font-size: 13px; }
-    .map h2, .map .say, .map .key { max-width: none; } .map .say, .map .key { font-size: 13px; } .map h2 { font-size: 34px; } .land .map h2 em { font-size: 2em; }
+      .map h2, .map .say, .map .key { max-width: none; } .map .say, .map .key { font-size: 13px; } .map h2 { font-size: 34px; } .land .map h2 em { font-size: 2em; }
     .map .key span { display: inline; } .map .plot { position: relative; top: 0; width: auto; margin: 12px -16px 0; } .credit { margin: 6px 0 0; font-size: 11px; }
     .plate { top: 12px; border-width: 4px; padding: 8px 14px 7px; }
     .at-cities .credit { max-width: none; } .marks { width: 100%; } .marks li { margin-bottom: 2px; } .marks button { font-size: 14px; line-height: 1.4; } .plate.low { bottom: 12px; }
@@ -368,13 +355,20 @@
     .at-end .plot { position: relative; left: 0; top: 0; width: auto; margin: 18px 0 120px; } .col { position: static; width: auto !important; margin: 0 0 14px; font-size: 14px; } .col:nth-of-type(even) { margin-left: 22%; } .doors a { font-size: 21px; line-height: 1.35; }
   }
 
-  /* price and split */
-  .maths { display: flex; flex-wrap: wrap; gap: 4px 34px; margin: 10px 0 0; font: 700 clamp(14px, 1.5vw, 20px)/1.5 var(--t); }
-  .white { background: #FDFDFB; } .yellow { background: #DDEB3A; } .sky { background: #8FB4FF; } .key .ink { background: #141414; }
-  .ends { display: grid; grid-template-columns: 1fr auto 1fr; list-style: none; margin: 6px 0 0; padding: 0; font: 400 13px var(--t); } .ends li { margin: 0; white-space: nowrap; } .ends li:last-child { text-align: right; }
-  .at-split .plot span { position: absolute; font: 700 14px/1 var(--t); white-space: nowrap; } .at-split .plot .mid { transform: translateX(-50%); }
-  .dock { display: flex; align-items: center; gap: 14px 28px; margin-top: 16px; }
-  label { flex: 1; display: flex; align-items: center; gap: 16px; font: 700 18px var(--g); letter-spacing: -.02em; white-space: nowrap; }
-  input { flex: 1; min-width: 0; accent-color: currentColor; }
-  @media (max-width: 700px) { .dock { flex-direction: column; align-items: stretch; } label { flex: none; } }
+  /* river */
+  .yellow { background: #DDEB3A; }
+  .room { border-right: 0; } .room button { justify-content: space-between; font-size: clamp(13px, min(1.35vw, 2.4svh), 20px); } .room li { position: relative; background: linear-gradient(#FDFDFB66, #FDFDFB66) no-repeat 0 0 / 52% 100%; } .room li::after { content: ''; position: absolute; left: 52%; top: 0; bottom: -3px; border-left: 2px dashed; pointer-events: none; }
+  .room .full span { background: #141414; color: #FDFDFB; } .room .shut span { background: none; color: inherit; text-decoration: line-through; }
+  .plate.town strong { font-size: clamp(18px, 2.4vw, 38px); }
+  .big.slim { align-self: flex-start; margin-top: 16px; padding: 8px 16px; font-size: clamp(16px, 1.6vw, 24px); }
+  .at-river .credit { max-width: 35vw; } .whole { white-space: nowrap; } .plate.town { left: 22px; transform: none; --bg: #F0EDE3; --fg: #141414; }
+  /* a wide map under the words, on a phone and on a tablet held upright */
+  @media (max-width: 1000px) and (orientation: portrait) {
+    .at-river .credit { max-width: none; margin-top: 6px; }
+    [data-scene=river] h2, [data-scene=river] .say, [data-scene=river] .key { max-width: none; } [data-scene=river] .plot { position: relative; top: 0; width: auto; margin: 12px -24px 0; }
+    .room { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; width: 100%; } .room button { gap: 4px; font-size: 12px; line-height: 1.6; } .room span { padding-inline: 5px; }
+    .big.slim { margin-top: 8px; padding: 4px 12px; border-width: 2px; font-size: 16px; }
+    .plate.town { left: 12px; top: 12px; padding: 5px 10px; border-width: 3px; } .plot .town span, .town small { display: none; }
+  }
+  @media (max-width: 700px) { [data-scene=river] .plot { margin-inline: -16px; } }
 </style>
