@@ -1,7 +1,7 @@
 // One set of dots for the whole landing page. Every scene is a list of places for them to go,
 // so scrolling makes the same trips spell a word, stack into a chart, drive a junction and draw a city.
 import { changes, trips } from '#lib/flows.js';
-import { forecast } from './forecast.js';
+import { morning } from './morning.js';
 import { sheet, drive } from './cities.js';
 import { ease } from '#lib/streets.js';
 import { cells, outline } from './mass.js';
@@ -62,7 +62,7 @@ export function dots(node, stage) {
         : (p, i, t) => { p.x += Math.sin(t * 17 + i * 2.39) * gap * 0.3; p.y += Math.cos(t * 13 + i * 4.78) * gap * 0.3; },
       colour: (i, speed) => stage.one ? (speed > 2 ? YELLOW : WHITE) : i % 9 === 0 ? INK : WHITE
     }) },
-    forecast: forecast(stage, boxOf, () => gap),
+    morning: morning(stage, boxOf, (box, c) => ({ points: lanes(box, gap * 1.6, c), size: 0.5 })),
 
     cities: { key: () => stage.city?.name, make: () => {
       const { city } = stage, box = boxOf('cities');

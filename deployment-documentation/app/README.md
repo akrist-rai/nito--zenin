@@ -13,6 +13,10 @@ npm run check:links    # every link of the build, as GitHub Pages serves it
 
 The site is published by `.github/workflows/pages.yml` on every push to `main` that changes this folder.
 It lives in a sub-folder there, so build with `BASE_PATH=/nito--zenin npm run build` to get the same files.
+The Los Angeles scene shows what the trained ST-Mamba does with one recorded hour. `scripts/morning.py` runs the model and writes
+`src/lib/landing/morning.json`: speeds, forecast, attention, and the freeway between every two detectors. It needs PyTorch,
+the prepared METR-LA file, the run folder and the detector positions.
+
 The build also leaves a forwarding page at each address of the previous site (`coordination.html` and so on).
 
 | Address | What is there | Source |
