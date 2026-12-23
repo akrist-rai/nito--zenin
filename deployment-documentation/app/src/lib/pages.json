@@ -256,41 +256,46 @@
   "art": "contour",
   "section": "engines",
   "note": "raw readings in",
-  "desc": "Live traffic data is untrusted until proven otherwise.",
+  "desc": "How a public bus-speed feed becomes training data: the checks, the pairing rule, the coverage gate, the rules against leakage, and the 16 numbers a model sees per link and hour.",
   "toc": [
    {
     "id": "end-to-end",
-    "text": "End to end",
-    "sub": false
-   },
-   {
-    "id": "fetch-transient-errors-only",
-    "text": "Fetch: transient errors only",
+    "text": "1 · From feed to training pair",
     "sub": false
    },
    {
     "id": "observe-validate-before-you-store",
-    "text": "Observe: validate before you store",
+    "text": "2 · What enters the archive",
     "sub": false
    },
    {
     "id": "what-a-good-link-becomes",
-    "text": "What a good link becomes",
+    "text": "Derived quantities",
     "sub": true
    },
    {
     "id": "archive-and-pairs",
-    "text": "Archive and pairs",
+    "text": "3 · The pairing rule",
     "sub": false
    },
    {
     "id": "the-coverage-gate",
-    "text": "The coverage gate",
+    "text": "4 · The coverage gate",
+    "sub": false
+   },
+   {
+    "id": "leakage",
+    "text": "5 · Leakage control",
+    "sub": false
+   },
+   {
+    "id": "inputs",
+    "text": "6 · What the models see",
     "sub": false
    },
    {
     "id": "corridors-time-distance-fuel",
-    "text": "Corridors: time, distance, fuel",
+    "text": "7 · The same links as a route graph",
     "sub": false
    }
   ]
