@@ -1,6 +1,7 @@
 // One set of dots for the whole landing page. Every scene is a list of places for them to go,
 // so scrolling makes the same trips spell a word, stack into a chart, drive a junction and draw a city.
 import { model, unchanged } from './forecast.js';
+import { ease } from '#lib/streets.js';
 
 const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', SKY = '#8FB4FF', GREY = '#A8A392';
 
@@ -53,6 +54,8 @@ export function dots(node, stage) {
   let W = 0, H = 0, gap = 8, words = {}, all = [], frame = 0, mx = -999, my = -999;
   let shape = null, key = '', scene = '', top = 0, seen = true, calm = 0;
 
+  let before = {}; // the last map each scene painted
+
   const boxOf = (name) => {
     const el = stage.plots[name];
     return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : { x: 0, y: 0, w: W, h: H };
@@ -60,6 +63,7 @@ export function dots(node, stage) {
 
   // Each scene has a key that says when it changed, and make(), called only then.
   // make() returns { points } for dots that settle, or { count, at } for dots that keep moving.
+  // under(g, age) paints below the dots, age in seconds. With a rail, a dot that has reached its road stays on it.
   const scenes = {
     hold: { key: () => stage.one, make: () => ({
       points: stage.one ? words.one : words.jam, loose: stage.one,
@@ -72,6 +76,7 @@ export function dots(node, stage) {
       const split = stage.phase > 0;
       return { points: columns(boxOf('forecast'), gap * 0.8, 12, 5.3, (c) => [unchanged[c], split ? model[c] : unchanged[c]], INK, RED, split ? 1.5 : 0), size: 0.8 };
     } },
+
     price: { key: () => Math.round(stage.load * 140), make: () => {
       const box = boxOf('price'), q = gap * 0.8, n = Math.floor(box.w / q);
       const load = Math.round(stage.load * n) / n;
@@ -122,11 +127,13 @@ export function dots(node, stage) {
         }
       };
     } },
+
     proof: { key: () => stage.pass, make: () => {
       const { net, volumes } = stage;
       if (!net) return { points: lanes(boxOf('proof'), gap * 1.6, GREY), size: 0.5 };
       return { points: roads(net, volumes, boxOf('proof')), size: 0.5 };
     } },
+
     end: { key: () => 0, make: () => {
       const box = boxOf('end'), rows = Math.max(2, Math.floor(box.h / (gap * 2.2))), per = Math.floor(900 / rows);
       return {
@@ -175,11 +182,13 @@ export function dots(node, stage) {
     node.width = W * d; node.height = H * d;
     g.setTransform(d, 0, 0, d, 0, 0);
     gap = Math.max(6, Math.round(Math.min(W, H * 1.6) / 120));
+    before = {};
     words = { jam: word('JAM', W, H, gap), one: word('ONE', W, H, gap) };
     key = '';
   }
 
-  const spare = { x: 0, y: 0, c: '', jump: false };
+  const spare = { x: 0, y: 0, c: '', jump: false, hide: false };
+  let made = 0;
   function loop(now) {
     frame = requestAnimationFrame(loop);
     if (!W || !seen) return;
@@ -188,12 +197,12 @@ export function dots(node, stage) {
       // keep every dot where it is on the screen while the page moves under it, then carry it with its scene
       const shift = stage.scene === scene ? stage.top - top : 0;
       if (shift) for (const p of all) p.y += shift;
-      if (stage.scene !== scene) key = '';
+      if (stage.scene !== scene) { key = ''; before = {}; }
       scene = stage.scene; top = stage.top; calm = 0;
     }
     const id = scene + '|' + scenes[scene].key();
     if (id !== key) {
-      key = id; shape = scenes[scene].make(); calm = 0;
+      key = id; shape = scenes[scene].make(); calm = 0; made = now;
       const n = shape.points ? shape.points.length : shape.count;
       while (all.length < n) {
         const from = all.length ? all[(all.length * 7919) % all.length] : null;
@@ -204,15 +213,17 @@ export function dots(node, stage) {
     const n = shape.points ? shape.points.length : shape.count, r = gap * 0.36 * (shape.size ?? 1);
     // dots a scene has no place for sit under another dot; draw each place once when everything is still
     g.clearRect(0, 0, W, H);
+    const age = still ? 9 : (now - made) / 1000;
+    if (shape.under) { g.save(); g.translate(0, top); shape.under(g, age); g.restore(); }
     const paint = new Map();
     let busy = 0;
     for (let i = 0; i < all.length; i++) {
       const p = all[i], j = i % n;
       let c;
       if (shape.points) { const q = shape.points[j]; spare.x = q.x; spare.y = q.y; spare.jump = false; c = q.c; shape.move?.(spare, i, t); }
-      else { spare.jump = false; shape.at(spare, j, t); c = spare.c; }
+      else { spare.jump = spare.hide = false; shape.at(spare, j, t); c = spare.c; }
       spare.y += top;
-      if (still || (spare.jump && Math.abs(spare.x - p.x) > W * 0.3)) { p.x = spare.x; p.y = spare.y; p.vx = p.vy = 0; }
+      if (still || (shape.rail && p.rail === shape.rail) || (spare.jump && Math.abs(spare.x - p.x) > W * 0.3)) { p.x = spare.x; p.y = spare.y; p.vx = p.vy = 0; }
       else {
         const k = shape.loose ? 0.012 + (i % 7) * 0.002 : shape.at ? 0.06 : 0.03 + (i % 5) * 0.004;
         p.vx = (p.vx + (spare.x - p.x) * k) * 0.83;
@@ -220,11 +231,12 @@ export function dots(node, stage) {
         const dx = p.x - mx, dy = p.y - my, near = dx * dx + dy * dy;
         if (near < 9000 && near > 1 && scene === 'hold') { const d = Math.sqrt(near), f = (1 - near / 9000) * 4; p.vx += (dx / d) * f; p.vy += (dy / d) * f; }
         p.x += p.vx; p.y += p.vy;
+        p.rail = shape.rail && Math.abs(spare.x - p.x) + Math.abs(spare.y - p.y) < 5 ? shape.rail : '';
       }
       const ax = Math.abs(p.vx), ay = Math.abs(p.vy), speed = ax + ay;
       if (speed > busy) busy = speed;
       if (i >= n && speed < 0.05) continue;
-      if (p.y < -20 || p.y > H + 20) continue;
+      if (p.y < -20 || p.y > H + 20 || (shape.at && spare.hide && speed < 1)) continue;
       c = shape.colour ? shape.colour(i, speed) : c;
       const long = Math.min(4, speed * 0.6), flat = ax > ay;
       if (!paint.has(c)) paint.set(c, []);
@@ -236,8 +248,8 @@ export function dots(node, stage) {
       g.fillStyle = c;
       for (let i = 0; i < q.length; i += 4) g.fillRect(q[i], q[i + 1], q[i + 2], q[i + 3]);
     }
-    if (shape.over) { g.save(); g.translate(0, top); shape.over(); g.restore(); }
-    const moving = !still && (shape.move || shape.at);
+    if (shape.over) { g.save(); g.translate(0, top); shape.over(age); g.restore(); }
+    const moving = !still && (shape.move || shape.at || ((shape.under || shape.over) && age < 2));
     calm = !moving && busy < 0.03 ? calm + 1 : 0;
   }
 
