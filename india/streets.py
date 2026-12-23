@@ -196,23 +196,24 @@ def places(elements, header, arrays):
     found = []
     for e in elements:
         tags, at = e["tags"], e.get("center", e)
-        kind = "area" if "place" in tags else "station" if "railway" in tags else "mall" if "shop" in tags else {
+        kind = ("area" if tags["place"] in ("suburb", "town", "village") else "neighbourhood") if "place" in tags else "station" if "railway" in tags else "mall" if "shop" in tags else {
             "hospital": "hospital", "fire_station": "fire station", "bus_station": "bus station"}.get(tags.get("amenity"), "college")
         found.append([label(tags), kind, at["lon"], at["lat"]])
-    order = ["hospital", "fire station", "station", "bus station", "area", "college", "mall"]
+    order = ["hospital", "fire station", "station", "bus station", "area", "neighbourhood", "college", "mall"]
     found.sort(key=lambda p: (order.index(p[1]), p[0]))
-    areas = [p for p in found if p[1] == "area"]
+    areas, big = [p for p in found if p[1] in ("area", "neighbourhood")], [p for p in found if p[1] == "area"]
     scale = np.array([math.cos(math.radians(header["box"][1])), 1]) * 111320
-    tree = cKDTree(np.array([p[2:4] for p in areas]) * scale) if areas else None
 
-    def area(points):
-        if tree is None:
+    def area(points, among=areas):
+        if not among or not len(points):
             return [""] * len(points)
-        far, i = tree.query(np.asarray(points) * scale, distance_upper_bound=2500)
-        return [areas[j][0] if np.isfinite(d) else "" for d, j in zip(far, i)]
+        far, i = cKDTree(np.array([p[2:4] for p in among]) * scale).query(np.asarray(points) * scale, distance_upper_bound=2500)
+        return [among[j][0] if np.isfinite(d) else "" for d, j in zip(far, i)]
 
     out, seen = [], defaultdict(list)
-    for p, near in zip(found, area([p[2:4] for p in found]) if found else []):
+    spots = [p[2:4] for p in found]
+    for p, close, around in zip(found, area(spots), area(spots, big)):
+        near = around if p[1] == "neighbourhood" else close
         here = np.array(p[2:4]) * scale
         if any(np.hypot(*(here - q)) < 300 for q in seen[p[0]]):
             continue
@@ -224,7 +225,7 @@ def places(elements, header, arrays):
     named = np.flatnonzero(arrays["name"])
     middle = (xy[arrays["from"][named]] + xy[arrays["to"][named]]) / 2
     groups = defaultdict(list)
-    for i, (n, near) in enumerate(zip(arrays["name"][named].tolist(), area(middle) if len(named) else [])):
+    for i, (n, near) in enumerate(zip(arrays["name"][named].tolist(), area(middle))):
         groups[n, near].append(i)
     streets = []
     for (n, near), members in groups.items():

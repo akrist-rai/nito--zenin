@@ -75,7 +75,7 @@ export const start = answer(async (r) => {
 
 export const stop = answer(async (r) => { const { trip } = await body(r); return { stopped: [...memory.ledgers.values()].some((l) => l.stop(trip)) }; });
 
-const KINDS = ['area', 'station', 'bus station', 'hospital', 'mall', 'college', 'fire station', 'street'];
+const KINDS = ['area', 'neighbourhood', 'station', 'bus station', 'hospital', 'mall', 'college', 'fire station', 'street'];
 export const search = answer(async (_, url) => {
   const { g, places } = await find(url.searchParams.get('city')), read = (k: string) => { const p = url.searchParams.get(k)?.split(',').map(Number); return point(p) ? p : null; };
   const at = read('at');

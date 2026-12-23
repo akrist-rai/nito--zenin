@@ -121,3 +121,10 @@ def test_places():
     assert ["Old Town", "area"] in [p[:2] for p in found]
     street = next(p for p in found if p[1] == "street")
     assert street[0] == "Main Road" and street[4] == "Old Town" and 77.6 <= street[2] <= 77.602
+
+
+def test_small_areas_are_told_apart_from_big_ones():
+    header, arrays = build([way([1, 2, 3], name="Main Road")], NODES, "test", "now")
+    place = lambda i, x, kind, name: {"type": "node", "id": i, "lon": x, "lat": 12.97, "tags": {"place": kind, "name": name}}
+    found = places([place(1, 77.6, "neighbourhood", "Green Park"), place(2, 77.61, "suburb", "Green Park"), place(3, 77.601, "suburb", "Old Town")], header, dict(arrays))
+    assert [p for p in found if p[0] == "Green Park"] == [["Green Park", "area", 77.61, 12.97, ""], ["Green Park", "neighbourhood", 77.6, 12.97, "Old Town"]]
