@@ -16,7 +16,7 @@ beforeAll(async () => {
   await mkdir(join(dir, 'streets')); await mkdir(join(dir, 'india/town'), { recursive: true });
   await writeFile(join(dir, 'streets/town.streets'), new Uint8Array(packGraph(g)));
   await writeFile(join(dir, 'streets/town.places.json'), JSON.stringify([
-    ['Straight Road', 'street', 77.605, 12.97, 'Middle'], ['East Hospital', 'hospital', 77.613, 12.97, 'East'], ['West Hospital', 'hospital', 77.597, 12.97, 'West'], ['Eastgate', 'area', 77.612, 12.971, ''], ['Great East Mall', 'mall', 77.61, 12.97, 'East'], ['Hill', 'neighbourhood', 77.5975, 12.97, 'West'], ['Hill', 'area', 77.613, 12.971, '']
+    ['Straight Road', 'street', 77.605, 12.97, 'Middle'], ['East Hospital', 'hospital', 77.613, 12.97, 'East'], ['West Hospital', 'hospital', 77.597, 12.97, 'West'], ['Eastgate', 'area', 77.612, 12.971, ''], ['Great East Mall', 'mall', 77.61, 12.97, 'East'], ['Hill', 'neighbourhood', 77.5975, 12.97, 'West'], ['Hill', 'area', 77.613, 12.971, ''], ['Stone Fort', 'landmark', 77.605, 12.975, 'Middle']
   ]));
   const row = new Uint32Array(g.header.edges); for (const [a, b] of [[0, 1], [1, 0]]) row[street(g, a, b)] = 1;
   await writeFile(join(dir, 'india/town/streets.flow'), new Uint8Array(pack({ version: 1, city: 'town', streets: 'town', readings: now - 600, forecast: true, rows: 2, covered: 1 }, { row, table: Uint8Array.from([...Array(26).fill(180), ...Array(26).fill(60)]) })));
@@ -96,6 +96,7 @@ test('search', async () => {
   expect(await names('q=&who=ambulance&near=77.598,12.97')).toEqual(['West Hospital', 'East Hospital']);
   expect(await names('q=hospital east')).toEqual(['East Hospital']);
   expect((await read('search', 'city=town&q=hill&near=77.597,12.97')).body.map((p: any) => p[1])).toEqual(['area', 'neighbourhood']); // the well-known one before the near one
+  expect((await read('search', 'city=town&q=fort')).body).toEqual([['Stone Fort', 'landmark', 77.605, 12.975, 'Middle']]);
   expect(await names('q=')).toEqual([]);
   expect((await read('search', 'city=town&at=77.605,12.9701')).body).toEqual([['Straight Road', 'street', 77.605, 12.9701, '']]);
   expect((await read('search', 'city=town&at=78,12')).body).toEqual([]);
@@ -118,4 +119,17 @@ test('buildings come as a file, and only the files of a city can be asked for', 
   expect([good.status, good.headers.get('content-type'), await good.text()]).toEqual([200, 'application/octet-stream', 'abcd']);
   for (const q of ['city=town&tile=9-9', 'city=town&tile=../secret', 'city=..&tile=secret', 'city=town', 'tile=far-1-1']) expect((await ask(q)).status).toBe(404);
   expect((await ask('city=town&tile=1-2', 'evil.example')).status).toBe(403);
+});
+
+test('a hundred drivers are shared out, but never onto a road that is kept clear', async () => {
+  const all = (a: any) => [a, ...a.others], sum = (a: any) => all(a).reduce((n: number, w: any) => n + w.cars, 0), cab = () => call('route', { city: 'town', from: A, to: B, who: 'cab' });
+  expect(sum(await cab())).toBe(100);
+  const ambulance = await call('route', { city: 'town', from: [77.6025, 12.9725], to: [77.6075, 12.9725], who: 'ambulance', go: true }); // along Upper Road only
+  expect(ambulance.steps.map((s: any) => s.street)).toEqual(['Upper Road']);
+  expect(ambulance.cars).toBeUndefined();
+  const a = await cab(), kept = all(a).filter((w: any) => w.kept);
+  expect(sum(a)).toBe(100);
+  expect(kept).toHaveLength(1);
+  expect(kept[0].cars).toBe(0);
+  await call('stop', { trip: ambulance.trip });
 });

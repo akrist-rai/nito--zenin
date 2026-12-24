@@ -3,14 +3,16 @@ import * as maplibre from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import worker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import * as THREE from 'three';
-import { INK, WHITE, YELLOW, hatch, lines, look, style } from './paint.js';
+import { INK, WHITE, YELLOW, air, hatch, lines, look, style } from './paint.js';
 import { print, rgb, strip } from './print.js';
 import { LENGTH, models } from './models.js';
-import { library } from './houses.js';
+import { chance, library } from './houses.js';
 import { town } from './town.js';
 import { towers } from './towers.js';
 import { along, flat, measure, place } from './ride.js';
+import { field, reached } from './race.js';
 import { atlas, lane, shift } from './roads.js';
+import { lights, rain, stars } from './sky.js';
 import { vehicle } from './traffic.js';
 import { long, urgent } from './words.js';
 
@@ -19,22 +21,23 @@ const NONE = lines([]), KEPT = 380; // metres of road that are already clear in 
 const mix = (a, b, u) => a + (b - a) * u, turnTo = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 
 /** onpick: a tap on the map, as longitude and latitude. reduced: nothing moves by itself. */
-export async function stage(node, { onpick, reduced = false, city: first, centre }) {
+export async function stage(node, { onpick, reduced = false, city: first, centre, night = false }) {
   await Promise.all(['700 20px "NL Grot"', '700 20px "NL Type"'].map((f) => document.fonts.load(f)));
   const small = () => node.clientWidth < 700;
-  let state = { city: first, who: 'everyone', driving: false, slow: NONE, answer: null, from: null, to: null };
+  let state = { city: first, who: 'everyone', driving: false, slow: NONE, answer: null, from: null, to: null, night, wet: false, view: 'behind' };
   const map = new maplibre.Map({
     container: node, attributionControl: false, maxPitch: 80, minZoom: 9.5, center: centre, zoom: 12.2, pitch: 50, canvasContextAttributes: { antialias: true }, dragRotate: true,
-    style: style({ colours: look(false), driving: false, small: small(), slow: NONE, others: [], hide: [] })
+    style: style({ colours: look(false, night), driving: false, small: small(), slow: NONE, others: [], hide: [] })
   });
   map.touchZoomRotate.enable(); map.keyboard.enable();
-  for (const tone of [false, true]) map.once('styledata', () => { const c = look(tone); if (!map.hasImage(`${c.name} plan`)) map.addImage(`${c.name} plan`, ...hatch(c.tone, 'plan')); });
-  map.once('styledata', () => { if (!map.hasImage('land street')) map.addImage('land street', ...hatch('#A5C084', 'street', '#BFD3A0')); });
+  for (const [tone, late] of [[false, false], [true, false], [false, true], [true, true]]) map.once('styledata', () => { const c = look(tone, late); if (!map.hasImage(`${c.name} plan`)) map.addImage(`${c.name} plan`, ...hatch(c.tone, 'plan')); });
+  map.once('styledata', () => { if (map.hasImage('land street')) return; map.addImage('land street', ...hatch('#A5C084', 'street', '#BFD3A0')); map.addImage('dark street', ...hatch('#1D3330', 'street', '#182A2B')); });
   map.on('click', (e) => { if (!state.driving) onpick?.([e.lngLat.lng, e.lngLat.lat]); });
 
   // --- three.js ---
   const scene = new THREE.Scene(), top = new THREE.Scene(), floor = new THREE.Scene(), camera = new THREE.Camera(), kit = print(), pixel = { value: 1 }, half = { value: 1 }, edgeHalf = { value: 1 }, stripeHalf = { value: 1 }, lift = { value: 0 }, gone = { value: -1 };
   const books = {}, files = () => (books[state.city] ??= library(state.city)), maps = {}, streets = () => (maps[state.city] ??= atlas(state.city)), kinds = {}, hues = {};
+  let racers = null, glow = null, drops = null; // the vehicles of a race, the lamps of the night, and rain
   let world = flat(centre), trip = null, city = null, set = {}, shapes = null, renderer = null, paper = null;
   const spot = new THREE.Object3D(), things = {
     /** Shows a list of {x, y, z, turn, size, hue} with one model. */
@@ -52,6 +55,7 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
     }
   };
   function clear() {
+    racers = glow = drops = null;
     for (const part of [scene, top, floor]) { part.traverse((o) => { if (o.geometry && !Object.values(kinds).some((k) => Object.values(k).includes(o.geometry))) o.geometry.dispose(); }); part.clear(); }
     set = {}; city?.drop(); city = null;
   }
@@ -66,10 +70,11 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
       const { x0, y0, unit } = world;
       camera.projectionMatrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().makeTranslation(x0, y0, 0).scale(new THREE.Vector3(unit, -unit, unit)));
       const e = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(camera.projectionMatrix.clone().invert()), eye = kit.uniforms.eye.value.set(e.x / e.w, e.y / e.w); // where the camera stands
-      kit.uniforms.up.value = state.driving ? e.z / e.w : 1e6; kit.uniforms.small.value = state.driving || map.getZoom() > 15.5 ? 0 : 1;
+      kit.uniforms.up.value = state.driving && state.view !== 'seat' ? e.z / e.w : 1e6; // from the seat no house stands in the way
+      kit.uniforms.high.value = e.z / e.w; kit.uniforms.size.value = map.getCanvas().height / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360); kit.uniforms.small.value = state.driving || map.getZoom() > 15.5 ? 0 : 1;
       pixel.value = 40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180) / 512 / 2 ** map.getZoom();
       const s = small() ? 0.72 : 1;
-      if (state.driving) { edgeHalf.value = 2.15; half.value = 1.6; lift.value = 0; }
+      if (state.driving) { [half.value, edgeHalf.value] = BAND[state.view]; lift.value = 0; }
       else {
         edgeHalf.value = 8.5 * s * pixel.value; half.value = 5.4 * s * pixel.value; stripeHalf.value = 1.25 * s * pixel.value; lift.value = 9 * s * pixel.value;
         const c = world.metres(map.getCenter().toArray()), away = Math.max(200, Math.hypot(c[0] - eye.x, c[1] - eye.y));
@@ -94,17 +99,36 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
   const brief = (s) => { const n = s.toLowerCase(); const most = small() ? 18 : 28; return n.length > most ? `${n.slice(0, most - 2).trim()}…` : n; };
   const safe = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+  const BAND = { behind: [1.6, 2.15], seat: [0.7, 0.95], sky: [2.3, 3.2] }; // half its width in metres, without and with its edge
+  const LENS = { behind: 46, seat: 56, sky: 42 }; // degrees
+  let hidden = [];
+  const sheet = () => { const { who, driving, answer, slow, night, wet } = state, colours = look(urgent(who), night); return style({ colours, driving, small: small(), slow: driving ? NONE : slow, others: driving ? [] : (answer?.others ?? []).slice(0, small() ? 2 : 3).map((o) => o.line), hide: hidden, far: driving ? air(night, wet) : colours.air }); };
+  /** The lamps, the stars and the rain of the drive, put up new. */
+  function weather() {
+    for (const part of [scene, floor]) for (const o of [...part.children]) if (o.isPoints || o.isLineSegments && o.material === kit.drop || o.material === kit.pool) { part.remove(o); o.geometry.dispose(); }
+    glow = drops = null;
+    if (state.night) { glow = lights(kit, floor, scene); if (!state.wet) stars(kit, scene, chance); }
+    if (state.wet) drops = rain(kit, scene, chance);
+  }
+  /** Another light on the drive, without building the city again. */
+  function relight() {
+    const next = sheet(); kit.mood({ night: state.night, wet: state.wet, air: air(state.night, state.wet) });
+    for (const l of next.layers) if (map.getLayer(l.id)) for (const [k, v] of Object.entries(l.paint)) map.setPaintProperty(l.id, k, v);
+    map.setSky(next.sky); weather();
+  }
+
   function draw() {
-    const { who, driving, answer, slow, from, to } = state, colours = look(urgent(who));
+    const { who, driving, answer, slow, from, to } = state, colours = look(urgent(who), state.night);
     signs.forEach((m) => m.remove()); signs = []; turn = null;
-    clear(); detail = -1; kit.tones(colours); shapes = kinds[state.city] ??= models(state.city);
-    const hide = driving ? (answer?.steps ?? []).map((s) => s.street) : [from, to].filter(Boolean).map((p) => p.name.toLowerCase());
+    clear(); detail = -1; kit.tones(colours); kit.mood({ night: state.night, wet: driving && state.wet, air: driving ? air(state.night, state.wet) : colours.air }); shapes = kinds[state.city] ??= models(state.city);
+    hidden = driving ? (answer?.steps ?? []).map((s) => s.street) : [from, to].filter(Boolean).map((p) => p.name.toLowerCase());
     for (const id of ['trip', 'city', 'road']) if (map.getLayer(id)) map.removeLayer(id); // the style is compared layer by layer, and does not know these
-    map.setStyle(style({ colours, driving, small: small(), slow: driving ? NONE : slow, others: driving ? [] : (answer?.others ?? []).slice(0, small() ? 2 : 3).map((o) => o.line), hide }), { diff: true });
+    map.setMaxPitch(driving ? 88 : 80); map.setMaxZoom(driving ? 24 : 22);
+    map.setStyle(sheet(), { diff: true });
     if (driving && !map.getLayer('road')) map.addLayer(layer('road', floor), 'names');
     if (!map.getLayer('city')) map.addLayer(layer('city', scene), driving ? undefined : 'others edge');
     if (!map.getLayer('trip')) map.addLayer(layer('trip', top));
-    map.setVerticalFieldOfView(driving ? 46 : 36.87);
+    map.setVerticalFieldOfView(driving ? LENS[state.view] : 36.87);
     world = flat(answer ? answer.line[Math.floor(answer.line.length / 2)] : map.getCenter().toArray());
     if (answer) {
       const middle = answer.line.map(world.metres), lanes = driving && shift(middle, answer.clock, answer.road), { line: route, far, clock } = lanes || { line: middle, far: measure(middle), clock: answer.clock };
@@ -116,12 +140,13 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
         add(round, kit.band({ top: WHITE, half: edgeHalf, lift, gone, arrows: ahead }), 1); add(round, kit.band({ top: INK, half, lift, gone, arrows: ahead }), 2);
         add(thin, kit.band({ top: YELLOW, half, lift, gone, arrows: 'if(run<gone+9.||abs(across)>.74||mod(run+abs(across)*2.2,11.)>1.7)discard;' }), 3);
         city = town({ map, scene, kit, things, metres: world.metres, globe: world.globe, route, files: files(), floor, streets: streets(), road: answer.road, scale: size() });
+        weather();
       } else {
         // the trip lies on the city like a strip of card
         const down = { value: 0 };
         add(round, kit.band({ top: WHITE, half: edgeHalf, lift: down }), 1, top);
-        add(round, kit.band({ top: INK, side: colours.dark, half, lift, flat: false }), 2, top);
-        add(thin, kit.band({ top: WHITE, half: stripeHalf, lift, arrows: 'if(mod(run/half_,14.)>6.)discard;' }), 3, top);
+        add(round, kit.band({ top: state.night ? YELLOW : INK, side: colours.dark, half, lift, flat: false }), 2, top);
+        add(thin, kit.band({ top: state.night ? INK : WHITE, half: stripeHalf, lift, arrows: 'if(mod(run/half_,14.)>6.)discard;' }), 3, top);
       }
     } else trip = null;
     if (!driving) {
@@ -199,7 +224,7 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
   }
 
   // --- driving ---
-  let eye = null, before = 0;
+  let eye = null, before = 0, seen = null, turned = null; // seen: the last picture. turned: the one from before another camera was chosen, and when
   const heading = (d) => { const a = along(trip.route, trip.far, d - 9), b = along(trip.route, trip.far, d + 9); return Math.atan2(b.y - a.y, b.x - a.x); };
   /** The road under the trip after some metres. */
   const under = (d) => { let out = trip.road[0]; for (const r of trip.road) { if (r.from > d) break; out = r; } return out; };
@@ -210,8 +235,21 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
     if (Math.hypot(ahead.x - me.x, ahead.y - me.y) < 20) { goal.turn = eye?.turn ?? me.turn; goal.x = me.x + Math.cos(goal.turn) * 48; goal.y = me.y + Math.sin(goal.turn) * 48; }
     const u = eye ? 1 - Math.exp(-seconds * 1.6) : 1;
     eye = eye ? { x: mix(eye.x, goal.x, Math.min(1, u * 2)), y: mix(eye.y, goal.y, Math.min(1, u * 2)), turn: turnTo(eye.turn, goal.turn, u) } : goal;
-    map.jumpTo({ center: world.globe(eye.x, eye.y), zoom: s ? 18.6 : 19.2, pitch: 73, bearing: 90 - (eye.turn * 180) / Math.PI });
+    const bearing = 90 - (eye.turn * 180) / Math.PI; let to = { center: world.globe(eye.x, eye.y), zoom: s ? 18.6 : 19.2, pitch: 73, bearing };
+    if (state.view === 'seat') { // the driver sits on the right
+      const f = [Math.cos(me.turn), Math.sin(me.turn)], look = map.calculateCameraOptionsFromCameraLngLatAltRotation(world.globe(me.x + f[0] * 0.9 + f[1] * 0.35, me.y + f[1] * 0.9 - f[0] * 0.35), SEAT[state.who] * size(), bearing, 86.5);
+      to = { center: maplibre.LngLat.convert(look.center).toArray(), zoom: look.zoom, pitch: 86.5, bearing };
+    } else if (state.view === 'sky') { round_ += reduced ? 0 : seconds ? 0.12 : 0; to = { center: world.globe(me.x, me.y), zoom: s ? 17.2 : 17.9, pitch: 60, bearing: bearing + 40 * Math.sin((round_ * Math.PI) / 180) }; }
+    const u2 = turned && !reduced ? Math.min(1, (performance.now() - turned.at) / 1000) : 1;
+    if (u2 < 1) {
+      const v = u2 * u2 * (3 - 2 * u2), a = turned.from, b = to;
+      to = { center: [mix(a.center[0], b.center[0], v), mix(a.center[1], b.center[1], v)], zoom: mix(a.zoom, b.zoom, v), pitch: mix(a.pitch, b.pitch, v), bearing: a.bearing + ((((b.bearing - a.bearing) % 360) + 540) % 360 - 180) * v };
+      map.setVerticalFieldOfView(mix(a.lens, LENS[state.view], v));
+    } else if (turned) { turned = null; map.setVerticalFieldOfView(LENS[state.view]); }
+    seen = { ...to, lens: map.getVerticalFieldOfView() }; map.jumpTo(to);
   }
+  const SEAT = { ambulance: 2, fire: 2.45, cab: 1.4, everyone: 1.4 }; // metres from the road to the eyes
+  let round_ = 0;
 
   /** Shows the trip after some seconds of driving. Returns where the vehicle is. */
   function ride(seconds) {
@@ -239,17 +277,40 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
     };
     flow(hot ? 0 : d * 0.8, false); flow(reduced ? 0 : -(hot ? 2 : 7) * seconds, true);
     for (const [k, list] of Object.entries(lists)) things.fill(k, list);
-    things.fill(state.who, [{ x: me.x, y: me.y, z: 0.1, turn: me.turn, size: K }]);
+    things.fill(state.who, state.view === 'seat' && !turned ? [] : [{ x: me.x, y: me.y, z: 0.1, turn: me.turn, size: K * (state.view === 'sky' ? 1.6 : 1) }]);
+    if (glow) glow.show({ lamps: city.lamps.filter((l) => Math.hypot(l.x - me.x, l.y - me.y) < 420), eye: kit.uniforms.eye.value, wet: state.wet, own: { ...me, long: 5 * K }, urgent: hot, blink: kit.uniforms.blink.value,
+      cars: Object.entries(lists).flatMap(([k, list]) => { const long = LENGTH[k.replace('far ', '')] * K; return list.filter((c) => Math.hypot(c.x - me.x, c.y - me.y) < 330).map((c) => ({ x: c.x, y: c.y, turn: c.turn, long })); }) });
+    if (drops) { kit.uniforms.time.value = reduced ? 0 : (performance.now() / 1000) % 1000; drops.visible = d < trip.total; }
     const next = trip.steps.findIndex((s) => s.at > d + 4), s = trip.steps[next];
     if (s) {
-      const p = along(trip.route, trip.far, Math.min(s.at, d + 240)), where = world.globe(p.x, p.y), words = `${s.turn}|${s.street}|${long(s.at - d)}`;
+      const p = along(trip.route, trip.far, Math.min(s.at, d + (state.view === 'sky' && small() ? 100 : 240))), where = world.globe(p.x, p.y), words = `${s.turn}|${s.street}|${long(s.at - d)}`;
       turn ??= sign(where, 'turn', ''); turn.setLngLat(where);
       if (turn.words !== words) { turn.words = words; turn.getElement().firstElementChild.innerHTML = `${arrow(s.turn)}<span>${safe(s.street.toLowerCase() || 'a street without a name')}<br><small>${long(s.at - d)}</small></span>`; }
       hold(turn);
     } else if (turn) { turn.remove(); turn = null; }
-    return { d, at: world.globe(at.x, at.y), step: next < 0 ? trip.steps.length - 1 : Math.max(0, next - 1) };
+    return { d, at: world.globe(at.x, at.y), step: next < 0 ? trip.steps.length - 1 : Math.max(0, next - 1), next: s ? { turn: s.turn, street: s.street, at: s.at, metres: s.at - d } : null };
   }
   const arrow = (t) => `<svg viewBox="0 0 26 26" aria-hidden="true"${t === 'left' ? ' style="transform:scaleX(-1)"' : ''}><path d="${t === 'straight' ? 'M13 24V4M6 11l7-7 7 7' : t === 'back' ? 'M7 24V9a5 5 0 0 1 11 0v11M12 15l6 6 6-6' : 'M6 24V12h11M12 5l7 7-7 7'}" fill="none" stroke="${INK}" stroke-width="4"/></svg>`;
+
+  // --- the race on the plan ---
+  /** Shows where everybody is after some seconds. crowd: a hundred drivers who are shared out, instead of one vehicle on every way. null ends it. */
+  function race(seconds, crowd = false) {
+    if (seconds === null) { if (racers) top.remove(racers.body); racers = null; map.triggerRepaint(); return; }
+    if (!trip || state.driving) return;
+    if (!racers) {
+      const { answer } = state, line = (l) => { const m = l.map(world.metres); return { line: m, far: measure(m) }; };
+      const ways = [{ line: trip.route, far: trip.far, clock: trip.clock, minutes: answer.minutes, cars: answer.cars }, ...answer.others.map((o) => ({ ...line(o.line), minutes: o.minutes, cars: o.cars }))];
+      const list = field(ways, crowd), body = new THREE.InstancedMesh(shapes[crowd ? 'hatch' : state.who], kit.toy, list.length); body.frustumCulled = false; body.renderOrder = 9; top.add(body);
+      list.forEach((v, i) => body.setColorAt(i, rgb(v.way ? WHITE : YELLOW)));
+      racers = { ways, list, body };
+    }
+    const { ways, list, body } = racers, big = ((crowd ? 17 : 40) * (small() ? 0.8 : 1) * pixel.value) / 4; let n = 0;
+    list.forEach((v) => {
+      const w = ways[v.way], d = reached(w, seconds - v.start), here = d ?? (crowd ? null : seconds > 0 ? w.far.at(-1) : 0); if (here === null) return;
+      const p = along(w.line, w.far, here); spot.position.set(p.x, p.y, lift.value + 0.5); spot.rotation.set(0, 0, p.turn); spot.scale.setScalar(big); spot.updateMatrix(); body.setMatrixAt(n, spot.matrix); body.setColorAt(n++, (hues[v.way ? WHITE : YELLOW] ??= rgb(v.way ? WHITE : YELLOW)));
+    });
+    body.count = n; body.instanceMatrix.needsUpdate = body.instanceColor.needsUpdate = true; map.triggerRepaint();
+  }
 
   if (import.meta.env.DEV) Object.assign(window, { map, town: () => city?.counts, scenes: { scene, floor } });
   // Not 'load': that waits for every tile, and one late tile of the background would keep the trip and the buildings from being drawn.
@@ -260,16 +321,21 @@ export async function stage(node, { onpick, reduced = false, city: first, centre
     /** Any of who, driving, slow, answer, from and to. */
     show(change) {
       const old = state, next = { ...state, ...change };
-      if (Object.keys(next).every((k) => next[k] === old[k])) return;
-      state = next; draw();
+      const changed = Object.keys(next).filter((k) => next[k] !== old[k]); if (!changed.length) return;
+      if (next.driving && old.driving && changed.every((k) => ['night', 'wet', 'view'].includes(k))) {
+        if (next.view !== old.view && seen) turned = { from: seen, at: performance.now() };
+        state = next; if (next.night !== old.night || next.wet !== old.wet) relight();
+        return;
+      }
+      state = next; seen = turned = null; draw();
       if (next.driving) {
         eye = null; before = 0; const at = along(trip.route, trip.far, 0); camera3({ ...at, turn: heading(0) }, 0, 0);
         map.once('idle', () => { if (state === next) { city?.grow(at, true); map.triggerRepaint(); } });
       } else if (next.answer && (next.answer !== old.answer || old.driving)) frame(next.answer.line, true);
-      else if (next.city === old.city) raise(); // otherwise the map first moves to the other city
+      else if (next.city === old.city) { raise(); if (next.answer) minutes(next.answer); } // otherwise the map first moves to the other city
     },
     look: (centre, zoom = 12.2) => map.jumpTo({ center: centre, zoom, pitch: 50, bearing: 0 }),
-    ride,
+    ride, race,
     get counts() { return city?.counts; },
     remove() { clear(); renderer?.dispose(); map.remove(); }
   };

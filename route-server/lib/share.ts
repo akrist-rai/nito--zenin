@@ -102,3 +102,15 @@ export function pick(g: Graph, cost: Cost, ledger: Ledger, { start, end, at, who
   const counts = allocate(links, [{ trips: 1, routes }], DETOUR).counts as Record<string, number>;
   return shown(fit[Number(Object.keys(counts).find((n) => counts[n]))]);
 }
+
+/** How this rule would share out some trips that all leave in the same five minutes, as a number for each way.
+    It is told only what the page shows anyway, the roads of each way and its whole minutes, so it says nothing more about the speeds. */
+export function crowd(g: Graph, ways: { edges: number[]; minutes: number }[], trips = 100): number[] {
+  const links: Record<string, Link> = {}, routes: Record<string, string[]> = {};
+  ways.forEach(({ edges, minutes }, n) => {
+    const all = edges.reduce((s, e) => s + g.metres[e], 0) || 1;
+    routes[n] = edges.filter((e) => g.metres[e] > 0).map((e) => { links[e] ??= new Link((g.metres[e] / all) * minutes * 60, ROOM[g.header.kinds[g.kind[e]].replace('_link', '')] ?? 6, 0); return String(e); });
+  });
+  const counts = allocate(links, [{ trips, routes }], DETOUR).counts as Record<string, number>;
+  return ways.map((_, n) => counts[n]);
+}

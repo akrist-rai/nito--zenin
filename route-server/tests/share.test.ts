@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { allocate, Link } from '../../deployment-documentation/app/src/lib/allocation.js';
 import { spot, type Graph } from '../lib/graph.ts';
 import { quickest, drive, type Cost } from '../lib/search.ts';
-import { Ledger, enters, pick, ROOM } from '../lib/share.ts';
+import { Ledger, crowd, enters, pick, ROOM } from '../lib/share.ts';
 import { street, town } from './town.ts';
 
 // three ways from 0 to 1: straight, 10% longer over 2, and 60% longer over 3
@@ -97,4 +97,12 @@ test('the rule gives the same answers as controllers/coordination.py', async () 
     const road = Object.fromEntries(Object.entries(links as Record<string, [number, number, number]>).map(([k, v]) => [k, new Link(...v)]));
     expect(allocate(road, batches)).toMatchObject({ counts, overflow });
   }
+});
+
+test('a hundred trips that leave together are shared out, and nobody is sent far round', () => {
+  const ways = [[middle], [upper, street(g, 2, 1)], [lower, street(g, 3, 1)]].map((edges, n) => ({ edges, minutes: [10, 11, 60][n] }));
+  const cars = crowd(g, ways);
+  expect(cars.reduce((a, b) => a + b)).toBe(100);
+  expect(cars[0]).toBeGreaterThan(20); expect(cars[1]).toBeGreaterThan(20); expect(cars[2]).toBeLessThan(cars[1]);
+  expect(crowd(g, ways.slice(0, 1))).toEqual([100]);
 });

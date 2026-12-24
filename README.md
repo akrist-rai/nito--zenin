@@ -107,6 +107,7 @@ python scripts/map_app.py            # then open http://localhost:5190/map
 # optional: the real buildings, about 300 MB and 15 minutes for one city
 pip install -r requirements-buildings.txt
 python -m india.buildings bengaluru
+python -m india.sights bengaluru    # landmarks for the search, from the files of the line before
 ```
 
 Without bus readings in `output/india/` it uses assumed speeds and says so. The ambulance mode is not for real dispatch.

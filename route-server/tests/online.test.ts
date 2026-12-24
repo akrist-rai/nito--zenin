@@ -48,13 +48,13 @@ test('a way takes whole minutes and is drawn at one steady speed', async () => {
     const a = await ask(who), total = a.clock.at(-1), long = a.line.slice(1).map((p: any, i: number) => apart(a.line[i], p)), far = long.reduce((x: number, y: number) => x + y, 0);
     expect(a.steady).toBe(true); expect(total).toBe(a.minutes * 60); expect(a.clock).toHaveLength(a.line.length);
     let gone = 0; long.forEach((d: number, i: number) => { gone += d; expect(a.clock[i + 1]).toBeCloseTo((gone / far) * total, 1); });
-    for (const o of a.others) expect(Object.keys(o).sort()).toEqual(['km', 'line', 'minutes']);
+    for (const o of a.others) expect(Object.keys(o).sort()).toEqual([...(who === 'cab' ? ['cars'] : []), 'km', 'line', 'minutes']);
   }
 });
 
 test('nothing in the answer names a speed or a time below a minute', async () => {
   const a = await ask('cab');
-  expect(Object.keys(a).sort()).toEqual(['avoided', 'cleared', 'clock', 'keeps', 'km', 'line', 'minutes', 'offer', 'others', 'quickest', 'readings', 'road', 'shortest', 'status', 'steady', 'steps', 'who']);
+  expect(Object.keys(a).sort()).toEqual(['avoided', 'cars', 'cleared', 'clock', 'keeps', 'km', 'line', 'minutes', 'offer', 'others', 'quickest', 'readings', 'road', 'shortest', 'status', 'steady', 'steps', 'who']);
   expect(Object.keys(a.steps[0]).sort()).toEqual(['at', 'metres', 'oneway', 'street', 'turn']);
 });
 

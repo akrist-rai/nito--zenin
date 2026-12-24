@@ -7,7 +7,7 @@ import { apart, line, nearest, type Point, type Spot } from './graph.ts';
 import { allowed, crew, online, steady } from './online.ts';
 import { streets } from './roads.ts';
 import { drive, quickest, type Way } from './search.ts';
-import { Ledger, WHO, enters, pick, urgent, type Who } from './share.ts';
+import { Ledger, WHO, crowd, enters, pick, urgent, type Who } from './share.ts';
 
 class Wrong extends Error { constructor(readonly status: number, words: string) { super(words); } }
 type Offer = { city: string; way: Way; times: number[]; who: Who; keeps: boolean; made: number };
@@ -65,10 +65,14 @@ export const route = answer(async (r) => {
   if (q.go === true) { if (typeof q.trip === 'string') trips.stop(q.trip); trip = trips.start(g, way, times, who, keeps); }
   else memory.offers.set(offer, { city: q.city, way, times, who, keeps, made: now });
   const { first, line, clock: exact } = shape(g, way, times), sum = (w: Way, s = w.cost) => ({ minutes: minutes(s), km: km(metres(g, w)) });
+  const beside = others.slice(0, 3), shown = [way, ...beside];
+  // a hundred drivers who leave now: nobody is sent along a road that is being kept clear, unless every way has one
+  const shut = shown.map((w) => { const t = w === way ? times : enters(g, cost, w, now); return !urgent(who) && w.edges.some((e, i) => trips.kept(e, t[i], t[i + 1])); }), free = shown.filter((_, n) => !shut[n]), go = free.length ? free : [way];
+  const part = urgent(who) ? [] : crowd(g, go.map((w) => ({ edges: w.edges, minutes: minutes(w.cost) }))), hundred = (w: Way) => (urgent(who) ? {} : { cars: part[go.indexOf(w)] ?? 0 });
   return {
     offer, ...(trip && { trip }), who, keeps, steady: online(), ...sum(way), line, clock: online() ? steady(line, minutes(way.cost) * 60) : exact, steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })), road: under(g, way, first),
     quickest: sum(best), shortest: sum(short, drive(g, cost, short, now)), cleared, avoided: way === best ? [] : missing(g, best, way),
-    others: others.slice(0, 3).map((w) => ({ ...sum(w), line: shape(g, w, enters(g, cost, w, now)).line })),
+    ...hundred(way), others: beside.map((w, n) => ({ ...sum(w), ...hundred(w), ...(shut[n + 1] && { kept: true }), line: shape(g, w, enters(g, cost, w, now)).line })),
     readings: { at: flow?.readings ?? null, mode: mode(flow, now) }
   };
 });
@@ -85,7 +89,7 @@ export const start = answer(async (r) => {
 
 export const stop = answer(async (r) => { const { trip } = await body(r); return { stopped: [...memory.ledgers.values()].some((l) => l.stop(trip)) }; });
 
-const KINDS = ['area', 'neighbourhood', 'station', 'bus station', 'hospital', 'mall', 'college', 'fire station', 'street'];
+const KINDS = ['landmark', 'area', 'neighbourhood', 'station', 'bus station', 'hospital', 'mall', 'college', 'fire station', 'street'];
 export const search = answer(async (_, url) => {
   const { g, places } = await find(url.searchParams.get('city')), read = (k: string) => { const p = url.searchParams.get(k)?.split(',').map(Number); return point(p) ? p : null; };
   const at = read('at');

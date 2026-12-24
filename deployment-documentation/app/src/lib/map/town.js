@@ -17,7 +17,7 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
   const blocks = new Map(), roads = new Map(), done = kit.uniforms.done.value;
   let last = null, dead = false, busy = false;
   const tiles = (layer, filter) => map.querySourceFeatures('omt', { sourceLayer: layer, filter });
-  const web = net(metres), painted = new Map(), taken = new Set(road.map((r) => r[1])), crossings = []; let bridges = shade([]), cars = null, asking = new Set(), signals = [], clock = 0;
+  const web = net(metres), painted = new Map(), taken = new Set(road.map((r) => r[1])), crossings = []; let lamps = []; let bridges = shade([]), cars = null, asking = new Set(), signals = [], clock = 0;
   /** Is this spot within some metres of the trip? */
   const onRoute = (x, y, near = 13) => route.some((q, i) => { if (!i) return false; const p = route[i - 1], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) < near; });
 
@@ -114,7 +114,9 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
     }
     later(() => plant(last), 2);
   }
-  function furniture() { const all = [...painted.values()].map((t) => t.stand).filter(Boolean); for (const k of ['bush', 'lamp', 'lamps']) things.fill(k, all.flatMap((t) => t[k]).filter((t) => Math.hypot(t.x - last.x, t.y - last.y) < 460).map((t) => ({ ...t, z: 0 }))); signals = all.flatMap((t) => t.signal); }
+  /** Where the light of a lamp hangs, from its post. */
+  const heads = (sides) => (t) => sides.map((s) => ({ x: t.x - Math.sin(t.turn) * s * 2.1, y: t.y + Math.cos(t.turn) * s * 2.1 }));
+  function furniture() { const all = [...painted.values()].map((t) => t.stand).filter(Boolean); lamps = [...all.flatMap((t) => t.lamp).flatMap(heads([1])), ...all.flatMap((t) => t.lamps).flatMap(heads([1, -1]))]; for (const k of ['bush', 'lamp', 'lamps']) things.fill(k, all.flatMap((t) => t[k]).filter((t) => Math.hypot(t.x - last.x, t.y - last.y) < 460).map((t) => ({ ...t, z: 0 }))); signals = all.flatMap((t) => t.signal); }
 
   /** Which sides of a building look at a street: 2 a main road, 1 any other, 0 none, -1 another building. */
   const sides = (b) => b.rings[0].map((a, i, o) => {
@@ -206,6 +208,7 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
       const go = lights(crossings), near = signals.filter((s) => Math.hypot(s.x - me.x, s.y - me.y) < 480).map((s) => ({ ...s, z: 0, on: go(s.x, s.y, s.turn, clock, me) }));
       things.fill('go', near.filter((s) => s.on)); things.fill('halt', near.filter((s) => !s.on));
     },
+    get lamps() { return lamps; },
     get counts() { return { buildings: [...known.values()].reduce((s, t) => s + (t.all?.length ?? 0), 0), waiting: left(), soon: left(1), blocks: [...blocks.values()].filter((b) => b.up).length, trees: trees.size, streets: [...web.tiles.values()].flat().length, cars: cars ? [...cars.lines.values()].reduce((s, q) => s + q.list.length, 0) : 0 }; }
   };
 }

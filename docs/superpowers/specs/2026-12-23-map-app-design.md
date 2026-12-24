@@ -175,3 +175,8 @@ with their source), exact three.js effects within the look above.
 
 The 90-minute limit, the three-minute gap, the two-minute re-check, MapLibre under three.js, our own place search, `/map` as the
 address, keeping `/map` out of the published site, and turn bans left for later.
+
+## Added on 24 December (D84, D85)
+
+Night by the real sun, rain, three cameras, spoken turns and a siren on the drive. On the plan a race of every way, a hundred drivers
+who are shared out, landmarks in the search, and a trip as a link. Keys: `n` night, `r` rain, `c` camera, `v` voice, `s` siren.
