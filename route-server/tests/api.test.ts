@@ -52,6 +52,15 @@ test('a route says what road it runs on, and the streets of a tile can be drawn'
   expect((await ask('city=nowhere&tile=1-1')).status).toBe(503);
 });
 
+test('a way can be asked for and started in one question', async () => {
+  const q = { city: 'town', from: A, to: B, who: 'ambulance' }, a = await call('route', { ...q, go: true });
+  expect(a.trip).toBeString(); expect((await call('start', { offer: a.offer })).status).toBe(404); // it is under way already
+  const b = await call('route', { ...q, go: true, trip: a.trip });
+  expect(b.trip).not.toBe(a.trip); expect((await call('stop', { trip: a.trip })).stopped).toBe(false); // the new one took its place
+  expect((await call('stop', { trip: b.trip })).stopped).toBe(true);
+  expect((await call('route', q)).trip).toBeUndefined();
+});
+
 test('starting and stopping a trip', async () => {
   const a = await call('route', { city: 'town', from: A, to: B, who: 'ambulance' }), b = await call('start', { offer: a.offer });
   expect(b.trip).toBeString();
@@ -107,6 +116,6 @@ test('buildings come as a file, and only the files of a city can be asked for', 
   const ask = (q: string, host = 'localhost') => houses(new Request(`http://${host}/api/buildings?${q}`, { headers: { host } }));
   const good = await ask('city=town&tile=1-2');
   expect([good.status, good.headers.get('content-type'), await good.text()]).toEqual([200, 'application/octet-stream', 'abcd']);
-  for (const q of ['city=town&tile=9-9', 'city=town&tile=../secret', 'city=..&tile=secret', 'city=town', 'tile=tall']) expect((await ask(q)).status).toBe(404);
+  for (const q of ['city=town&tile=9-9', 'city=town&tile=../secret', 'city=..&tile=secret', 'city=town', 'tile=far-1-1']) expect((await ask(q)).status).toBe(404);
   expect((await ask('city=town&tile=1-2', 'evil.example')).status).toBe(403);
 });

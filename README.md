@@ -165,7 +165,7 @@ python -m pytest -q
 
 ## Data
 
-- **Buildings of the map app:** outlines, uses and names from [Overture Maps](https://docs.overturemaps.org/attribution/) (OpenStreetMap, Google and Microsoft outlines), heights from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/). Not part of this repository.
+- **Buildings of the map app:** outlines, uses, names, and the parts and roofs of landmarks from [Overture Maps](https://docs.overturemaps.org/attribution/) (OpenStreetMap, Google and Microsoft outlines), heights from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/). Not part of this repository.
 - **Streets:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [OpenMapTiles](https://openmaptiles.org/).
 - **Test networks:** [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks), donated for academic research only.
 - **Los Angeles speeds:** [METR-LA](https://zenodo.org/records/5724362), CC BY 4.0. One recorded hour is included for the website's landing page; the full dataset is not.

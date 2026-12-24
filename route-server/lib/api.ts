@@ -60,10 +60,13 @@ export const route = answer(async (r) => {
   const { way, best, others, cleared } = found, short = quickest(g, (e) => g.metres[e], start, end, 0, 1)!, times = enters(g, cost, way, now);
   for (const [id, o] of memory.offers) if (o.made < now - 1800) memory.offers.delete(id);
   const offer = crypto.randomUUID(), keeps = urgent(who) && (!online() || crew(q.crew));
-  memory.offers.set(offer, { city: q.city, way, times, who, keeps, made: now });
+  // Online the server runs in several copies that share no memory: a trip can be asked for and started in one question, so that no other copy has to know of it.
+  let trip: string | undefined;
+  if (q.go === true) { if (typeof q.trip === 'string') trips.stop(q.trip); trip = trips.start(g, way, times, who, keeps); }
+  else memory.offers.set(offer, { city: q.city, way, times, who, keeps, made: now });
   const { first, line, clock: exact } = shape(g, way, times), sum = (w: Way, s = w.cost) => ({ minutes: minutes(s), km: km(metres(g, w)) });
   return {
-    offer, who, keeps, steady: online(), ...sum(way), line, clock: online() ? steady(line, minutes(way.cost) * 60) : exact, steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })), road: under(g, way, first),
+    offer, ...(trip && { trip }), who, keeps, steady: online(), ...sum(way), line, clock: online() ? steady(line, minutes(way.cost) * 60) : exact, steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })), road: under(g, way, first),
     quickest: sum(best), shortest: sum(short, drive(g, cost, short, now)), cleared, avoided: way === best ? [] : missing(g, best, way),
     others: others.slice(0, 3).map((w) => ({ ...sum(w), line: shape(g, w, enters(g, cost, w, now)).line })),
     readings: { at: flow?.readings ?? null, mode: mode(flow, now) }

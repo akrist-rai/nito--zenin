@@ -19,10 +19,10 @@ const NONE = lines([]), KEPT = 380; // metres of road that are already clear in 
 const mix = (a, b, u) => a + (b - a) * u, turnTo = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 
 /** onpick: a tap on the map, as longitude and latitude. reduced: nothing moves by itself. */
-export async function stage(node, { onpick, reduced = false, centre }) {
+export async function stage(node, { onpick, reduced = false, city: first, centre }) {
   await Promise.all(['700 20px "NL Grot"', '700 20px "NL Type"'].map((f) => document.fonts.load(f)));
   const small = () => node.clientWidth < 700;
-  let state = { city: 'bengaluru', who: 'everyone', driving: false, slow: NONE, answer: null, from: null, to: null };
+  let state = { city: first, who: 'everyone', driving: false, slow: NONE, answer: null, from: null, to: null };
   const map = new maplibre.Map({
     container: node, attributionControl: false, maxPitch: 80, minZoom: 9.5, center: centre, zoom: 12.2, pitch: 50, canvasContextAttributes: { antialias: true }, dragRotate: true,
     style: style({ colours: look(false), driving: false, small: small(), slow: NONE, others: [], hide: [] })
@@ -130,25 +130,36 @@ export async function stage(node, { onpick, reduced = false, centre }) {
       if (from) { base([from.lon, from.lat], WHITE); sign([from.lon, from.lat], 'name', safe(brief(from.name)), [0, -8]); }
       if (to) { base([to.lon, to.lat], YELLOW); sign([to.lon, to.lat], 'name', safe(brief(to.name)), [0, -8]); }
     }
-    map.triggerRepaint();
+    map.triggerRepaint(); if (!driving && answer) fetchAhead();
   }
 
   /** The buildings of the plan: only the high ones from far away, all of them from close by. */
-  let detail = -1, asked = '';
-  async function raise() {
+  let detail = -1, tall = 0, fitting = false; // while the trip is being fitted into the picture nothing is built
+  const way = () => (state.answer?.line ?? [map.getCenter().toArray()]).filter((_, i) => i % 12 === 0), wide = (z) => (z < 13 ? 0.06 : 0.035); // degrees on each side of the trip
+  function raise(z = map.getZoom(), middle = map.getCenter().toArray()) {
     if (state.driving) return;
-    const z = map.getZoom(), now = z < 11.8 ? 0 : z < 14.2 ? 1 : 2, c = map.getCenter().toArray(), [x, y] = world.metres(c), more = { map, scene, kit, things, metres: world.metres, globe: world.globe };
-    if (now !== detail) { city?.drop(); city = now === 2 ? town({ ...more, reach: 2200, stretch: 1.3, files: files() }) : null; detail = now; asked = ''; }
+    const now = z < 11.8 ? 0 : z < 14.2 ? 1 : 2, [x, y] = world.metres(middle), more = { map, scene, kit, things, metres: world.metres, globe: world.globe }, high = z < 13 ? 2.4 : 1.8;
+    if (now !== detail || (now === 1 && high !== tall)) { city?.drop(); city = now === 2 ? town({ ...more, reach: 2200, files: files() }) : now ? town({ ...more, stretch: high }) : null; detail = now; tall = high; }
     if (now === 2) city.grow({ x, y });
-    const key = `${world.x0} ${Math.round(x / 1500)} ${Math.round(y / 1500)} ${Math.round(z)}`;
-    if (now !== 1 || key === asked) return;
-    asked = key;
-    const way = (state.answer?.line ?? [c]).filter((_, i) => i % 12 === 0), near = (b) => way.some((p) => Math.abs(p[0] - b.rings[0][0][0]) + Math.abs(p[1] - b.rings[0][0][1]) < (z < 13 ? 0.06 : 0.035));
-    const list = (await files().has()) ? (await files().tile('tall')).filter((b) => b.height > (z < 13 ? 20 : 15) && near(b)).sort((a, b) => b.height - a.height).slice(0, 4500) : (await towers(map, state.answer?.line ?? [c])).map((f) => ({ rings: [f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]].map((r) => r.slice(0, -1)), height: Number(f.properties.render_height), kind: 'flats', shops: 0, signs: [] }));
-    if (asked !== key || detail !== 1) return; // the map has moved on
-    city?.drop(); city = town({ ...more, reach: 12000, stretch: z < 13 ? 2.4 : 1.8, list }); city.grow({ x, y }); map.triggerRepaint();
+    if (now !== 1) return;
+    const line = way(), d = wide(z), mine = city, near = (b) => !state.answer || line.some((p) => Math.abs(p[0] - b.rings[0][0][0]) + Math.abs(p[1] - b.rings[0][0][1]) < d), want = files().far(line, state.answer ? d : d * 0.7), most = Math.max(500, Math.round(6000 / want.length));
+    // the files have the highest first
+    const some = (list) => list.filter((b) => b.height > (z < 13 ? 20 : 15) && near(b)).slice(0, most);
+    mine.keep([...want, 'map']);
+    Promise.all(want.map((name) => files().tile(name).then((list) => { if (city === mine) mine.add(name, some(list)); }))).then(async () => {
+      if (!files().none() || city !== mine) return;
+      const list = await towers(map, line); if (city !== mine) return;
+      mine.add('map', list.map((f) => ({ rings: [f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]].map((r) => r.slice(0, -1)), height: Number(f.properties.render_height), base: 0, kind: 'flats', shops: 0, signs: [] })));
+    });
   }
-  map.on('idle', () => { if (state.driving) return; const had = city?.counts.buildings; raise(); if (detail === 2 && city.counts.buildings !== had) map.triggerRepaint(); });
+  for (const when of ['idle', 'moveend']) map.on(when, () => { if (state.driving || fitting) return; const had = city?.counts.buildings; raise(); if (detail === 2 && city.counts.buildings !== had) map.triggerRepaint(); });
+  /** Asks for what will be drawn next, before it is needed: the high buildings along the trip, then the streets and houses where it starts. */
+  async function fetchAhead() {
+    const book = files(), roads = streets(), line = state.answer?.line; await Promise.all(book.far(way(), 0.035).map(book.tile));
+    if (!line || state.answer?.line !== line) return;
+    for (const name of roads.around(...line[0], 1250 / 111195)) roads.tile(name);
+    for (const name of book.around(...line[0], 1150 / 111195)) await book.tile(name);
+  }
 
   /** The minutes of each other way, where it is furthest from this one and no other sign stands. Needs the final camera. */
   function minutes({ line, others }) {
@@ -173,6 +184,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
     // turned towards the trip, so that it runs into the picture, but never so far that north is lost
     const steep = Math.abs(heading), side = Math.sign(heading), lean = steep <= 110 ? side * Math.min(38, steep * 0.55) : -side * Math.min(38, (180 - steep) * 0.55);
     let centre = [(Math.min(...points.map((p) => p[0])) + Math.max(...points.map((p) => p[0]))) / 2, (Math.min(...points.map((p) => p[1])) + Math.max(...points.map((p) => p[1]))) / 2], zoom = 16;
+    fitting = true;
     for (let i = 0; i < 14; i++) {
       map.jumpTo({ center: centre, zoom, pitch: 50, bearing: lean });
       const on = points.map((p) => map.project(p)), xs = on.map((p) => p.x), ys = on.map((p) => p.y), [l, r, t, d] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -182,7 +194,8 @@ export async function stage(node, { onpick, reduced = false, centre }) {
     }
     const goal = { center: centre, zoom, pitch: 50, bearing: lean };
     map.jumpTo(goal); if (state.answer) minutes(state.answer);
-    if (animate && !reduced) { map.jumpTo(now); map.easeTo({ ...goal, duration: 900 }); }
+    const glide = animate && !reduced; if (glide) map.jumpTo(now);
+    fitting = false; raise(goal.zoom, goal.center); if (glide) map.easeTo({ ...goal, duration: 900 });
   }
 
   // --- driving ---
@@ -190,14 +203,14 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   const heading = (d) => { const a = along(trip.route, trip.far, d - 9), b = along(trip.route, trip.far, d + 9); return Math.atan2(b.y - a.y, b.x - a.x); };
   /** The road under the trip after some metres. */
   const under = (d) => { let out = trip.road[0]; for (const r of trip.road) { if (r.from > d) break; out = r; } return out; };
-  /** Vehicles are drawn a little larger than real, on a phone more so. */
-  const size = () => (small() ? 1.45 : 1.25);
+  /** How much larger than real vehicles are drawn: not at all, only on a phone a little, where they would be too small to tell apart. */
+  const size = () => (small() ? 1.2 : 1);
   function camera3(me, d, seconds) {
-    const s = small(), ahead = along(trip.route, trip.far, Math.min(trip.total, d + (s ? 52 : 74))), goal = { x: ahead.x, y: ahead.y, turn: Math.atan2(ahead.y - me.y, ahead.x - me.x) };
-    if (Math.hypot(ahead.x - me.x, ahead.y - me.y) < 20) { goal.turn = eye?.turn ?? me.turn; goal.x = me.x + Math.cos(goal.turn) * 60; goal.y = me.y + Math.sin(goal.turn) * 60; }
+    const s = small(), ahead = along(trip.route, trip.far, Math.min(trip.total, d + (s ? 44 : 58))), goal = { x: ahead.x, y: ahead.y, turn: Math.atan2(ahead.y - me.y, ahead.x - me.x) };
+    if (Math.hypot(ahead.x - me.x, ahead.y - me.y) < 20) { goal.turn = eye?.turn ?? me.turn; goal.x = me.x + Math.cos(goal.turn) * 48; goal.y = me.y + Math.sin(goal.turn) * 48; }
     const u = eye ? 1 - Math.exp(-seconds * 1.6) : 1;
     eye = eye ? { x: mix(eye.x, goal.x, Math.min(1, u * 2)), y: mix(eye.y, goal.y, Math.min(1, u * 2)), turn: turnTo(eye.turn, goal.turn, u) } : goal;
-    map.jumpTo({ center: world.globe(eye.x, eye.y), zoom: s ? 18.35 : 18.85, pitch: 73, bearing: 90 - (eye.turn * 180) / Math.PI });
+    map.jumpTo({ center: world.globe(eye.x, eye.y), zoom: s ? 18.6 : 19.2, pitch: 73, bearing: 90 - (eye.turn * 180) / Math.PI });
   }
 
   /** Shows the trip after some seconds of driving. Returns where the vehicle is. */
@@ -226,7 +239,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
     };
     flow(hot ? 0 : d * 0.8, false); flow(reduced ? 0 : -(hot ? 2 : 7) * seconds, true);
     for (const [k, list] of Object.entries(lists)) things.fill(k, list);
-    things.fill(state.who, [{ x: me.x, y: me.y, z: 0.1, turn: me.turn, size: K * 1.22 }]);
+    things.fill(state.who, [{ x: me.x, y: me.y, z: 0.1, turn: me.turn, size: K }]);
     const next = trip.steps.findIndex((s) => s.at > d + 4), s = trip.steps[next];
     if (s) {
       const p = along(trip.route, trip.far, Math.min(s.at, d + 240)), where = world.globe(p.x, p.y), words = `${s.turn}|${s.street}|${long(s.at - d)}`;
@@ -239,8 +252,9 @@ export async function stage(node, { onpick, reduced = false, centre }) {
   const arrow = (t) => `<svg viewBox="0 0 26 26" aria-hidden="true"${t === 'left' ? ' style="transform:scaleX(-1)"' : ''}><path d="${t === 'straight' ? 'M13 24V4M6 11l7-7 7 7' : t === 'back' ? 'M7 24V9a5 5 0 0 1 11 0v11M12 15l6 6 6-6' : 'M6 24V12h11M12 5l7 7-7 7'}" fill="none" stroke="${INK}" stroke-width="4"/></svg>`;
 
   if (import.meta.env.DEV) Object.assign(window, { map, town: () => city?.counts, scenes: { scene, floor } });
-  await new Promise((done) => map.once('load', done));
-  draw();
+  // Not 'load': that waits for every tile, and one late tile of the background would keep the trip and the buildings from being drawn.
+  await new Promise((done) => map.once('style.load', done));
+  draw(); raise();
   return {
     map,
     /** Any of who, driving, slow, answer, from and to. */
@@ -252,6 +266,7 @@ export async function stage(node, { onpick, reduced = false, centre }) {
         eye = null; before = 0; const at = along(trip.route, trip.far, 0); camera3({ ...at, turn: heading(0) }, 0, 0);
         map.once('idle', () => { if (state === next) { city?.grow(at, true); map.triggerRepaint(); } });
       } else if (next.answer && (next.answer !== old.answer || old.driving)) frame(next.answer.line, true);
+      else if (next.city === old.city) raise(); // otherwise the map first moves to the other city
     },
     look: (centre, zoom = 12.2) => map.jumpTo({ center: centre, zoom, pitch: 50, bearing: 0 }),
     ride,

@@ -4,7 +4,7 @@ import { SHADE } from './print.js';
 
 const D = 1 / 111195, ring = (w, h, x = 0, y = 0) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => [77.6 + a * D, b * D]);
 const metres = ([lon, lat]) => [(lon - 77.6) / D, lat / D], house = (more = {}) => ({ rings: [ring(12, 9)], height: 9.4, kind: 'home', shops: 0, signs: [], ...more });
-const KINDS = ['home', 'flats', 'shop', 'mall', 'office', 'hotel', 'hospital', 'school', 'temple', 'mosque', 'church', 'station', 'shed', 'roof', 'public'];
+const KINDS = ['home', 'flats', 'shop', 'mall', 'office', 'hotel', 'hospital', 'school', 'temple', 'mosque', 'church', 'station', 'shed', 'roof', 'public', 'monument'];
 
 /** A file as india/buildings.py writes it. */
 function file(head, arrays) {
@@ -14,12 +14,15 @@ function file(head, arrays) {
   return out.buffer;
 }
 
+/** From each corner to the next, the bytes of all numbers apart. */
+const steps = (...lists) => new Uint8Array(lists.flatMap((l) => { const bytes = new Uint8Array(new Int32Array(l.map((v, i) => v - (l[i - 1] ?? 0))).buffer); return [0, 1, 2, 3].flatMap((k) => l.map((_, i) => bytes[4 * i + k])); }));
+
 test('a file gives the buildings back', () => {
-  const [a, b] = unpack(file({ count: 2, kinds: KINDS, signs: { 1: ['cafe one'] }, paint: { 0: '#FFC0CB' }, roof: {} }, [
-    ['first', new Uint32Array([0, 1, 2])], ['corner', new Uint32Array([0, 3, 6])], ['xy', new Int32Array([77600000, 0, 77600100, 0, 77600100, 100, 77600000, 0, 77600200, 0, 77600200, 200])],
-    ['height', new Uint32Array([94, 300])], ['kind', new Uint8Array([0, 1])], ['shops', new Uint8Array([0, 2])]]));
-  expect(a).toEqual({ rings: [[[77.6, 0], [77.6001, 0], [77.6001, 0.0001]]], height: 9.4, kind: 'home', shops: 0, signs: [], paint: '#FFC0CB', roof: undefined });
-  expect([b.height, b.kind, b.shops, b.signs]).toEqual([30, 'flats', 2, ['cafe one']]);
+  const [a, b] = unpack(file({ count: 2, kinds: KINDS, signs: { 1: ['cafe one'] }, paint: { 0: '#FFC0CB' }, up: { 1: [6.2, 0] }, rise: { 1: 4 } }, [
+    ['height', new Uint16Array([94, 300])], ['corner', new Uint16Array([3, 3])], ['ring', new Uint8Array([1, 1])], ['kind', new Uint8Array([0, 1])], ['shops', new Uint8Array([0, 2])],
+    ['step', steps([77600000, 77600100, 77600100, 77600000, 77600200, 77600200], [0, 0, 100, 0, 0, 200])]]));
+  expect(a).toMatchObject({ rings: [[[77.6, 0], [77.6001, 0], [77.6001, 0.0001]]], height: 9.4, kind: 'home', shops: 0, signs: [], paint: '#FFC0CB', base: 0 });
+  expect([b.height, b.kind, b.shops, b.signs, b.rise, b.base]).toEqual([30, 'flats', 2, ['cafe one'], 4, 6.2]); expect(b.of).toBe(a); expect(b.rings[0][2]).toEqual([77.6002, 0.0002]);
 });
 
 test('a building looks the same every time it is met, and keeps the colour that was mapped', () => {
@@ -51,6 +54,15 @@ test('a building is as high as it was measured', () => {
   for (const near of [false, true]) { const it = mason(); raise(it, plan(house({ height: 21.7, kind: 'office' }), metres), { near }); const z = it.done().wall.attributes.position.array.filter((_, i) => i % 3 === 2); expect(Math.max(...z)).toBeGreaterThanOrEqual(21.69); expect(Math.max(...z)).toBeLessThan(near ? 26 : 21.8); }
 });
 
+test('a part begins at its foot, ends at its top with its roof, and is painted like its building', () => {
+  const main = house({ height: 10, kind: 'office' });
+  for (const roof of [undefined, 'dome', 'gabled', 'skillion']) for (const near of [false, true]) {
+    const b = plan(house({ rings: [ring(6, 6, 3, 2)], height: 40, base: 10, of: main, kind: 'office', roof, bare: true }), metres), it = mason(); raise(it, b, { near, stretch: 2 });
+    const z = it.done().wall.attributes.position.array.filter((_, i) => i % 3 === 2); expect(Math.min(...z)).toBeCloseTo(20, 1); expect(Math.max(...z)).toBeCloseTo(80, 1);
+    expect(b.paint).toBe(plan(main, metres).paint); expect(b.style).toBe(plan(main, metres).style);
+  }
+});
+
 test('signs hang on the side of the street, never on the wall of a neighbour', () => {
   const b = plan(house({ kind: 'shop', shops: 1, signs: ['cafe one'] }), metres);
   expect(raise(mason(), b, { near: true, faces: [1, 0, -1, 0] }).length).toBe(1);
@@ -60,7 +72,7 @@ test('signs hang on the side of the street, never on the wall of a neighbour', (
 test('a tile is asked for once, and again after a failure', async () => {
   let n = 0, works = false; const l = library('x', async () => { n++; if (!works) throw new Error('off'); return { ok: false }; });
   expect(await l.tile('1-1')).toEqual([]); works = true; await l.tile('1-1'); await l.tile('1-1'); expect(n).toBe(2);
-  expect(l.around(77.6, 12.93, 0)).toHaveLength(1);
+  expect(l.none()).toBe(true); expect(l.around(77.6, 12.93, 0.02)[0]).toBe(l.around(77.6, 12.93, 0)[0]); expect(l.around(77.6, 12.93, 0)).toHaveLength(1); expect(l.far([[77.6, 12.93], [77.601, 12.93]], 0)).toEqual(['far-2930-1899']);
 });
 
 test('a piece of the city knows how far it reaches, with its shadow', () => {

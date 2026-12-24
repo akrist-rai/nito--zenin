@@ -104,7 +104,8 @@ site's street maps). three.js draws on top of it: the tilted city, buildings alo
 moving along it at the forecast speed. three.js loads only on this page.
 
 Changed since: buildings are drawn from real outlines and heights (D78), and the drive runs on the city's own streets with lanes,
-junctions and traffic that keeps left (D79).
+junctions and traffic that keeps left (D79). Landmarks are drawn from their mapped parts, large buildings in the levels that were
+measured, and vehicles at their true size (D82). The city is chosen in the panel, not on the sign.
 
 ```
 +--------------------------------------------------+

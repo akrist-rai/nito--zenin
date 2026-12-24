@@ -13,7 +13,7 @@ const g = town([[77.6, 12.97], [77.62, 12.97], [77.61, 12.98], [77.59, 12.97], [
   { from: 3, to: 0, name: 'West Road' }, { from: 1, to: 4, name: 'East Road' }, { from: 0, to: 1, name: 'Straight Road' }, { from: 0, to: 2, name: 'Upper Road' }, { from: 2, to: 1, name: 'Upper Road' }
 ]);
 const now = Math.floor(Date.now() / 1000), A = [77.592, 12.97], B = [77.628, 12.97];
-const tile = (text: string) => new Uint8Array(gzipSync(text)), tiles: Record<string, Uint8Array> = { tall: tile('high ones'), '1-2': tile('low ones') };
+const tile = (text: string) => new Uint8Array(gzipSync(text)), tiles: Record<string, Uint8Array> = { 'far-1-1': tile('high ones'), '1-2': tile('low ones') };
 let asked: string[] = [], host: ReturnType<typeof Bun.serve>;
 
 beforeAll(async () => {
@@ -82,6 +82,6 @@ test('buildings come out of one file for the city, and stay packed on the way', 
   asked = [];
   const r = await get('houses', 'city=hamlet&tile=1-2'); expect(r.status).toBe(200); expect(r.headers.get('cache-control')).toContain('public');
   expect(Buffer.from(Bun.gunzipSync(new Uint8Array(await r.arrayBuffer()))).toString()).toBe('low ones');
-  const first = asked.length; expect((await get('houses', 'city=hamlet&tile=tall')).status).toBe(200); expect(asked.length).toBe(first + 1); // the list is read once
+  const first = asked.length; expect((await get('houses', 'city=hamlet&tile=far-1-1')).status).toBe(200); expect(asked.length).toBe(first + 1); // the list is read once
   for (const q of ['city=hamlet&tile=9-9', 'city=nowhere&tile=1-2', 'city=../x&tile=1-2', 'city=hamlet&tile=constructor']) expect((await get('houses', q)).status).toBe(404);
 });

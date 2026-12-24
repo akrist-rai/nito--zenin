@@ -1,4 +1,4 @@
-// The buildings of a city, one file for every map tile of level 15 and one with all the high ones, as written by india/buildings.py.
+// The buildings of a city, one file for every map tile of level 15 and one of level 12 with only the high ones, as written by india/buildings.py.
 // Online they lie in one file for each city on a file host, packed tile by tile, and only the asked part is read, see scripts/online.py.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -24,7 +24,7 @@ async function list(url: string): Promise<List | null> {
 
 /** Null for a tile without buildings, and for every name that is not one of ours. */
 export async function buildings(city: string | null, tile: string | null): Promise<Tile> {
-  if (!/^[a-z]+$/.test(city ?? '') || !/^(\d{1,6}-\d{1,6}|tall)$/.test(tile ?? '')) return null;
+  if (!/^[a-z]+$/.test(city ?? '') || !/^(far-)?\d{1,6}-\d{1,6}$/.test(tile ?? '')) return null;
   const host = process.env.BUILDINGS_URL;
   if (!host) return readFile(/*turbopackIgnore: true*/ join(BUILDINGS(), city!, `${tile}.tile`)).then((b) => new Uint8Array(b), () => null);
   if (!(await cities()).includes(city!)) return null; // odd names are not worth a question

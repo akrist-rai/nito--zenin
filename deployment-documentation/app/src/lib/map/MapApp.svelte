@@ -2,7 +2,7 @@
   import '#lib/posters.css';
   import { onMount } from 'svelte';
   import Search from './Search.svelte';
-  import { asker, help, question } from './ask.js';
+  import { asker, begin, help, question } from './ask.js';
   import { long, riding, say, stands, urgent } from './words.js';
 
   const CITIES = {
@@ -11,7 +11,7 @@
   };
   const WHO = ['ambulance', 'fire', 'cab', 'everyone'], AGAIN = 120; // seconds between two looks for a better way
 
-  let city = $state('bengaluru'), who = $state('everyone'), from = $state.raw(null), to = $state.raw(null), open = $state.raw([]);
+  let city = $state('bengaluru'), who = $state('everyone'), from = $state.raw(null), to = $state.raw(null), open = $state.raw(Object.keys(CITIES));
   let answer = $state.raw(null), problem = $state(''), waiting = $state(false), off = $state(false), slow = $state.raw(null);
   let trip = $state(null), gone = $state(0), step = $state(0), pace = $state(1), better = $state.raw(null), here = $state.raw(null);
   let stage = $state.raw(null), blind = $state(false), end = 'from', node;
@@ -27,17 +27,20 @@
       const code = new URLSearchParams(location.hash.slice(1)).get('crew');
       if (code) { localStorage.setItem('crew', code); history.replaceState(history.state, '', location.pathname); }
       crew = localStorage.getItem('crew') ?? undefined;
-    } catch { /* no storage: no code */ }
+      if (CITIES[localStorage.getItem('city')]) city = localStorage.getItem('city');
+    } catch { /* no storage: no code, and the first city */ }
     (async () => {
       const cities = await question('status');
       if (gone) return;
-      off = !!cities.off; open = cities.error ? [] : Object.keys(cities).filter((k) => CITIES[k]);
-      if (open.length && !open.includes(city)) city = open[0];
+      off = !!cities.off; if (cities.error) return;
+      open = Object.keys(CITIES).filter((k) => cities[k]);
+      if (open.length && !open.includes(city)) move(open[0]);
     })();
     let shown;
-    import('./stage.js').then((m) => { shown = city; return m.stage(node, { onpick: tap, reduced, centre: CITIES[city].at }); }).then((s) => {
+    import('./stage.js').then((m) => { shown = city; return m.stage(node, { onpick: tap, reduced, city, centre: CITIES[city].at }); }).then((s) => {
       made = s; if (gone) return s.remove();
-      stage = s; if (city !== shown) s.look(CITIES[city].at); // another city was chosen while the map was loading
+      if (city !== shown) go(s); // another city was chosen while the map was loading
+      stage = s;
     }).catch((e) => { console.error(e); blind = true; });
     const leave = () => trip && navigator.sendBeacon('/api/stop', JSON.stringify({ trip }));
     addEventListener('pagehide', leave);
@@ -61,7 +64,13 @@
   });
   $effect(() => { stage?.show({ city, who, from, to, answer, driving: trip !== null && !!answer, slow: slow ?? { type: 'FeatureCollection', features: [] } }); });
 
-  function move(name) { if (name === city) return; city = name; from = to = null; stage?.look(CITIES[name].at); }
+  /** The map is told of the city before it goes there, so that it asks for the right buildings. */
+  const go = (s) => { s?.show({ city, from: null, to: null, answer: null }); s?.look(CITIES[city].at); };
+  function move(name) {
+    if (name === city) return;
+    city = name; from = to = null; go(stage);
+    try { localStorage.setItem('city', name); } catch { /* no storage: asked again next time */ }
+  }
   async function tap(at) {
     const now = city, found = await question(`search?${new URLSearchParams({ city, at: at.join() })}`), p = found[0];
     if (now !== city || trip !== null) return;
@@ -72,17 +81,15 @@
   }
 
   // --- the trip ---
-  let starting = false;
-  async function start(offer = answer.offer, next = null) {
+  let starting = $state(false);
+  async function start(next = answer, place = from) {
     if (starting) return;
     const shown = answer; starting = true;
-    const s = await question('start', { offer, ...(trip && { trip }) });
+    const s = await begin(next, { city, who, from: spot(place), to: spot(to), crew }, trip);
     starting = false;
     if (answer !== shown) { if (s.trip) question('stop', { trip: s.trip }); return; } // another way was asked for meanwhile
-    if (s.status === 404) return again(); // it was on the page for too long
     if (s.error) { problem = s.error; return; }
-    if (next) answer = next;
-    problem = ''; better = null; gone = 0; step = 0; trip = s.trip;
+    answer = s.answer; problem = ''; better = null; gone = 0; step = 0; trip = s.trip;
   }
   function stop() { if (trip) question('stop', { trip }); trip = better = null; gone = 0; pace = 1; again(); }
   /** A way can be started once, and it ages: work it out anew. */
@@ -115,10 +122,10 @@
   $effect(() => { if (better && gone > better.until) better = null; });
   /** The car has moved on since the offer, so the way is worked out again from where it is. */
   async function take() {
-    const mine = trip, a = await question('route', { city, who, from: here, to: spot(to), trip: mine });
+    const mine = trip, at = { lon: here[0], lat: here[1] }, a = await question('route', { city, who, from: here, to: spot(to), trip: mine });
     if (trip !== mine) return;
     better = null;
-    if (a.error) problem = a.error; else start(a.offer, a);
+    if (a.error) problem = a.error; else start(a, at);
   }
 </script>
 
@@ -126,6 +133,10 @@
   <div class="trip">
     {#if trip}<span>to</span><b>{to.name.toLowerCase()}</b>
     {:else}
+      {#if open.length > 1}<span class="in">in</span>
+      <div class="cities" role="group" aria-label="City">
+        {#each open as c (c)}<button type="button" aria-pressed={city === c} onclick={() => move(c)}>{CITIES[c].name.toLowerCase()}</button>{/each}
+      </div>{/if}
       <Search label="from" {city} {who} value={from} onpick={(p) => { from = p; end = 'to'; }} onfocus={() => (end = 'from')} />
       <Search label="to" {city} {who} near={spot(from)} value={to} onpick={(p) => (to = p)} onfocus={() => (end = 'to')} />
     {/if}
@@ -158,13 +169,13 @@
     {#if trip}
       <button type="button" class="big full" onclick={stop}>{there ? 'done' : 'stop'}</button>
       {#if !there}<button type="button" class="pace" aria-pressed={pace > 1} onclick={() => (pace = pace > 1 ? 1 : 8)}>8 times as fast</button>{/if}
-    {:else if answer && !blind}<button type="button" class="big full" onclick={() => start()}>{answer.keeps ? 'start, clear the road' : 'start'}</button>{/if}
+    {:else if answer && !blind}<button type="button" class="big full" disabled={starting} onclick={() => start()}>{starting ? 'starting' : answer.keeps ? 'start, clear the road' : 'start'}</button>{/if}
   </div>
   <div class="plot">
     <div class="view" bind:this={node} role="application" aria-label="Map of {CITIES[city].name}"></div>
-    {#if blind}<p class="blind">this browser cannot draw the map. the way is in the list.</p>{/if}
+    {#if blind}<p class="blind">this browser cannot draw the map. the way is in the list.</p>{:else if !stage}<p class="blind">drawing {CITIES[city].name.toLowerCase()} …</p>{/if}
     <div class="plate">
-      {#if open.length > 1 && !trip}<select aria-label="City" value={city} onchange={(e) => move(e.currentTarget.value)}>{#each open as c (c)}<option value={c}>{CITIES[c].name}</option>{/each}</select>{:else}<strong>{CITIES[city].name}</strong>{/if}
+      <strong>{CITIES[city].name}</strong>
       <span>India</span><small>{CITIES[city].where}</small>
     </div>
     {#if !trip && !blind}<p class="legend">{#if slow?.features.length}<span><i class="slow"></i>under 60% of free speed</span>{/if}<span><i class="green"></i>green</span></p>{/if}
@@ -181,6 +192,8 @@
   .map :global(.plot canvas) { inset: auto; }
   .trip { z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: baseline; font: 700 clamp(24px, min(2.5vw, 4.6svh), 46px)/1.1 var(--g); letter-spacing: -.05em; }
   .trip > span { opacity: .62; } .trip > b { border-bottom: 3px solid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cities { display: flex; flex-wrap: wrap; gap: 2px .3em; margin-left: -4px; font-size: clamp(14px, min(1.27vw, 2.5svh), 26px); }
+  .cities button { padding: 0 4px; background: none; border: 0; color: inherit; font: inherit; letter-spacing: -.045em; line-height: 1.32; cursor: pointer; } .cities button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .cities [aria-pressed=true] { background: #DDEB3A; color: #141414; }
   h1 { margin-top: .3em !important; } em { margin-top: .1em; }
   .marks li { display: flex; justify-content: space-between; gap: 10px; } .marks i { font-style: normal; white-space: nowrap; } .marks span { overflow: hidden; text-overflow: ellipsis; } .marks .now span { background: #DDEB3A; }
   .marks { margin-top: 12px; }
@@ -188,9 +201,7 @@
   .better { align-self: flex-start; margin-top: 12px; padding: 9px 12px; background: #DDEB3A; color: #141414 !important; border: 4px solid #141414; text-align: left; font: 700 17px/1.2 var(--g); letter-spacing: -.02em; }
   .foot { display: flex; align-items: center; gap: 18px; } .foot .full { background: var(--fg); color: var(--bg); border-color: var(--fg); }
   .pace { margin-top: 14px; padding: 0 4px; background: none; border: 0; font: 700 17px/1.4 var(--g); letter-spacing: -.02em; } .pace:hover { text-decoration: underline; text-underline-offset: 4px; } .pace[aria-pressed=true] { background: #DDEB3A; color: #141414; }
-  .plate { z-index: 3; pointer-events: auto !important; }
-  .plate select { appearance: none; padding: 0; background: none; border: 0; border-bottom: 3px dotted; border-radius: 0; color: inherit; cursor: pointer; text-align: center; text-align-last: center; font: 700 clamp(22px, 2.9vw, 46px)/1 var(--g); text-transform: uppercase; }
-  .plate option { font-size: 18px; }
+  .plate { z-index: 3; }
   .legend { position: absolute; z-index: 3; right: 0; bottom: 0; display: flex; gap: 18px; margin: 0; padding: 9px 14px 8px; background: #F0EDE3; color: #141414; font: 700 13px/1 var(--t); }
   .legend i { display: inline-block; width: 26px; height: 6px; margin-right: 7px; vertical-align: 2px; background: var(--other); } .legend .green { height: 12px; vertical-align: -1px; background: repeating-linear-gradient(135deg, var(--tone) 0 1.5px, var(--ground) 1.5px 5px); }
   .blind { position: absolute; inset: 40% 12% auto; margin: 0; font: 700 18px/1.4 var(--t); color: #141414; }
@@ -207,11 +218,11 @@
   @media (min-width: 701px) and (orientation: landscape), (min-width: 1001px) { :global(.top.dark:has(+ .map) .home) { position: absolute; right: calc(64vw + 12px); top: 14px; } }
   @media (max-width: 1000px) and (orientation: portrait), (max-width: 700px) {
     .map { height: 100svh; min-height: 620px; padding: 48px 16px 14px; overflow: hidden; } .map > * { max-width: none; }
-    .map .trip { order: -3; font-size: 26px; } .map .plot { order: -2; flex: 1 1 0; width: auto; height: auto; min-height: 0; margin: 12px -16px 10px; }
+    .map .trip { order: -3; font-size: 26px; } .trip > .in { display: none; } .cities { grid-column: 1 / -1; justify-content: space-between; font-size: 16.5px; } .map .plot { order: -2; flex: 1 1 0; width: auto; height: auto; min-height: 0; margin: 12px -16px 10px; }
     .map h1 { order: -1; display: flex; align-items: flex-end; gap: 10px; margin: 0 !important; padding-top: 4px; font-size: 25px; line-height: .95; } .map h1 :global(br) { display: none; } .map em { margin: 0 0 0 -.04em; font-size: 80px; }
     .map .say { margin-top: 8px; } .driving .say { display: none; } .marks { margin-top: 8px; } .marks li + li { display: none; } .switches { justify-content: space-between; margin-top: 8px !important; } .warn { margin-top: 8px; }
     .foot .full { flex: 1; margin-top: 10px; padding: 11px; font-size: 23px; } .map .credit { padding-top: 8px; font-size: 10.5px; }
-    .map .plate { left: auto; right: 12px; padding: 5px 9px 4px; } .plate strong, .plate select { font-size: 17px !important; } .plate span, .plate small { display: none !important; } .driving .plate { display: none; }
+    .map .plate { left: auto; right: 12px; padding: 5px 9px 4px; } .plate strong { font-size: 17px !important; } .plate span, .plate small { display: none !important; } .driving .plate { display: none; }
     .legend { gap: 10px; padding: 6px 9px 5px; font-size: 11px; } .legend i { width: 18px; } .map :global(.sign .board) { border-width: 3px; font-size: 13px; } .map :global(.sign.turn .board) { font-size: 14px; }
   }
 </style>

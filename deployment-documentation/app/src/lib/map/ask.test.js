@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { asker, help } from './ask.js';
+import { asker, begin, help } from './ask.js';
 
 const later = () => { let done; const p = new Promise((r) => (done = r)); return { p, done }; };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -26,3 +26,15 @@ test('dropping the question drops its answer', async () => {
 });
 
 test('a stranger is not sent to a terminal', () => { expect(help('localhost')).toContain('python'); expect(help('map.example')).toBe('try again in a minute.'); });
+
+// Online the server runs in several copies, and a way that one of them offered is unknown to the others
+test('a trip starts even when the server no longer knows the way', async () => {
+  const asked = [], send = async (url, { body }) => { asked.push([url, JSON.parse(body)]); return url === '/api/start' ? reply({ error: 'This route is too old. Ask again.' }, 404) : reply({ trip: 'b', minutes: 9 }); };
+  expect(await begin({ offer: 'x', minutes: 8 }, { city: 'delhi', who: 'cab' }, 'old', send)).toEqual({ trip: 'b', answer: { trip: 'b', minutes: 9 } });
+  expect(asked).toEqual([['/api/start', { offer: 'x', trip: 'old' }], ['/api/route', { city: 'delhi', who: 'cab', trip: 'old', go: true }]]);
+});
+test('a way the server knows is started as it was shown', async () => {
+  const shown = { offer: 'x', minutes: 8 };
+  expect(await begin(shown, {}, null, async () => reply({ trip: 'a' }))).toEqual({ trip: 'a', answer: shown });
+  expect(await begin(shown, {}, null, async () => reply({ error: 'The route server ran into a problem.' }, 500))).toEqual({ error: 'The route server ran into a problem.', status: 500 });
+});

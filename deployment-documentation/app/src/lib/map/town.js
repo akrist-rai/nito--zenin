@@ -10,10 +10,10 @@ const rings = (f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] :
 const paths = (f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []);
 
 /** kit: the shaders. metres and globe: longitude and latitude to metres and back. route: the trip in metres, or null for the plan, which has no trees and no traffic.
-    reach: how far buildings are drawn. stretch: how much taller than real. files: the buildings of the city, those of the map if it has none. list: these buildings and no others.
+    reach: how far buildings are drawn. stretch: how much taller than real. files: the buildings of the city, those of the map if it has none. Without files only what is given to `add` is drawn.
     floor: the scene for what lies flat on the ground. streets: the street files of the city. road: the streets of the trip, as the route server names them, and scale: how much larger than real vehicles are drawn. */
-export function town({ map, scene, kit, things, metres, globe, floor = null, streets = null, road = [], scale = 1, route = null, reach = 1150, stretch = 1, files = null, list = null }) {
-  const known = new Map(), trees = new Map(), jobs = [];
+export function town({ map, scene, kit, things, metres, globe, floor = null, streets = null, road = [], scale = 1, route = null, reach = 1150, stretch = 1, files = null }) {
+  const known = new Map(), trees = new Map(), queue = [[], [], []];
   const blocks = new Map(), roads = new Map(), done = kit.uniforms.done.value;
   let last = null, dead = false, busy = false;
   const tiles = (layer, filter) => map.querySourceFeatures('omt', { sourceLayer: layer, filter });
@@ -26,12 +26,21 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
   const half = Math.min(9, Math.max(4, ...road.map((r) => r[3])) / 2);
   /** A building over the road or on it, such as a metro station or its entrance: it would hide the trip and is left out. */
   const over = (b) => steps.some((p) => Math.abs(p[0] - b.x) < b.reach + half && Math.abs(p[1] - b.y) < b.reach + half && (inside(p, b.rings[0]) || Math.hypot(p[0] - b.x, p[1] - b.y) < half - 0.5));
-  // work that would hold up the picture is cut in pieces: a few milliseconds of it before each picture
-  function later(job) {
-    jobs.push(job); if (busy) return;
-    const go = () => { if (dead) return; const end = performance.now() + 6; while (jobs.length && performance.now() < end) jobs.shift()(); map.triggerRepaint(); if (jobs.length) requestAnimationFrame(go); else busy = false; };
+  // Work that would hold up the picture is cut in pieces: a few milliseconds of it before each picture. turn: 0 what is near the driver, 1 what is further away, 2 what only fills the distance.
+  const left = (upTo = 2) => queue.slice(0, upTo + 1).reduce((n, q) => n + q.length, 0);
+  let opening = true; // until everything stood once, there is little to look at and more of each picture goes into building
+  function later(job, turn = 0) {
+    queue[turn].push(job); if (busy) return;
+    const go = () => {
+      if (dead) return;
+      const start = performance.now(), spent = () => performance.now() - start;
+      while (left() && spent() < (left(1) ? (opening ? 40 : 10) : opening ? 16 : 6)) queue.find((q) => q.length).shift()();
+      map.triggerRepaint(); if (left()) requestAnimationFrame(go); else { busy = false; opening &&= !known.size || ![...known.values()].every((t) => t.all); }
+    };
     busy = true; requestAnimationFrame(go);
   }
+  /** Is this file or tile one of those around the driver? */
+  const close = (book, name) => !!last && book.around(...globe(last.x, last.y), (NEAR + 60) / 111195).includes(name);
   function put(built, far) {
     const { wall, edge } = built.done(), end = far ? 'Far' : '', parts = [new THREE.Mesh(wall, kit[`wall${end}`]), new THREE.LineSegments(edge, kit[`edge${end}`]), new THREE.Mesh(wall, kit[`wallShade${end}`])];
     parts.forEach((o, i) => { o.renderOrder = [5, 6, 8][i]; scene.add(o); });
@@ -41,23 +50,27 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
 
   const block = (v) => Math.floor(v / BLOCK), key = (i, j) => i * 100003 + j;
   function note(map, k, b) { const l = map.get(k); if (l) l.push(b); else map.set(k, [b]); }
-  /** Plain buildings of one file, some hundred at a time. */
+  /** The buildings of one file. First it is only worked out where they are, for the detailed ones near the driver; then they are drawn plainly, some hundred at a time. A part goes where its building goes. */
   function stock(name, raw) {
     const mine = known.get(name); if (!mine || mine.all) return;
-    raw = together(raw); const some = 250, all = [], own = new Map(), lots = new Map(), now = () => known.get(name) === mine;
-    for (let i = 0; i < raw.length; i += some) later(() => {
+    raw = together(raw); const all = [], own = new Map(), lots = new Map(), now = () => known.get(name) === mine;
+    const turn = route && !close(files, name) ? 1 : 0;
+    for (let i = 0; i < raw.length; i += 600) later(() => {
       if (!now()) return;
-      const it = mason();
-      for (const r of raw.slice(i, i + some)) {
-        const b = plan(r, metres); if (!b || (route && over(b))) continue;
-        all.push(b); raise(it, b, { stretch }); if (!route) continue;
+      for (const r of raw.slice(i, i + 600)) {
+        const b = plan(r, metres); if (!b) continue;
+        b.main = r.of ? plan(r.of, metres) ?? b : b; if (route && (over(b) || (b.main !== b && over(b.main)))) continue;
+        all.push(b); if (!route) continue;
         note(own, key(block(b.x), block(b.y)), b);
         const xs = b.rings[0].map((p) => p[0]), ys = b.rings[0].map((p) => p[1]);
         for (let x = Math.floor(Math.min(...xs) / LOT); x <= Math.max(...xs) / LOT; x++) for (let y = Math.floor(Math.min(...ys) / LOT); y <= Math.max(...ys) / LOT; y++) note(lots, key(x, y), b);
       }
-      if (!it.empty) mine.parts.push(...put(it, true));
-    });
-    later(() => { if (now()) { Object.assign(mine, { all, own, lots }); if (route) surround(); } });
+    }, turn);
+    later(() => {
+      if (!now()) return;
+      Object.assign(mine, { all, own, lots }); if (route) surround();
+      for (let i = 0; i < all.length; i += 250) later(() => { if (!now()) return; const it = mason(); for (const b of all.slice(i, i + 250)) raise(it, b, { stretch }); if (!it.empty) mine.parts.push(...put(it, true)); }, 2);
+    }, turn);
   }
 
   /** Where the streets run near the driver: 2 a main road, 1 any other. */
@@ -77,7 +90,7 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
     const at = globe(last.x, last.y), want = streets.around(...at, 1250 / 111195), near = streets.around(...at, 560 / 111195); let less = false;
     for (const name of [...web.tiles.keys()]) if (!want.includes(name)) { web.drop(name); unpaint(name); less = true; }
     if (less) spread();
-    for (const name of want) if (!web.has(name) && !asking.has(name)) { asking.add(name); streets.tile(name).then((t) => { asking.delete(name); if (dead || !t) return; later(() => { web.add(name, t); if (!asking.size) { spread(); ready(); } }); }); }
+    for (const name of want) if (!web.has(name) && !asking.has(name)) { asking.add(name); streets.tile(name).then((t) => { asking.delete(name); if (dead || !t) return; later(() => { web.add(name, t); if (!asking.size) { spread(); ready(); } else if (!roads.size && streets.around(...at, (NEAR + 60) / 111195).every((n) => web.has(n))) { spread(); pave(); surround(); } }, close(streets, name) ? 0 : 1); }); }
     for (const name of [...painted.keys()]) if (!near.includes(name)) unpaint(name);
     furniture(); if (!asking.size) ready();
   }
@@ -99,14 +112,14 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
       painted.set(name, { stand: null });
       later(() => { const mine = painted.get(name); if (!mine) return; const { geometry, stand } = paint(web, name, bridges); mine.stand = stand; if (geometry) { mine.mesh = new THREE.Mesh(geometry, kit.ground); mine.mesh.frustumCulled = false; mine.mesh.renderOrder = 1.6; floor.add(mine.mesh); } furniture(); });
     }
-    later(() => plant(last));
+    later(() => plant(last), 2);
   }
   function furniture() { const all = [...painted.values()].map((t) => t.stand).filter(Boolean); for (const k of ['bush', 'lamp', 'lamps']) things.fill(k, all.flatMap((t) => t[k]).filter((t) => Math.hypot(t.x - last.x, t.y - last.y) < 460).map((t) => ({ ...t, z: 0 }))); signals = all.flatMap((t) => t.signal); }
 
   /** Which sides of a building look at a street: 2 a main road, 1 any other, 0 none, -1 another building. */
   const sides = (b) => b.rings[0].map((a, i, o) => {
     const c = o[(i + 1) % o.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, out = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l], mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], at = (d) => [mid[0] + out[0] * d, mid[1] + out[1] * d];
-    const hit = (d) => { const p = at(d), k = key(Math.floor(p[0] / LOT), Math.floor(p[1] / LOT)); for (const t of known.values()) for (const q of t.lots?.get(k) ?? []) if (q !== b && inside(p, q.rings[0])) return true; return false; };
+    const hit = (d) => { const p = at(d), k = key(Math.floor(p[0] / LOT), Math.floor(p[1] / LOT)); for (const t of known.values()) for (const q of t.lots?.get(k) ?? []) if (q.main !== b.main && q.height > Math.max(b.base, b.height * 0.5) && inside(p, q.rings[0])) return true; return false; };
     if (hit(0.8)) return -1;
     let best = 0; for (const d of [3, 7, 11, 15]) { if (hit(d)) break; const p = at(d); best = Math.max(best, roads.get(key(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL))) ?? 0); }
     return best;
@@ -140,20 +153,21 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
   }
   function furnish(w, k) {
     const it = mason(), boards = [];
-    for (const t of known.values()) for (const b of t.own?.get(k) ?? []) if (!inTheWay(b)) boards.push(...raise(it, b, { near: true, faces: sides(b) }));
+    for (const t of known.values()) for (const b of t.own?.get(k) ?? []) if (!inTheWay(b.main)) boards.push(...raise(it, b, { near: true, faces: sides(b) }));
     if (!it.empty) w.parts = put(it, false);
     const names = hang(boards, kit); if (names) { names.frustumCulled = false; names.renderOrder = 7; scene.add(names); w.parts.push(names); }
     w.up = true; mark(w.i, w.j, 1);
   }
 
+  const drop = (name) => { take(known.get(name).parts); known.delete(name); };
   async function build(me) {
-    const drop = (name) => { take(known.get(name).parts); known.delete(name); };
-    if (list) { if (!known.size) { known.set('list', { parts: [] }); stock('list', list); } return; }
-    if (!(await files.has())) files = plain(map);
-    if (dead) return;
+    if (!files) return;
     const [lon, lat] = globe(me.x, me.y), want = files.around(lon, lat, reach / 111195);
     for (const name of [...known.keys()]) if (!want.includes(name)) drop(name);
-    for (const name of want) if (!known.has(name)) { known.set(name, { parts: [] }); files.tile(name).then((raw) => { if (!dead) stock(name, raw); }); }
+    await Promise.all(want.filter((name) => !known.has(name)).map((name) => { known.set(name, { parts: [] }); return files.tile(name).then((raw) => { if (!dead) stock(name, raw); }); }));
+    if (dead || !files.none?.()) return;
+    files = plain(map); for (const name of [...known.keys()]) drop(name); for (const k of [...blocks.keys()]) forget(k);
+    build(last);
   }
 
   function plant(me) {
@@ -170,6 +184,9 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
 
   return {
     drop() { dead = true; for (const t of known.values()) take(t.parts); for (const k of [...blocks.keys()]) forget(k); for (const k of [...painted.keys()]) unpaint(k); },
+    /** Draws a list of buildings under a name, and `keep` drops every name that is not in a list. */
+    add(name, list) { if (known.has(name)) return; known.set(name, { parts: [] }); stock(name, list); },
+    keep(names) { for (const name of [...known.keys()]) if (!names.includes(name)) drop(name); },
     /** Adds what has come near since the last time, and drops what is far behind. */
     grow(me, force = false) {
       const moved = last ? Math.hypot(me.x - last.x, me.y - last.y) : Infinity;
@@ -189,6 +206,6 @@ export function town({ map, scene, kit, things, metres, globe, floor = null, str
       const go = lights(crossings), near = signals.filter((s) => Math.hypot(s.x - me.x, s.y - me.y) < 480).map((s) => ({ ...s, z: 0, on: go(s.x, s.y, s.turn, clock, me) }));
       things.fill('go', near.filter((s) => s.on)); things.fill('halt', near.filter((s) => !s.on));
     },
-    get counts() { return { buildings: [...known.values()].reduce((s, t) => s + (t.all?.length ?? 0), 0), waiting: jobs.length, trees: trees.size, streets: [...web.tiles.values()].flat().length, cars: cars ? [...cars.lines.values()].reduce((s, q) => s + q.list.length, 0) : 0 }; }
+    get counts() { return { buildings: [...known.values()].reduce((s, t) => s + (t.all?.length ?? 0), 0), waiting: left(), soon: left(1), blocks: [...blocks.values()].filter((b) => b.up).length, trees: trees.size, streets: [...web.tiles.values()].flat().length, cars: cars ? [...cars.lines.values()].reduce((s, q) => s + q.list.length, 0) : 0 }; }
   };
 }

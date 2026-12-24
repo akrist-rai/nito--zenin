@@ -17,7 +17,11 @@ float gap(float f,float w,float a,float b){return mix(smoothstep(a-w,a+w,f)*(1.-
 vec3 sign_(float r){return r<.2?vec3(.79,.19,.17):r<.4?vec3(.12,.31,.62):r<.55?vec3(.12,.48,.3):r<.7?vec3(.95,.76,.19):r<.85?vec3(.91,.46,.17):vec3(.14,.15,.18);}
 void main(){
   float l=dot(normalize(n),sun),st=floor(s.x+.5); vec3 p=c,lit=n.z>.5?vec3(1.):l>.28?vec3(1.):l>-.3?vec3(.9,.885,.91):vec3(.735,.735,.83);
-  if(st>9.5){p=mix(c,vec3(.45,.6,.8),gap(fract(o.x*2.),fwidth(o.x)*2.,0.,.1));}
+  if(st>10.5){ // a monument: tall pointed arches, one on a wall about as wide as it is high
+    float N=max(1.,floor(o.y/(o.z*.85)+.3)),x=abs(fract(o.x/o.y*N)-.5)*2.,y=o.w/o.z,wx=fwidth(o.x/o.y*N)*2.,rise=clamp((y-.42)/.3,0.,1.),open=.56*sqrt(1.-rise*rise)*(1.-.12*rise),frame=1.-smoothstep(.7-wx,.7+wx,x);
+    p*=1.-.1*frame*step(y,.8)*step(.02,y); if(y<.72)p=mix(p,c*mix(.34,.5,y),1.-smoothstep(open-wx,open+wx,x)); p*=1.-.14*gap(y,fwidth(y),.86,.89);
+  }
+  else if(st>9.5){p=mix(c,vec3(.45,.6,.8),gap(fract(o.x*2.),fwidth(o.x)*2.,0.,.1));}
   else if(st>8.5||st<.5||k<.5){}
   else if(st>4.5&&st<5.5&&o.z<.01){float q=(o.x+o.y)*.8;p=c*(1.-.1*gap(fract(q),fwidth(q)*.75,0.,.5));}
   else{
@@ -86,8 +90,8 @@ n=mat3(m)*normal;c=color.r<0.?own*-color.r:color.r>1.5?(color.g<.5?vec3(1.,.2,.1
       [`wallShade${name}`, material(`${far}attribute vec4 middle; ${CUT}${OUT} varying float far; void main(){vec4 p=vec4(position,1.);p.z*=cut(middle);${fall}${GONE}}`, dim, once)],
       [`edge${name}`, material(`${far}attribute vec3 paint; attribute vec4 middle; ${CUT}${OUT} varying float far; varying vec3 c; void main(){vec4 p=vec4(position,1.);p.z*=cut(middle);c=paint;far=distance(p.xy,eye);${END}${GONE}}`, `${FOG} uniform float small; uniform vec3 tone; varying vec3 c; void main(){gl_FragColor=vec4(fog(mix(mix(c,c*.7+.3,smoothstep(120.,600.,far)),tone,small)),1.);}`)]
     ])),
-    /** Boards with names. */
-    board: (picture) => material(`attribute vec4 middle; ${CUT} varying vec2 at; varying float far,k; void main(){k=cut(middle);vec4 p=vec4(position,1.);p.z*=k;at=uv;far=distance(p.xy,eye);${END}}`, `${FOG} uniform sampler2D picture; varying vec2 at; varying float k; void main(){if(k<.6)discard;gl_FragColor=vec4(fog(texture2D(picture,at).rgb),1.);}`, { uniforms: { picture: v(picture) }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    /** Boards with names, plain from behind. */
+    board: (picture) => material(`attribute vec4 middle; ${CUT} varying vec2 at; varying float far,k,front; void main(){k=cut(middle);vec4 p=vec4(position,1.);p.z*=k;at=uv;front=dot(eye-p.xy,normal.xy);far=distance(p.xy,eye);${END}}`, `${FOG} uniform sampler2D picture; varying vec2 at; varying float k,front; void main(){if(k<.6)discard;gl_FragColor=vec4(fog(front>0.?texture2D(picture,at).rgb:vec3(.42,.43,.46)),1.);}`, { uniforms: { picture: v(picture) }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     /** The ground fades into the paper too. */
     paper: material(`varying vec2 at; void main(){vec4 p=modelMatrix*vec4(position,1.);at=p.xy;${END}}`, 'uniform vec2 eye; uniform vec3 haze; uniform float near,end; varying vec2 at; void main(){gl_FragColor=vec4(haze,smoothstep(near,end,distance(at,eye)));}', flat_),
     /** Paint on the road and kerbs, see roads.js. run: metres along. kind: 0 solid, 1 dashes, 2 kerb stones in two colours, 3 bars of a crossing. */

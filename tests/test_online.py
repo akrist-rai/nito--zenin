@@ -6,16 +6,16 @@ import struct
 
 import pytest
 
-from scripts.online import data, leaks, pack, sent, server
+from scripts.online import data, leaks, pack, sent, server, wide
 
 
 def test_buildings_become_one_file_that_can_be_read_in_parts(tmp_path):
     (tmp_path / "1-2.tile").write_bytes(b"low ones")
-    (tmp_path / "tall.tile").write_bytes(b"high ones" * 50)
+    (tmp_path / "far-1-1.tile").write_bytes(b"high ones" * 50)
     file = pack(tmp_path)
     size = struct.unpack("<I", file[:4])[0]
     where = json.loads(file[4 : 4 + size])
-    assert set(where) == {"1-2", "tall"}
+    assert set(where) == {"1-2", "far-1-1"}
     for name, (at, long) in where.items():
         assert gzip.decompress(file[4 + size + at :][:long]) == (tmp_path / f"{name}.tile").read_bytes()
     assert pack(tmp_path) == file
@@ -58,3 +58,10 @@ def test_the_size_counts_the_files_a_function_names(tmp_path):
     (built / "f.func/.vc-config.json").write_text(json.dumps({"filePathMap": {"data/speeds.gz": "speeds.gz"}}))
     assert tmp_path / "speeds.gz" in sent(built, tmp_path)
     assert sum(f.stat().st_size for f in sent(built, tmp_path)) > 5
+
+
+def test_the_wide_view_is_asked_for_in_the_words_of_the_page(tmp_path):
+    (tmp_path / "delhi").mkdir()
+    for name in ("far-731-426", "5850-3410"):
+        (tmp_path / "delhi" / f"{name}.tile").write_bytes(b"x")
+    assert wide(tmp_path) == ["/api/buildings?city=delhi&tile=far-731-426&v=2"]

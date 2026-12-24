@@ -113,7 +113,7 @@ def main():
     for c in sorted(set(cities) - set(read)):
         print(f"{c} has no bus readings, its speeds are assumed", flush=True)
     for c in cities:
-        if not (buildings / c / "tall.tile").is_file():
+        if not any((buildings / c).glob("far-*.tile")):
             print(f"{c} has no buildings of its own, plain ones are drawn: python -m india.buildings {c}", flush=True)
     commands = [
         ("the route server", ["bun", "--bun", "next", "start", "-H", "127.0.0.1", "-p", str(ROUTES)], SERVER, env),
