@@ -1,5 +1,4 @@
 """Bus readings put onto streets, on a hand-made town."""
-import numpy as np
 import pytest
 
 from india.flow import flows, match
