@@ -4,23 +4,26 @@ import { buildings } from './buildings.ts';
 import { cities, open, type City, type Place } from './city.ts';
 import { freely, mode, seconds } from './flow.ts';
 import { apart, line, nearest, type Point, type Spot } from './graph.ts';
+import { allowed, crew, online, steady } from './online.ts';
 import { streets } from './roads.ts';
 import { drive, quickest, type Way } from './search.ts';
-import { Ledger, WHO, enters, pick, type Who } from './share.ts';
+import { Ledger, WHO, enters, pick, urgent, type Who } from './share.ts';
 
 class Wrong extends Error { constructor(readonly status: number, words: string) { super(words); } }
-type Offer = { city: string; way: Way; times: number[]; who: Who; made: number };
+type Offer = { city: string; way: Way; times: number[]; who: Who; keeps: boolean; made: number };
 type Memory = { ledgers: Map<string, Ledger>; offers: Map<string, Offer> };
 const memory: Memory = ((globalThis as any).__trips ??= { ledgers: new Map(), offers: new Map() });
 
 const HOSTS = /^(127\.0\.0\.1|localhost)(:\d+)?$/, clock = () => Date.now() / 1000;
-/** The speeds are private, so only pages opened on this machine are answered. */
-const answer = (work: (r: Request, url: URL) => Promise<unknown>) => async (r: Request): Promise<Response> => {
+/** The speeds are private, so only pages opened on this machine are answered, or anyone when the server is built for that, see online.ts.
+    keep: the answer is the same for everyone and for a long time. */
+const answer = (work: (r: Request, url: URL) => Promise<unknown>, keep = false) => async (r: Request): Promise<Response> => {
   try {
     const url = new URL(r.url);
-    if (!HOSTS.test(r.headers.get('host') ?? url.host)) throw new Wrong(403, 'This server only answers this computer.');
-    const out = await work(r, url);
-    return out instanceof Uint8Array ? new Response(out as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } }) : Response.json(out);
+    if (!online() && !HOSTS.test(r.headers.get('host') ?? url.host)) throw new Wrong(403, 'This server only answers this computer.');
+    const out = await work(r, url), headers = { 'cache-control': keep && online() ? 'public, max-age=86400, s-maxage=2592000' : 'no-store' };
+    if (!(out instanceof Uint8Array)) return Response.json(out, { headers });
+    return new Response(out as Uint8Array<ArrayBuffer>, { headers: { ...headers, 'content-type': 'application/octet-stream' } });
   } catch (error) {
     if (error instanceof Wrong) return Response.json({ error: error.message }, { status: error.status });
     console.error(error);
@@ -45,6 +48,7 @@ const minutes = (s: number) => Math.max(1, Math.round(s / 60)), km = (m: number)
 const FLOOR = 3.6 / 70; // no street is faster than 70 km/h
 
 export const route = answer(async (r) => {
+  if (online() && !allowed(r.headers.get('x-real-ip') ?? '', clock())) throw new Wrong(429, 'That is a lot of questions. Try again in a minute.');
   const q = await body(r), city = await find(q.city), { g, flow } = city, now = clock();
   if (!WHO.includes(q.who)) throw new Wrong(400, 'Say who is driving.');
   const who = q.who as Who, start = place(city, q.from, 'start'), end = place(city, q.to, 'end');
@@ -55,11 +59,11 @@ export const route = answer(async (r) => {
   if (!found) throw new Wrong(404, 'No way was found between these two places.');
   const { way, best, others, cleared } = found, short = quickest(g, (e) => g.metres[e], start, end, 0, 1)!, times = enters(g, cost, way, now);
   for (const [id, o] of memory.offers) if (o.made < now - 1800) memory.offers.delete(id);
-  const offer = crypto.randomUUID();
-  memory.offers.set(offer, { city: q.city, way, times, who, made: now });
-  const { first, ...drawn } = shape(g, way, times), sum = (w: Way, s = w.cost) => ({ minutes: minutes(s), km: km(metres(g, w)) });
+  const offer = crypto.randomUUID(), keeps = urgent(who) && (!online() || crew(q.crew));
+  memory.offers.set(offer, { city: q.city, way, times, who, keeps, made: now });
+  const { first, line, clock: exact } = shape(g, way, times), sum = (w: Way, s = w.cost) => ({ minutes: minutes(s), km: km(metres(g, w)) });
   return {
-    offer, who, ...sum(way), ...drawn, steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })), road: under(g, way, first),
+    offer, who, keeps, steady: online(), ...sum(way), line, clock: online() ? steady(line, minutes(way.cost) * 60) : exact, steps: steps(g, way).map((s) => ({ ...s, metres: Math.round(s.metres), at: Math.round(s.at) })), road: under(g, way, first),
     quickest: sum(best), shortest: sum(short, drive(g, cost, short, now)), cleared, avoided: way === best ? [] : missing(g, best, way),
     others: others.slice(0, 3).map((w) => ({ ...sum(w), line: shape(g, w, enters(g, cost, w, now)).line })),
     readings: { at: flow?.readings ?? null, mode: mode(flow, now) }
@@ -73,7 +77,7 @@ export const start = answer(async (r) => {
   if (typeof q.trip === 'string') trips.stop(q.trip);
   memory.offers.delete(q.offer);
   const late = clock() - o.made; // the trip starts now, not when it was asked for
-  return { trip: trips.start(g, o.way, o.times.map((t) => t + late), o.who) };
+  return { trip: trips.start(g, o.way, o.times.map((t) => t + late), o.who, o.keeps) };
 });
 
 export const stop = answer(async (r) => { const { trip } = await body(r); return { stopped: [...memory.ledgers.values()].some((l) => l.stop(trip)) }; });
@@ -107,19 +111,19 @@ export const houses = answer(async (_, url) => {
   const file = await buildings(url.searchParams.get('city'), url.searchParams.get('tile'));
   if (!file) throw new Wrong(404, 'There are no buildings here.');
   return file;
-});
+}, true);
 
 /** The streets of one map tile, to draw them as they are. */
 export const roads = answer(async (_, url) => {
   const { g } = await find(url.searchParams.get('city')), name = url.searchParams.get('tile') ?? '';
   if (!/^\d{1,6}-\d{1,6}$/.test(name)) throw new Wrong(400, 'Say which tile.');
   return streets(g, name);
-});
+}, true);
 
-/** Streets with a bus reading that flow at under 60% of their free speed, as lines for the map. */
+/** Streets with a bus reading that flow at under 60% of their free speed, as lines for the map. They are measured, so strangers get none. */
 export const slow = answer(async (_, url) => {
   const { g, flow } = await find(url.searchParams.get('city')), now = clock(), features: unknown[] = [];
-  if (flow) for (let e = 0; e < g.header.edges; e++) {
+  if (flow && !online()) for (let e = 0; e < g.header.edges; e++) {
     if (flow.row[e] < flow.measured) continue;
     const f = freely(flow, e, now, mode(flow, now) === 'forecast');
     if (f < 0.6) features.push({ type: 'Feature', properties: { f: Math.round(f * 100) / 100 }, geometry: { type: 'LineString', coordinates: line(g, e).map((p) => p.map((v) => Math.round(v * 1e5) / 1e5)) } });

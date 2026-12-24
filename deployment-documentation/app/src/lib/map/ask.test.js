@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { asker } from './ask.js';
+import { asker, help } from './ask.js';
 
 const later = () => { let done; const p = new Promise((r) => (done = r)); return { p, done }; };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -24,3 +24,5 @@ test('dropping the question drops its answer', async () => {
   ask.drop(); a.done(reply({ minutes: 1 }));
   expect(await first).toBeNull();
 });
+
+test('a stranger is not sent to a terminal', () => { expect(help('localhost')).toContain('python'); expect(help('map.example')).toBe('try again in a minute.'); });

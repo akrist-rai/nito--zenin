@@ -473,3 +473,10 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Decision.** `india/streets.py` takes turns between overpass-api.de and overpass.private.coffee.
 **Why.** The first one answered 502 for hours, and three cities were waiting for their streets. With the second one they arrived within half an hour.
 **Cost if wrong.** The two servers may be some minutes apart, so a street changed in between can be missing at the edge of a download tile.
+
+## D81 · 2026-12-24 · [app] Put the map app on the internet, with a server that tells less than the one at home
+**Decision.** `scripts/online.py` makes one Vercel project out of the website and the route server and publishes it. This replaces the "one computer only" part of D77. GitHub Pages keeps the site without the map, because it cannot run a server. The street files and the bus speeds travel inside the server function, packed. The buildings lie in a public file store, one file for each city, and are read in parts. Strangers get whole minutes for a whole trip, a trip drawn at one steady speed, no map of the slow roads, and at most 30 ways a minute and 500 a day from one address. A road is only kept clear for a crew with a code.
+**Why.** The owner asked for it. The bus speeds stay private (D32), and exact times along a trip, or many small questions, could rebuild them. Without the code anyone could clear a road for themselves.
+**Checked.** Tests read every field of an answer. The script stops when a street, place or speed file is in the public folder.
+**Considered.** Publishing without the bus speeds (not chosen: every time would be a guess from the kind of road). The buildings inside the deployment (not possible: the free plan takes 100 MB in one go, and they are 173 MB packed).
+**Cost if wrong.** The speeds are those of the day it was published. After 90 minutes the page uses the typical speed of the hour and says so, until it is published again. Trips under way, and the count of questions, live in the memory of one copy of the server: when Vercel runs two, they do not know of each other. Whole minutes still tell a patient visitor the average speed of a long trip.

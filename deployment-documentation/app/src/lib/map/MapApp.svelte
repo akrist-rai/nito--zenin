@@ -2,8 +2,8 @@
   import '#lib/posters.css';
   import { onMount } from 'svelte';
   import Search from './Search.svelte';
-  import { asker, question } from './ask.js';
-  import { long, say, stands, urgent } from './words.js';
+  import { asker, help, question } from './ask.js';
+  import { long, riding, say, stands, urgent } from './words.js';
 
   const CITIES = {
     bengaluru: { name: 'Bengaluru', at: [77.5946, 12.9716], where: '12°58′N 77°36′E' }, chennai: { name: 'Chennai', at: [80.2707, 13.0627], where: '13°05′N 80°16′E' }, delhi: { name: 'Delhi', at: [77.209, 28.6139], where: '28°37′N 77°13′E' },
@@ -15,20 +15,30 @@
   let answer = $state.raw(null), problem = $state(''), waiting = $state(false), off = $state(false), slow = $state.raw(null);
   let trip = $state(null), gone = $state(0), step = $state(0), pace = $state(1), better = $state.raw(null), here = $state.raw(null);
   let stage = $state.raw(null), blind = $state(false), end = 'from', node;
+  let crew; // the code of a crew, from an address that ends in #crew=...
   const ask = asker(), hot = $derived(urgent(who)), total = $derived(answer?.clock.at(-1) ?? 0), left = $derived(Math.max(0, total - gone)), there = $derived(trip !== null && !!answer && left <= 0);
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const basis = $derived(answer && stands(answer.readings)), steps = $derived(answer ? answer.steps.filter((s) => s.street) : []);
+  const basis = $derived(answer && stands(answer.readings)), steps = $derived(answer ? answer.steps.filter((s) => s.street) : []), ride = $derived(answer ? riding(answer, who) : []);
   const spot = (p) => p && [p.lon, p.lat];
 
   onMount(() => {
     let gone = false, made;
+    try {
+      const code = new URLSearchParams(location.hash.slice(1)).get('crew');
+      if (code) { localStorage.setItem('crew', code); history.replaceState(history.state, '', location.pathname); }
+      crew = localStorage.getItem('crew') ?? undefined;
+    } catch { /* no storage: no code */ }
     (async () => {
       const cities = await question('status');
       if (gone) return;
       off = !!cities.off; open = cities.error ? [] : Object.keys(cities).filter((k) => CITIES[k]);
       if (open.length && !open.includes(city)) city = open[0];
     })();
-    import('./stage.js').then((m) => m.stage(node, { onpick: tap, reduced, centre: CITIES[city].at })).then((s) => { made = s; if (gone) s.remove(); else stage = s; }).catch((e) => { console.error(e); blind = true; });
+    let shown;
+    import('./stage.js').then((m) => { shown = city; return m.stage(node, { onpick: tap, reduced, centre: CITIES[city].at }); }).then((s) => {
+      made = s; if (gone) return s.remove();
+      stage = s; if (city !== shown) s.look(CITIES[city].at); // another city was chosen while the map was loading
+    }).catch((e) => { console.error(e); blind = true; });
     const leave = () => trip && navigator.sendBeacon('/api/stop', JSON.stringify({ trip }));
     addEventListener('pagehide', leave);
     return () => { gone = true; leave(); removeEventListener('pagehide', leave); made?.remove(); };
@@ -43,7 +53,7 @@
   });
   // a new start, end, driver or city asks again. An answer to an older question is dropped.
   $effect(() => {
-    const q = { city, who, from: spot(from), to: spot(to) };
+    const q = { city, who, from: spot(from), to: spot(to), crew };
     answer = null; problem = '';
     if (!q.from || !q.to) { ask.drop(); waiting = false; return; }
     waiting = true;
@@ -86,7 +96,8 @@
         last = now; t = first ? 0 : Math.min(total, t + (reduced ? 5 : dt) * pace); first = false;
         const at = stage.ride(t);
         if (now - told > 250 || t >= total) { told = now; gone = t; step = at.step; here = at.at; }
-        if (t - asked > AGAIN && total - t > 90) { asked = t; look(mine, total - t); }
+        // at a steady speed nobody can tell what is quicker from here
+        if (t - asked > AGAIN && total - t > 90 && !answer.steady) { asked = t; look(mine, total - t); }
         if (t >= total) { question('stop', { trip: mine }); return; }
       }
       id = requestAnimationFrame(tick);
@@ -127,10 +138,10 @@
     {:else}where <br />to?{/if}
   </h1>
   {#if problem}<p class="say" role="alert"><b>sorry</b> {problem}</p>
-  {:else if there}<p class="say"><b>arrived</b> {answer.km} km, drawn at the forecast speed.</p>
-  {:else if trip}<p class="say"><b>{hot ? 'road kept clear' : 'on the way'}</b> {hot ? 'other trips are sent around these roads from 3 minutes before to 3 minutes after.' : 'looks for a better way every 2 minutes and offers it. never switches by itself.'}</p>
+  {:else if there}<p class="say"><b>arrived</b> {answer.km} km, drawn at {answer.steady ? 'one steady' : 'the forecast'} speed.</p>
+  {:else if trip}<p class="say"><b>{ride[0]}</b> {ride[1]}</p>
   {:else if answer}<p class="say"><b>{basis[0]}</b> {basis[1]} {say(answer, who)}</p>
-  {:else}<p class="say">{#if off}<b>routing is off</b> the map still works. start it with: python scripts/map_app.py{:else}pick a start and an end, or tap them on the map. {hot ? 'every way is weighed by the forecast, and the quickest wins.' : 'trips are spread so that no road takes them all.'}{/if}</p>{/if}
+  {:else}<p class="say">{#if off}<b>routing is off</b> the map still works. {help()}{:else}pick a start and an end, or tap them on the map. {hot ? 'every way is weighed by the forecast, and the quickest wins.' : 'trips are spread so that no road takes them all.'}{/if}</p>{/if}
   {#if better && !there}<button type="button" class="better" onclick={take}>{better.minutes} min quicker{better.without ? `, without ${better.without.toLowerCase()}` : ''}. take it</button>{/if}
   {#if answer && !there}
     <ol class="marks">
@@ -147,7 +158,7 @@
     {#if trip}
       <button type="button" class="big full" onclick={stop}>{there ? 'done' : 'stop'}</button>
       {#if !there}<button type="button" class="pace" aria-pressed={pace > 1} onclick={() => (pace = pace > 1 ? 1 : 8)}>8 times as fast</button>{/if}
-    {:else if answer && !blind}<button type="button" class="big full" onclick={() => start()}>{hot ? 'start, clear the road' : 'start'}</button>{/if}
+    {:else if answer && !blind}<button type="button" class="big full" onclick={() => start()}>{answer.keeps ? 'start, clear the road' : 'start'}</button>{/if}
   </div>
   <div class="plot">
     <div class="view" bind:this={node} role="application" aria-label="Map of {CITIES[city].name}"></div>

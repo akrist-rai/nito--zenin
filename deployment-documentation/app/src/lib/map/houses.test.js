@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { inside, library, mason, plan, raise, together, unpack } from './houses.js';
+import { inside, library, mason, open, plan, raise, together, unpack } from './houses.js';
 import { SHADE } from './print.js';
 
 const D = 1 / 111195, ring = (w, h, x = 0, y = 0) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => [77.6 + a * D, b * D]);
@@ -76,4 +76,10 @@ test('neighbours are drawn together, and nobody is lost', () => {
   const all = Array.from({ length: 900 }, (_, i) => ({ id: i, rings: [ring(10, 10, (i * 389) % 1200, (i * 701) % 1200)] })), sorted = together(all);
   const wide = (list) => { let sum = 0; for (let i = 0; i < list.length; i += 100) { const p = list.slice(i, i + 100).map((b) => metres(b.rings[0][0])), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); sum += Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); } return sum; };
   expect(sorted.map((b) => b.id).sort((a, b) => a - b)).toEqual(all.map((b) => b.id)); expect(wide(sorted)).toBeLessThan(wide(all) * 0.6);
+});
+
+test('a packed file and a plain one are read the same', async () => {
+  const plain = new TextEncoder().encode('the houses of one tile');
+  for (const f of [plain, Bun.gzipSync(plain)]) expect(new TextDecoder().decode(await open(Uint8Array.from(f).buffer))).toBe('the houses of one tile');
+  expect((await open(new ArrayBuffer(0))).byteLength).toBe(0);
 });

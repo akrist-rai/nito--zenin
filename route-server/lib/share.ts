@@ -26,11 +26,11 @@ export class Ledger {
     trip.edges.forEach((e, i) => { const k = this.#key(e, trip.times[i]), n = (this.#counts.get(k) ?? 0) + by; if (n > 0) this.#counts.set(k, n); else this.#counts.delete(k); });
   }
 
-  /** times: when each road is entered, and the end of the trip. */
-  start(g: Graph, way: Way, times: number[], who: Who): string {
+  /** times: when each road is entered, and the end of the trip. keeps: its roads are kept clear. */
+  start(g: Graph, way: Way, times: number[], who: Who, keeps = urgent(who)): string {
     const id = crypto.randomUUID(), trip = { who, edges: way.edges, times };
     this.#trips.set(id, trip); this.#add(trip, 1);
-    if (urgent(who)) way.edges.forEach((edge, i) => {
+    if (keeps) way.edges.forEach((edge, i) => {
       for (const e of [edge, g.twin[edge]]) if (e !== NONE) this.#kept.set(e, [...(this.#kept.get(e) ?? []), { trip: id, from: times[i] - KEEP, to: times[i + 1] + KEEP }]);
     });
     return id;

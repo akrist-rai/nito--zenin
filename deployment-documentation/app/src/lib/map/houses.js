@@ -18,6 +18,11 @@ const PAINT = { hospital: ['#F8F8F4', '#EAF1EE', '#F6F2E6'], school: ['#F0D08A',
 export const STYLE = { plain: 0, home: 1, flats: 2, office: 3, glass: 4, shed: 5, school: 6, hospital: 7, temple: 8, roof: 9, solar: 10 };
 const LOOK = { home: 1, shop: 1, flats: 2, hotel: 2, mall: 4, office: 3, hospital: 7, school: 6, public: 6, temple: 8, mosque: 0, church: 0, station: 6, shed: 5, roof: 0 };
 
+/** The online copy of the app sends the files packed. */
+export async function open(bytes) {
+  const [a, b] = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+  return a === 31 && b === 139 ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : bytes;
+}
 /** A file of india/buildings.py. */
 export function unpack(bytes) {
   const size = new DataView(bytes).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, size))), a = {};
@@ -213,7 +218,7 @@ export function around(z, lon, lat, d) {
 /** The files of the city around a spot, asked for once. */
 export function library(city, send = fetch) {
   const held = new Map(); let any = null;
-  const tile = (name) => { if (!held.has(name)) held.set(name, send(`/api/buildings?city=${city}&tile=${name}`).then(async (r) => (r.ok ? unpack(await r.arrayBuffer()) : [])).catch(() => { held.delete(name); return []; })); return held.get(name); };
+  const tile = (name) => { if (!held.has(name)) held.set(name, send(`/api/buildings?city=${city}&tile=${name}`).then(async (r) => (r.ok ? unpack(await open(await r.arrayBuffer())) : [])).catch(() => { held.delete(name); return []; })); return held.get(name); };
   return {
     tile,
     /** Does this city have buildings of its own? */

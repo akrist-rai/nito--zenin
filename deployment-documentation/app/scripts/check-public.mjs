@@ -1,4 +1,4 @@
-// A build that is published must not have the map app: it needs the route server on this machine and shows private speeds.
+// The build for GitHub Pages must not have the map app: it needs a route server behind it.
 // usage: BASE_PATH=/nito--zenin bun run build && bun run check:public
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

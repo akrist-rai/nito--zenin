@@ -159,6 +159,8 @@ Each step is its own merge, so any one can be undone alone. Nothing is pushed or
 
 ## If it is ever published
 
+Done on 24 December 2026, see decision D81. The counts live in the server's memory instead of a store.
+
 A public copy would need what was left out here: a host and a store for the counts, a crew code so nobody can clear a road for
 themselves, a request limit, times in whole minutes only, and trips drawn at one steady speed. Without the last two, many small
 requests could rebuild the private bus speeds.
