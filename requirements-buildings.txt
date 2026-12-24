@@ -1,0 +1,7 @@
+# Only for python -m india.buildings, which prepares the buildings of the map app
+numpy>=1.26
+pyarrow>=17
+shapely>=2.0
+rasterio>=1.4
+overturemaps>=0.14
+s2sphere>=0.2.5

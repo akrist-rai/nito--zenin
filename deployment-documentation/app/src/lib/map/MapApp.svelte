@@ -1,0 +1,206 @@
+<script>
+  import '#lib/posters.css';
+  import { onMount } from 'svelte';
+  import Search from './Search.svelte';
+  import { asker, question } from './ask.js';
+  import { long, say, stands, urgent } from './words.js';
+
+  const CITIES = {
+    bengaluru: { name: 'Bengaluru', at: [77.5946, 12.9716], where: '12°58′N 77°36′E' }, chennai: { name: 'Chennai', at: [80.2707, 13.0627], where: '13°05′N 80°16′E' }, delhi: { name: 'Delhi', at: [77.209, 28.6139], where: '28°37′N 77°13′E' },
+    hyderabad: { name: 'Hyderabad', at: [78.4744, 17.4065], where: '17°24′N 78°28′E' }, mumbai: { name: 'Mumbai', at: [72.8777, 19.076], where: '19°05′N 72°53′E' }
+  };
+  const WHO = ['ambulance', 'fire', 'cab', 'everyone'], AGAIN = 120; // seconds between two looks for a better way
+
+  let city = $state('bengaluru'), who = $state('everyone'), from = $state.raw(null), to = $state.raw(null), open = $state.raw([]);
+  let answer = $state.raw(null), problem = $state(''), waiting = $state(false), off = $state(false), slow = $state.raw(null);
+  let trip = $state(null), gone = $state(0), step = $state(0), pace = $state(1), better = $state.raw(null), here = $state.raw(null);
+  let stage = $state.raw(null), blind = $state(false), end = 'from', node;
+  const ask = asker(), hot = $derived(urgent(who)), total = $derived(answer?.clock.at(-1) ?? 0), left = $derived(Math.max(0, total - gone)), there = $derived(trip !== null && !!answer && left <= 0);
+  const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const basis = $derived(answer && stands(answer.readings)), steps = $derived(answer ? answer.steps.filter((s) => s.street) : []);
+  const spot = (p) => p && [p.lon, p.lat];
+
+  onMount(() => {
+    let gone = false, made;
+    (async () => {
+      const cities = await question('status');
+      if (gone) return;
+      off = !!cities.off; open = cities.error ? [] : Object.keys(cities).filter((k) => CITIES[k]);
+      if (open.length && !open.includes(city)) city = open[0];
+    })();
+    import('./stage.js').then((m) => m.stage(node, { onpick: tap, reduced, centre: CITIES[city].at })).then((s) => { made = s; if (gone) s.remove(); else stage = s; }).catch((e) => { console.error(e); blind = true; });
+    const leave = () => trip && navigator.sendBeacon('/api/stop', JSON.stringify({ trip }));
+    addEventListener('pagehide', leave);
+    return () => { gone = true; leave(); removeEventListener('pagehide', leave); made?.remove(); };
+  });
+
+  // the slow roads of the city, again every five minutes
+  $effect(() => {
+    const now = city; let on = true; slow = null;
+    const read = async () => { const s = await question(`slow?city=${now}`); if (on && s.features) slow = s; };
+    read(); const id = setInterval(read, 300_000);
+    return () => { on = false; clearInterval(id); };
+  });
+  // a new start, end, driver or city asks again. An answer to an older question is dropped.
+  $effect(() => {
+    const q = { city, who, from: spot(from), to: spot(to) };
+    answer = null; problem = '';
+    if (!q.from || !q.to) { ask.drop(); waiting = false; return; }
+    waiting = true;
+    ask('route', q).then((a) => { if (!a) return; waiting = false; if (a.error) { problem = a.error; off = !!a.off; } else { answer = a; off = false; } });
+  });
+  $effect(() => { stage?.show({ city, who, from, to, answer, driving: trip !== null && !!answer, slow: slow ?? { type: 'FeatureCollection', features: [] } }); });
+
+  function move(name) { if (name === city) return; city = name; from = to = null; stage?.look(CITIES[name].at); }
+  async function tap(at) {
+    const now = city, found = await question(`search?${new URLSearchParams({ city, at: at.join() })}`), p = found[0];
+    if (now !== city || trip !== null) return;
+    if (!p) { problem = found.error ?? 'that place is more than 500 m from any street in this city.'; return; }
+    const place = { name: p[0], kind: p[1], lon: p[2], lat: p[3] }, which = !from ? 'from' : !to ? 'to' : end;
+    if (which === 'from') from = place; else to = place;
+    end = 'to';
+  }
+
+  // --- the trip ---
+  let starting = false;
+  async function start(offer = answer.offer, next = null) {
+    if (starting) return;
+    const shown = answer; starting = true;
+    const s = await question('start', { offer, ...(trip && { trip }) });
+    starting = false;
+    if (answer !== shown) { if (s.trip) question('stop', { trip: s.trip }); return; } // another way was asked for meanwhile
+    if (s.status === 404) return again(); // it was on the page for too long
+    if (s.error) { problem = s.error; return; }
+    if (next) answer = next;
+    problem = ''; better = null; gone = 0; step = 0; trip = s.trip;
+  }
+  function stop() { if (trip) question('stop', { trip }); trip = better = null; gone = 0; pace = 1; again(); }
+  /** A way can be started once, and it ages: work it out anew. */
+  function again() { if (from) from = { ...from }; }
+  $effect(() => {
+    if (trip === null || !stage || !answer) return;
+    const mine = trip; let id, last = performance.now(), told = 0, t = 0, asked = 0, first = true;
+    const tick = (now) => {
+      const dt = Math.min(0.5, (now - last) / 1000);
+      if (first || now - last >= (reduced ? 5000 : 30)) { // 30 pictures a second are enough, and keep a laptop cool
+        last = now; t = first ? 0 : Math.min(total, t + (reduced ? 5 : dt) * pace); first = false;
+        const at = stage.ride(t);
+        if (now - told > 250 || t >= total) { told = now; gone = t; step = at.step; here = at.at; }
+        if (t - asked > AGAIN && total - t > 90) { asked = t; look(mine, total - t); }
+        if (t >= total) { question('stop', { trip: mine }); return; }
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  });
+  /** Looks for a better way from here and offers it for a while. It never switches by itself. */
+  async function look(mine, late) {
+    const a = await question('route', { city, who, from: here, to: spot(to), trip: mine });
+    if (trip !== mine || a.error) return;
+    const saved = late - a.clock.at(-1);
+    better = saved > 45 ? { minutes: Math.max(1, Math.round(saved / 60)), without: a.avoided[0] ?? '', until: gone + 60 } : null;
+  }
+  $effect(() => { if (better && gone > better.until) better = null; });
+  /** The car has moved on since the offer, so the way is worked out again from where it is. */
+  async function take() {
+    const mine = trip, a = await question('route', { city, who, from: here, to: spot(to), trip: mine });
+    if (trip !== mine) return;
+    better = null;
+    if (a.error) problem = a.error; else start(a.offer, a);
+  }
+</script>
+
+<main class={['sheet', 'map', { lost: hot, driving: trip }]}>
+  <div class="trip">
+    {#if trip}<span>to</span><b>{to.name.toLowerCase()}</b>
+    {:else}
+      <Search label="from" {city} {who} value={from} onpick={(p) => { from = p; end = 'to'; }} onfocus={() => (end = 'from')} />
+      <Search label="to" {city} {who} near={spot(from)} value={to} onpick={(p) => (to = p)} onfocus={() => (end = 'to')} />
+    {/if}
+  </div>
+  <h1 aria-live="polite">
+    {#if there}you are <br />there.
+    {:else if trip}<em>{Math.max(1, Math.round(left / 60))}</em>{Math.round(left / 60) > 1 ? 'minutes' : 'minute'} left.
+    {:else if answer}<em>{answer.minutes}</em>{answer.minutes > 1 ? 'minutes' : 'minute'}, {hot ? 'the quickest.' : 'shared fairly.'}
+    {:else if waiting}<em>…</em>weighing every way.
+    {:else}where <br />to?{/if}
+  </h1>
+  {#if problem}<p class="say" role="alert"><b>sorry</b> {problem}</p>
+  {:else if there}<p class="say"><b>arrived</b> {answer.km} km, drawn at the forecast speed.</p>
+  {:else if trip}<p class="say"><b>{hot ? 'road kept clear' : 'on the way'}</b> {hot ? 'other trips are sent around these roads from 3 minutes before to 3 minutes after.' : 'looks for a better way every 2 minutes and offers it. never switches by itself.'}</p>
+  {:else if answer}<p class="say"><b>{basis[0]}</b> {basis[1]} {say(answer, who)}</p>
+  {:else}<p class="say">{#if off}<b>routing is off</b> the map still works. start it with: python scripts/map_app.py{:else}pick a start and an end, or tap them on the map. {hot ? 'every way is weighed by the forecast, and the quickest wins.' : 'trips are spread so that no road takes them all.'}{/if}</p>{/if}
+  {#if better && !there}<button type="button" class="better" onclick={take}>{better.minutes} min quicker{better.without ? `, without ${better.without.toLowerCase()}` : ''}. take it</button>{/if}
+  {#if answer && !there}
+    <ol class="marks">
+      {#each steps.slice(trip ? Math.max(0, steps.findLastIndex((s) => s.at <= (answer.steps[step]?.at ?? 0))) : 0).slice(0, 5) as s, i (s.at)}<li class={{ now: !i }}><span>{i + 1}. {s.turn === 'back' ? 'turn round, ' : ''}{s.street.toLowerCase()}</span><i>{long(s.metres)}</i></li>{/each}
+    </ol>
+  {/if}
+  {#if !trip}
+    <div class="switches" role="group" aria-label="Who is driving">
+      {#each WHO as w (w)}<button type="button" aria-pressed={who === w} onclick={() => (who = w)}>{w}</button>{/each}
+    </div>
+  {/if}
+  {#if hot}<p class="warn">not for real dispatch</p>{/if}
+  <div class="foot">
+    {#if trip}
+      <button type="button" class="big full" onclick={stop}>{there ? 'done' : 'stop'}</button>
+      {#if !there}<button type="button" class="pace" aria-pressed={pace > 1} onclick={() => (pace = pace > 1 ? 1 : 8)}>8 times as fast</button>{/if}
+    {:else if answer && !blind}<button type="button" class="big full" onclick={() => start()}>{hot ? 'start, clear the road' : 'start'}</button>{/if}
+  </div>
+  <div class="plot">
+    <div class="view" bind:this={node} role="application" aria-label="Map of {CITIES[city].name}"></div>
+    {#if blind}<p class="blind">this browser cannot draw the map. the way is in the list.</p>{/if}
+    <div class="plate">
+      {#if open.length > 1 && !trip}<select aria-label="City" value={city} onchange={(e) => move(e.currentTarget.value)}>{#each open as c (c)}<option value={c}>{CITIES[c].name}</option>{/each}</select>{:else}<strong>{CITIES[city].name}</strong>{/if}
+      <span>India</span><small>{CITIES[city].where}</small>
+    </div>
+    {#if !trip && !blind}<p class="legend">{#if slow?.features.length}<span><i class="slow"></i>under 60% of free speed</span>{/if}<span><i class="green"></i>green</span></p>{/if}
+  </div>
+  <p class="credit">© OpenStreetMap contributors, © OpenMapTiles, Overture Maps, Google Open Buildings. {trip ? 'paint, windows, road marks, signals, traffic and trees are drawn.' : 'speeds of streets without a bus are estimated.'} follow the signs on the road.</p>
+</main>
+
+<style>
+  .map { height: max(100svh, 640px); min-height: 0; padding-top: 58px; --tone: #0B4FD9; --other: #E5362B; --ground: #C2D1F3; }
+  .map.lost { --tone: #E5362B; --other: #0B4FD9; --ground: #F4C6BC; }
+  .map > * { max-width: 33.5vw; }
+  .map .plot { top: 0; width: 62vw; max-width: none; overflow: hidden; background: var(--ground); }
+  .view { position: absolute; inset: 0; }
+  .map :global(.plot canvas) { inset: auto; }
+  .trip { z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: baseline; font: 700 clamp(24px, min(2.5vw, 4.6svh), 46px)/1.1 var(--g); letter-spacing: -.05em; }
+  .trip > span { opacity: .62; } .trip > b { border-bottom: 3px solid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  h1 { margin-top: .3em !important; } em { margin-top: .1em; }
+  .marks li { display: flex; justify-content: space-between; gap: 10px; } .marks i { font-style: normal; white-space: nowrap; } .marks span { overflow: hidden; text-overflow: ellipsis; } .marks .now span { background: #DDEB3A; }
+  .marks { margin-top: 12px; }
+  .warn { align-self: flex-start; margin: 12px 0 0; padding: 7px 10px; background: #000; color: #fff; font: 700 14px/1 var(--t); }
+  .better { align-self: flex-start; margin-top: 12px; padding: 9px 12px; background: #DDEB3A; color: #141414 !important; border: 4px solid #141414; text-align: left; font: 700 17px/1.2 var(--g); letter-spacing: -.02em; }
+  .foot { display: flex; align-items: center; gap: 18px; } .foot .full { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .pace { margin-top: 14px; padding: 0 4px; background: none; border: 0; font: 700 17px/1.4 var(--g); letter-spacing: -.02em; } .pace:hover { text-decoration: underline; text-underline-offset: 4px; } .pace[aria-pressed=true] { background: #DDEB3A; color: #141414; }
+  .plate { z-index: 3; pointer-events: auto !important; }
+  .plate select { appearance: none; padding: 0; background: none; border: 0; border-bottom: 3px dotted; border-radius: 0; color: inherit; cursor: pointer; text-align: center; text-align-last: center; font: 700 clamp(22px, 2.9vw, 46px)/1 var(--g); text-transform: uppercase; }
+  .plate option { font-size: 18px; }
+  .legend { position: absolute; z-index: 3; right: 0; bottom: 0; display: flex; gap: 18px; margin: 0; padding: 9px 14px 8px; background: #F0EDE3; color: #141414; font: 700 13px/1 var(--t); }
+  .legend i { display: inline-block; width: 26px; height: 6px; margin-right: 7px; vertical-align: 2px; background: var(--other); } .legend .green { height: 12px; vertical-align: -1px; background: repeating-linear-gradient(135deg, var(--tone) 0 1.5px, var(--ground) 1.5px 5px); }
+  .blind { position: absolute; inset: 40% 12% auto; margin: 0; font: 700 18px/1.4 var(--t); color: #141414; }
+  /* signs stand on a post. The board slides along it to stay inside the picture */
+  .map :global(.sign) { pointer-events: none; color: #141414; }
+  .map :global(.sign .board) { background: #F0EDE3; border: 4px solid #141414; padding: 5px 8px 6px; white-space: nowrap; font: 700 15px/1 var(--g); letter-spacing: -.02em; }
+  .map :global(.sign.name::after), .map :global(.sign.turn::after) { content: ''; display: block; width: 4px; height: 40px; margin: 0 auto; background: #141414; }
+  .map :global(.sign.foot i) { display: block; width: 14px; height: 9px; box-sizing: content-box; border: 5px solid #141414; box-shadow: 0 0 0 3px #FDFDFB; }
+  .map :global(.sign.way .board) { border-width: 2px; padding: 4px 6px 3px; font: 700 13px/1 var(--t); letter-spacing: 0; }
+  .map :global(.sign.turn .board) { display: flex; align-items: center; gap: 9px; padding: 6px 11px 7px 7px; background: #DDEB3A; font-size: 18px; } .map :global(.sign.turn::after) { height: 68px; }
+  .map :global(.sign.turn svg) { width: 26px; height: 26px; } .map :global(.sign.turn small) { font: 700 13px/1 var(--t); letter-spacing: 0; }
+  /* the letterhead stands at the end of the panel, circles only */
+  :global(.top.dark:has(+ .map) .home .lines) { display: none; }
+  @media (min-width: 701px) and (orientation: landscape), (min-width: 1001px) { :global(.top.dark:has(+ .map) .home) { position: absolute; right: calc(64vw + 12px); top: 14px; } }
+  @media (max-width: 1000px) and (orientation: portrait), (max-width: 700px) {
+    .map { height: 100svh; min-height: 620px; padding: 48px 16px 14px; overflow: hidden; } .map > * { max-width: none; }
+    .map .trip { order: -3; font-size: 26px; } .map .plot { order: -2; flex: 1 1 0; width: auto; height: auto; min-height: 0; margin: 12px -16px 10px; }
+    .map h1 { order: -1; display: flex; align-items: flex-end; gap: 10px; margin: 0 !important; padding-top: 4px; font-size: 25px; line-height: .95; } .map h1 :global(br) { display: none; } .map em { margin: 0 0 0 -.04em; font-size: 80px; }
+    .map .say { margin-top: 8px; } .driving .say { display: none; } .marks { margin-top: 8px; } .marks li + li { display: none; } .switches { justify-content: space-between; margin-top: 8px !important; } .warn { margin-top: 8px; }
+    .foot .full { flex: 1; margin-top: 10px; padding: 11px; font-size: 23px; } .map .credit { padding-top: 8px; font-size: 10.5px; }
+    .map .plate { left: auto; right: 12px; padding: 5px 9px 4px; } .plate strong, .plate select { font-size: 17px !important; } .plate span, .plate small { display: none !important; } .driving .plate { display: none; }
+    .legend { gap: 10px; padding: 6px 9px 5px; font-size: 11px; } .legend i { width: 18px; } .map :global(.sign .board) { border-width: 3px; font-size: 13px; } .map :global(.sign.turn .board) { font-size: 14px; }
+  }
+</style>

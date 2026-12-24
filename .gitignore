@@ -28,7 +28,12 @@ summary.md
 /.site-backup/
 !/nito-zenin/scripts/
 !/deployment-documentation/app/scripts/
+!/route-server/scripts/
 
 
 # Documentation site: review screenshots stay local
 deployment-documentation/screenshots/
+
+# Street files of the map app: rebuilt with python -m india.streets <city>
+output/streets/
+output/buildings/
