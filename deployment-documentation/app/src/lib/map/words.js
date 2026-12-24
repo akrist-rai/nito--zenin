@@ -1,5 +1,10 @@
 // The sentences of the map page.
 export const urgent = (who) => who === 'ambulance' || who === 'fire';
+/** What is said on the way. keeps: other trips are sent around. steady: the online copy, which does not show how fast each road is. */
+export function riding({ keeps, steady }, who) {
+  if (urgent(who)) return keeps ? ['road kept clear', 'other trips are sent around these roads from 3 minutes before to 3 minutes after.'] : ['the quickest way', 'roads are only kept clear for a crew with a code.'];
+  return ['on the way', steady ? 'drawn at one steady speed.' : 'looks for a better way every 2 minutes and offers it. never switches by itself.'];
+}
 export const long = (metres) => (metres >= 995 ? `${(metres / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(metres / 10) * 10)} m`);
 export const clock = (seconds) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).format(seconds * 1000);
 

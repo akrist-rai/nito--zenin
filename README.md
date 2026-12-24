@@ -96,7 +96,7 @@ pip install -r requirements-india.txt -r requirements-api.txt
 python -m scripts.preview_sites
 ```
 
-**The map app.** Routes over every street of an Indian city, on your own computer only. Needs [Bun](https://bun.sh) 1.3 and Node 22.17 or later. The streets of a city are downloaded once. It asks a second public server when the first one is busy, and a second run goes on where the first one stopped. The cities are bengaluru, chennai, delhi, hyderabad and mumbai.
+**The map app.** Routes over every street of an Indian city, on your own computer. Needs [Bun](https://bun.sh) 1.3 and Node 22.17 or later. The streets of a city are downloaded once. It asks a second public server when the first one is busy, and a second run goes on where the first one stopped. The cities are bengaluru, chennai, delhi, hyderabad and mumbai.
 
 ```bash
 pip install -r requirements-india.txt
@@ -110,6 +110,8 @@ python -m india.buildings bengaluru
 ```
 
 Without bus readings in `output/india/` it uses assumed speeds and says so. The ambulance mode is not for real dispatch.
+
+`python scripts/online.py --publish` puts a copy on Vercel. It shows whole minutes and one steady speed only, so that nobody can work out the bus speeds from it.
 
 **Training on METR-LA.** Download `metr-la.h5`, `adj_mx.pkl` and `distances_la_2012.csv` first. The [Kaggle guide](docs/learning/kaggle-training.md) covers the GPU route.
 

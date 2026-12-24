@@ -9,7 +9,7 @@ bun run build          # static site in build/, with the map app
 bun run build:single   # one offline page in single/
 bun run check          # type and markup checks
 bun run test           # the sums behind the map app
-bun run check:public   # a public build has no map app
+bun run check:public   # the build for GitHub Pages has no map app
 bun run check:links    # every link of the build, as GitHub Pages serves it
 ```
 
@@ -26,7 +26,7 @@ The build also leaves a forwarding page at each address of the previous site (`c
 | `/` | Landing page: one set of dots, one scene per screen | `src/routes/+page.svelte`, `src/lib/landing/dots.js` |
 | `/city` | An evening in Kolkata: shut streets, compare routing, print a poster | `src/routes/city/+page.svelte`, `src/lib/evening.js` (the model), `src/lib/kolkata.js` (the drawing) |
 | `/proof` | The allocator on two published networks, run live on their real streets | `src/lib/components/ProofPoster.svelte`, `src/lib/assign.js`, `static/rebalance.py` |
-| `/map` | The map app, on this computer only: `python scripts/map_app.py` from the repository root | `src/lib/map/` |
+| `/map` | The map app. On this computer: `python scripts/map_app.py` from the repository root. Online: `python scripts/online.py --publish` | `src/lib/map/` |
 | `/docs`, `/docs/<name>` | Documentation | `src/lib/content/*.html`, `src/lib/pages.json` |
 
 The Ahmedabad scene sends trips over six bridges. `python3 scripts/bridges.py` finds the quickest way along the drawn streets from
