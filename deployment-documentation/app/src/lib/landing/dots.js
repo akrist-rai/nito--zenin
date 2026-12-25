@@ -61,6 +61,8 @@ export function dots(node, stage) {
         : (p, i, t) => { p.x += Math.sin(t * 17 + i * 2.39) * gap * 0.3; p.y += Math.cos(t * 13 + i * 4.78) * gap * 0.3; },
       colour: (i, speed) => stage.one ? (speed > 2 ? YELLOW : WHITE) : i % 9 === 0 ? INK : WHITE
     }) },
+    // two printed maps cover the dots here: they wait behind them
+    spread: { key: () => 'spread', make: () => { const b = boxOf('spread'); return { points: [{ x: b.x + b.w / 2, y: b.y + b.h / 2, c: WHITE }], size: 0.5 }; } },
     morning: morning(stage, boxOf, (box, c) => ({ points: lanes(box, gap * 1.6, c), size: 0.5 })),
 
     cities: { key: () => stage.city?.name, make: () => {

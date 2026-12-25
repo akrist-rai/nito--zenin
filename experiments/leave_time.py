@@ -55,17 +55,22 @@ def replay(city, rng):
 def main():
     rng = np.random.default_rng(0)
     trips = {c: replay(c, rng) for c in CITIES}
+    kept = {}
     print("leave later, when the pattern promises 5 minutes or more")
     for c, r in [*trips.items(), ("all", np.concatenate(list(trips.values())))]:
         said, got = r[:, USUAL] - r[:, USUAL_LATER], r[:, REAL] - r[:, REAL_LATER]
         m = said >= LEAST
+        kept[c] = dict(trips=len(r), promised=int(m.sum()), said=round(said[m].mean(), 1), came=round(got[m].mean(), 1), right=round(100 * (got[m] > 0).mean()), worse=round(100 * (got[m] < -2).mean()))
         print(f"  {c:10} {len(r):6} trips, promised in {m.sum():5}: {said[m].mean():4.1f} min promised, {got[m].mean():4.1f} came, right {100 * (got[m] > 0).mean():.0f}%, over 2 min worse {100 * (got[m] < -2).mean():.0f}%")
     print("be there by: room taken from the earlier days, share of trips in time on the last two days")
     for c, r in trips.items():
         last = r[:, DAY] > np.unique(r[:, DAY])[-3]
         ratio = r[:, REAL_LATER] / r[:, USUAL_LATER]
         room = np.quantile(ratio[~last], 0.9)
+        kept[c]["in_time"] = round(100 * (ratio[last] <= room).mean())
         print(f"  {c:10} room {room:.2f}, in time {100 * (ratio[last] <= room).mean():.0f}% of {last.sum()}")
+
+    Path(__file__).resolve().parents[1].joinpath("green/leave.json").write_text(json.dumps(kept, indent=1) + "\n")
 
 
 if __name__ == "__main__":

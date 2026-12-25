@@ -1,0 +1,55 @@
+{
+ "bengaluru": {
+  "trips": 4962,
+  "promised": 659,
+  "said": 11.8,
+  "came": 8.1,
+  "right": 86,
+  "worse": 10,
+  "in_time": 86
+ },
+ "chennai": {
+  "trips": 5688,
+  "promised": 974,
+  "said": 11.7,
+  "came": 8.8,
+  "right": 85,
+  "worse": 10,
+  "in_time": 80
+ },
+ "delhi": {
+  "trips": 4013,
+  "promised": 505,
+  "said": 11.9,
+  "came": 8.4,
+  "right": 86,
+  "worse": 10,
+  "in_time": 86
+ },
+ "hyderabad": {
+  "trips": 4796,
+  "promised": 1041,
+  "said": 15.8,
+  "came": 12.0,
+  "right": 78,
+  "worse": 18,
+  "in_time": 88
+ },
+ "mumbai": {
+  "trips": 3067,
+  "promised": 519,
+  "said": 12.4,
+  "came": 9.1,
+  "right": 85,
+  "worse": 10,
+  "in_time": 92
+ },
+ "all": {
+  "trips": 22526,
+  "promised": 3698,
+  "said": 13.0,
+  "came": 9.5,
+  "right": 83,
+  "worse": 12
+ }
+}

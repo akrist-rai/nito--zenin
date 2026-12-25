@@ -62,6 +62,8 @@ python -m green.exam show output/green/exam.json
 python -m green.sumo_check exam 13 output/green/final.npz sumo.json 4      # needs eclipse-sumo and libsumo
 python -m green.publish [sumo.json]          # averages without names, into green/results.json
 python -m green.site                         # writes the documentation pages from green/results.json
+bun experiments/city_spread.ts CITY FOLDER/CITY.json   # one hour of trips, about 2 minutes a city; then experiments/city_spread_maps.py FOLDER
+python experiments/leave_time.py               # the leave-time check, into green/leave.json
 ```
 
 ## Rules

@@ -14,7 +14,7 @@
     .replace(/href="doc:([a-z-]+)(#[^"]*)?"/g, (_, s, hash = '') => `href="${link(s)}${hash}"`)
     .replace(/href="route:\/"/g, `href="${resolve('/')}"`)
     .replace(/href="route:\/proof"/g, `href="${resolve('/proof')}"`)
-    .replace(/href="asset:([^"]+)"/g, (_, f) => `href="${asset('/' + f)}"`)
+    .replace(/(href|src)="asset:([^"]+)"/g, (_, what, f) => `${what}="${asset('/' + f)}"`)
     .replace(/(<a\b[^>]*?\s)href="#(?!\/)([^"]+)"/g, (_, tag, id) => `${tag}href="${link(slug)}#${id}"`));
   let current = $state('');
 

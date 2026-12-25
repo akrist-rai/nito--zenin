@@ -1,6 +1,7 @@
 <script>
   import { onMount, untrack } from 'svelte';
-  import { resolve } from '$app/paths';
+  import { asset, resolve } from '$app/paths';
+  import hours from '../../../../green/spread.json';
   import Lockup from '#lib/components/Lockup.svelte';
   import { dots } from '#lib/landing/dots.js';
   import { cities, place, NEEDED } from '#lib/landing/cities.js';
@@ -20,6 +21,11 @@
   let held = $state(false), peek = $state(false), touched = false;
   const one = $derived(held || peek);
   const set = (v) => { touched = true; peek = false; held = v; };
+
+  // spread: one hour of trips in Bengaluru, each for itself or spread out. Scrolling or holding changes the map
+  const [each, shared] = ['map', 'shared'].map((how) => hours.bengaluru.find((r) => r.trips === 20000 && r.how === how));
+  let other = $state(false);
+  const jammed = $derived(scene !== 'spread' || progress < 0.5 !== other);
 
   // morning: scrolling moves the clock. The model reads an hour, weighs its sensors, and forecasts the next hour
   const TOUR = [26, 91, 140, 9, 183, 70, 55, 118];
@@ -130,9 +136,9 @@
 
 <svelte:window onscroll={look} onresize={look} onkeydown={space(true)} onkeyup={space(false)} onblur={() => (held = false)} />
 
-<svelte:head><title>Nito Zenin: route as one</title><meta name="description" content="Nito Zenin forecasts road speed with a graph and state-space model, and splits a batch of trips across routes so no junction takes the whole load." /></svelte:head>
+<svelte:head><title>Nito Zenin: route as one</title><meta name="description" content="Nito Zenin reduces traffic jams by spreading a city's trips over more roads and more hours, and by keeping its choke points moving." /></svelte:head>
 
-<main bind:this={main} class={['land', 'at-' + scene, { one, alone, wins: gap !== null && gap < 0 }]}>
+<main bind:this={main} class={['land', 'at-' + scene, { one, alone, jammed, wins: gap !== null && gap < 0 }]}>
   <header>
     <a href={resolve('/')}>nito zenin</a>
     <nav aria-label="Main">
@@ -151,7 +157,22 @@
       <div class="frame">
         <button type="button" class="pad" {@attach hold(set)} aria-pressed={held}><span>{one ? 'route as one' : 'hold'}</span></button>
         <div class="letterhead"><Lockup {one} /></div>
-        <h1>it forecasts road speed, then splits departing trips across routes so no junction takes the whole load. scroll for how.</h1>
+        <h1>a city jams when everyone takes the same road at the same time. this spreads the trips over the whole city. scroll to see it.</h1>
+      </div>
+    </section>
+
+    <section data-scene="spread" class="map" style="--long: 260">
+      <div class="frame">
+        <h2>{#if jammed}<em>{Math.round(each.full)} km</em>of road is over full.{:else}<em>{Math.round(shared.full)} km</em>once it is spread.{/if}</h2>
+        <p class="say"><b>simulated</b> {#if jammed}20,000 trips cross bengaluru in one hour, each on the way that is quickest on an empty map. they all meet on the same roads.{:else}the same 20,000 trips, spread over the city. nobody gets a way more than 20% slower than the quickest, and all together they drive {Math.round((1 - shared.hours / each.hours) * 100)}% less time.{/if} the streets are real. the trips, and how many a road takes, are assumed.</p>
+        <p class="key"><span><i class="red"></i>more trips than the road can take</span> <span><i class="blue"></i>room left</span></p>
+        <button type="button" class="big slim" {@attach hold((v) => (other = v))} aria-pressed={other}>{progress < 0.5 ? 'hold to spread it' : 'hold to jam it'}</button>
+        <div class="plot" bind:this={stage.plots.spread}>
+          <img src={asset('/docs/bengaluru-alone.webp')} alt="Main roads of Bengaluru, red where they are over full" width="1000" height="1000" />
+          <img src={asset('/docs/bengaluru-spread.webp')} class={{ off: jammed }} alt="The same trips spread over more roads, with far less red" width="1000" height="1000" />
+          <p class="plate town"><strong>bengaluru</strong><span>india</span><small>12°58′N 77°36′E</small></p>
+        </div>
+        <p class="credit">streets © OpenStreetMap contributors. <a href={resolve('/docs/[slug]', { slug: 'spreading' })}>four more cities</a></p>
       </div>
     </section>
 
@@ -245,6 +266,8 @@
 <style>
   .land { --bg: #E5362B; --fg: #000; position: relative; background: var(--bg); color: var(--fg); transition: background .35s, color .35s; }
   .at-hold.one { --bg: #0B4FD9; --fg: #FDFDFB; }
+  .at-spread { --bg: #0B4FD9; --fg: #FDFDFB; }
+  .at-spread.jammed { --bg: #E5362B; --fg: #000; }
   .at-morning { --bg: #DDEB3A; --fg: #141414; }
   .at-cities { --bg: #0B4FD9; --fg: #FDFDFB; }
   .at-river { --bg: #0B4FD9; --fg: #FDFDFB; }
@@ -354,6 +377,13 @@
     .type { position: static; font-size: 11.5vw; line-height: .95; white-space: normal; } .list { position: static; margin-top: 16px; } .doors { position: absolute; left: 0; top: calc(100% + 12px); margin: 0; } .list a { font-size: 16px; }
     .at-end .plot { position: relative; left: 0; top: 0; width: auto; margin: 18px 0 120px; } .col { position: static; width: auto !important; margin: 0 0 14px; font-size: 14px; } .col:nth-of-type(even) { margin-left: 22%; } .doors a { font-size: 21px; line-height: 1.35; }
   }
+
+  /* spread: the second map lies on the first and fades in */
+  [data-scene=spread] img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s; } [data-scene=spread] .off { opacity: 0; }
+  .land [data-scene=spread] h2 em { color: inherit; white-space: nowrap; } [data-scene=spread] .credit { max-width: 35vw; } [data-scene=spread] .credit a { font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  [data-scene=spread] .red { box-shadow: 0 0 0 2px #FDFDFB; } [data-scene=spread] .blue { box-shadow: 0 0 0 2px #FDFDFB; }
+  @media (max-width: 700px) { [data-scene=spread] .credit { max-width: none; } }
+  @media (prefers-reduced-motion: reduce) { [data-scene=spread] img { transition: none; } }
 
   /* river */
   .yellow { background: #DDEB3A; }

@@ -1,6 +1,6 @@
 # Nito Zenin
 
-**Less jam at the junctions where a city chokes: a small learned signal controller, a safety box around it, and a few drivers asked to leave later.**
+**Fewer traffic jams, by spreading a city's trips over more roads and more hours, and by keeping its choke points moving.**
 
 [Website](https://akrist-rai.github.io/nito--zenin/) ·
 [Shut a bridge](https://akrist-rai.github.io/nito--zenin/city) ·
@@ -15,7 +15,21 @@
 
 <sub>Streets © OpenStreetMap contributors, © OpenMapTiles. Los Angeles detectors from METR-LA, CC BY 4.0. The moving trips on the Mumbai map are drawn, not measured.</sub>
 
-## The result
+## The idea in two maps
+
+| Each trip on its own quickest way: 224 km of road over full | The same trips, spread out: 91 km |
+| --- | --- |
+| ![Bengaluru, many main roads red](deployment-documentation/app/static/docs/bengaluru-alone.webp) | ![Bengaluru, far less red](deployment-documentation/app/static/docs/bengaluru-spread.webp) |
+
+<sub>Simulated: 20,000 trips in one hour on the real streets of Bengaluru. Red is more trips than the road can take. The trips and the room on each road are assumed. Drivers who dodge jams on their own get to 167 km. Streets © OpenStreetMap contributors. Made by `experiments/city_spread.ts`.</sub>
+
+1. **Over more roads.** Trips that start together get different ways, never more than 20% slower than the quickest.
+2. **Over more time.** The map app says when to leave, or the latest time to go for an arrival, and shares good times out.
+3. **Through the choke points.** Signals that watch the queue, below.
+
+![The map app: 100 drivers from Silk Board to Whitefield on four ways](deployment-documentation/app/static/docs/app-spread.webp)
+
+## Choke points: the result
 
 Jam time is the share of 15-minute checks, 06:00 to 23:00 on weekdays, that find a queue of 250 m or more on any road into the junction. That is the yardstick of the Bengaluru Traffic Police log.
 
@@ -31,7 +45,7 @@ Jam time is the share of 15-minute checks, 06:00 to 23:00 on weekdays, that find
 In a second simulator, SUMO, on 25 of these junctions in the evening peak, the learned controller again beat the police plans (29.5% down to 9.0%) but only tied with the actuated signal (9.4%).
 Seven of eight promises written down before the exam held. One failed: letting ambulances through costs 1.1 points of jam time, and we had promised at most 1.
 
-## How it works
+## How the signals work
 
 ```mermaid
 flowchart LR

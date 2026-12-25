@@ -6,16 +6,21 @@
   "art": "dive",
   "section": "to arrive",
   "note": "",
-  "desc": "Less jam at choke points: what the system is, what it achieved and what is not proven.",
+  "desc": "Fewer jams by spreading a city's traffic over its roads and over time.",
   "toc": [
    {
-    "id": "the-result",
-    "text": "The result",
+    "id": "one-hour-twice",
+    "text": "One hour, twice",
     "sub": false
    },
    {
-    "id": "the-system",
-    "text": "The system",
+    "id": "three-ways-to-spread-it",
+    "text": "Three ways to spread it",
+    "sub": false
+   },
+   {
+    "id": "in-the-map-app",
+    "text": "In the map app",
     "sub": false
    },
    {
@@ -26,12 +31,89 @@
   ]
  },
  {
-  "slug": "choke-points",
-  "name": "Choke points",
-  "title": "The problem",
-  "art": "road",
+  "slug": "spreading",
+  "name": "Spread over roads",
+  "title": "Spread the traffic",
+  "art": "district",
   "section": "understand",
   "note": "start here",
+  "desc": "The same trips on more roads: maps of five cities before and after, and when it stops working.",
+  "toc": [
+   {
+    "id": "why-a-jam-forms",
+    "text": "Why a jam forms",
+    "sub": false
+   },
+   {
+    "id": "the-rule",
+    "text": "The rule",
+    "sub": false
+   },
+   {
+    "id": "four-more-cities",
+    "text": "Four more cities",
+    "sub": false
+   },
+   {
+    "id": "in-numbers",
+    "text": "In numbers",
+    "sub": false
+   },
+   {
+    "id": "when-it-stops-working",
+    "text": "When it stops working",
+    "sub": false
+   },
+   {
+    "id": "what-is-assumed",
+    "text": "What is assumed",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "leaving",
+  "name": "Spread over time",
+  "title": "When to leave",
+  "art": "rickshaw",
+  "section": "understand",
+  "note": "in the map app",
+  "desc": "The best time to go, the latest time to be there, and how often it was right.",
+  "toc": [
+   {
+    "id": "one-trip-many-times",
+    "text": "One trip, many times",
+    "sub": false
+   },
+   {
+    "id": "what-you-can-ask",
+    "text": "What you can ask",
+    "sub": false
+   },
+   {
+    "id": "not-the-same-time-for-everyone",
+    "text": "Not the same time for everyone",
+    "sub": false
+   },
+   {
+    "id": "does-it-hold",
+    "text": "Does it hold?",
+    "sub": false
+   },
+   {
+    "id": "limits",
+    "text": "Limits",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "choke-points",
+  "name": "Choke points",
+  "title": "Choke points",
+  "art": "road",
+  "section": "understand",
+  "note": "the junctions",
   "desc": "What counts as a jam, which data is real, and where the jam comes from.",
   "toc": [
    {
@@ -163,7 +245,7 @@
   "slug": "failures",
   "name": "When things break",
   "title": "When things break",
-  "art": "rickshaw",
+  "art": "district",
   "section": "evidence",
   "note": "the fallbacks",
   "desc": "Dark cameras, a crashed computer, rain and festivals.",
@@ -251,7 +333,7 @@
   "slug": "routes",
   "name": "Routes and forecasts",
   "title": "Earlier work",
-  "art": "district",
+  "art": "road",
   "section": "use it",
   "note": "earlier work",
   "desc": "Splitting trips over several ways, and forecasting speed.",

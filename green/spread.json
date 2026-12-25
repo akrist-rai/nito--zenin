@@ -1,0 +1,372 @@
+{
+ "bengaluru": [
+  {
+   "trips": 10000,
+   "how": "map",
+   "hours": 4392.027,
+   "full": 27.386,
+   "fullest": 3.472,
+   "moved": 0
+  },
+  {
+   "trips": 10000,
+   "how": "alone",
+   "hours": 4299.221,
+   "full": 9.893,
+   "fullest": 3.299,
+   "moved": 0.103
+  },
+  {
+   "trips": 10000,
+   "how": "shared",
+   "hours": 4271.905,
+   "full": 1.608,
+   "fullest": 2.76,
+   "moved": 0.247
+  },
+  {
+   "trips": 20000,
+   "how": "map",
+   "hours": 11226.444,
+   "full": 224.128,
+   "fullest": 6.944,
+   "moved": 0
+  },
+  {
+   "trips": 20000,
+   "how": "alone",
+   "hours": 9814.374,
+   "full": 167.306,
+   "fullest": 5.451,
+   "moved": 0.297
+  },
+  {
+   "trips": 20000,
+   "how": "shared",
+   "hours": 9630.691,
+   "full": 91.441,
+   "fullest": 4.236,
+   "moved": 0.491
+  },
+  {
+   "trips": 40000,
+   "how": "map",
+   "hours": 41992.017,
+   "full": 677.148,
+   "fullest": 13.889,
+   "moved": 0
+  },
+  {
+   "trips": 40000,
+   "how": "alone",
+   "hours": 26136.064,
+   "full": 742.578,
+   "fullest": 7.5,
+   "moved": 0.543
+  },
+  {
+   "trips": 40000,
+   "how": "shared",
+   "hours": 25529.237,
+   "full": 742.609,
+   "fullest": 5.208,
+   "moved": 0.688
+  }
+ ],
+ "chennai": [
+  {
+   "trips": 10000,
+   "how": "map",
+   "hours": 5429.447,
+   "full": 94.132,
+   "fullest": 3.299,
+   "moved": 0
+  },
+  {
+   "trips": 10000,
+   "how": "alone",
+   "hours": 4683.388,
+   "full": 52.006,
+   "fullest": 2.535,
+   "moved": 0.261
+  },
+  {
+   "trips": 10000,
+   "how": "shared",
+   "hours": 4614.802,
+   "full": 24.886,
+   "fullest": 2.135,
+   "moved": 0.43
+  },
+  {
+   "trips": 20000,
+   "how": "map",
+   "hours": 19339.227,
+   "full": 272.937,
+   "fullest": 6.597,
+   "moved": 0
+  },
+  {
+   "trips": 20000,
+   "how": "alone",
+   "hours": 11601.077,
+   "full": 309.293,
+   "fullest": 3.976,
+   "moved": 0.479
+  },
+  {
+   "trips": 20000,
+   "how": "shared",
+   "hours": 11343.677,
+   "full": 262.032,
+   "fullest": 3.576,
+   "moved": 0.65
+  },
+  {
+   "trips": 40000,
+   "how": "map",
+   "hours": 106521.108,
+   "full": 649.743,
+   "fullest": 13.194,
+   "moved": 0
+  },
+  {
+   "trips": 40000,
+   "how": "alone",
+   "hours": 37656.6,
+   "full": 1021.571,
+   "fullest": 7.014,
+   "moved": 0.683
+  },
+  {
+   "trips": 40000,
+   "how": "shared",
+   "hours": 37180.742,
+   "full": 1079.044,
+   "fullest": 6.736,
+   "moved": 0.784
+  }
+ ],
+ "delhi": [
+  {
+   "trips": 10000,
+   "how": "map",
+   "hours": 4719.101,
+   "full": 26.869,
+   "fullest": 1.667,
+   "moved": 0
+  },
+  {
+   "trips": 10000,
+   "how": "alone",
+   "hours": 4646.598,
+   "full": 5.499,
+   "fullest": 1.531,
+   "moved": 0.084
+  },
+  {
+   "trips": 10000,
+   "how": "shared",
+   "hours": 4620.272,
+   "full": 0.371,
+   "fullest": 1.323,
+   "moved": 0.204
+  },
+  {
+   "trips": 20000,
+   "how": "map",
+   "hours": 11627.058,
+   "full": 240.536,
+   "fullest": 3.333,
+   "moved": 0
+  },
+  {
+   "trips": 20000,
+   "how": "alone",
+   "hours": 10437.193,
+   "full": 160.626,
+   "fullest": 2.49,
+   "moved": 0.243
+  },
+  {
+   "trips": 20000,
+   "how": "shared",
+   "hours": 10284.526,
+   "full": 79.967,
+   "fullest": 2.431,
+   "moved": 0.426
+  },
+  {
+   "trips": 40000,
+   "how": "map",
+   "hours": 40764.965,
+   "full": 783.073,
+   "fullest": 6.667,
+   "moved": 0
+  },
+  {
+   "trips": 40000,
+   "how": "alone",
+   "hours": 27488.224,
+   "full": 848.702,
+   "fullest": 5.069,
+   "moved": 0.479
+  },
+  {
+   "trips": 40000,
+   "how": "shared",
+   "hours": 26927.35,
+   "full": 833.389,
+   "fullest": 5,
+   "moved": 0.639
+  }
+ ],
+ "hyderabad": [
+  {
+   "trips": 10000,
+   "how": "map",
+   "hours": 4476.232,
+   "full": 53.873,
+   "fullest": 2.266,
+   "moved": 0
+  },
+  {
+   "trips": 10000,
+   "how": "alone",
+   "hours": 4245.021,
+   "full": 25.477,
+   "fullest": 1.729,
+   "moved": 0.193
+  },
+  {
+   "trips": 10000,
+   "how": "shared",
+   "hours": 4193.732,
+   "full": 9.983,
+   "fullest": 1.545,
+   "moved": 0.357
+  },
+  {
+   "trips": 20000,
+   "how": "map",
+   "hours": 13062.077,
+   "full": 235.581,
+   "fullest": 4.531,
+   "moved": 0
+  },
+  {
+   "trips": 20000,
+   "how": "alone",
+   "hours": 10017.683,
+   "full": 183.569,
+   "fullest": 3.229,
+   "moved": 0.405
+  },
+  {
+   "trips": 20000,
+   "how": "shared",
+   "hours": 9777.135,
+   "full": 142.934,
+   "fullest": 3.021,
+   "moved": 0.593
+  },
+  {
+   "trips": 40000,
+   "how": "map",
+   "hours": 59001.056,
+   "full": 613.525,
+   "fullest": 9.062,
+   "moved": 0
+  },
+  {
+   "trips": 40000,
+   "how": "alone",
+   "hours": 28732.355,
+   "full": 792.038,
+   "fullest": 5.694,
+   "moved": 0.637
+  },
+  {
+   "trips": 40000,
+   "how": "shared",
+   "hours": 28047.963,
+   "full": 810.438,
+   "fullest": 5.486,
+   "moved": 0.768
+  }
+ ],
+ "mumbai": [
+  {
+   "trips": 10000,
+   "how": "map",
+   "hours": 5127.1,
+   "full": 86.552,
+   "fullest": 3.472,
+   "moved": 0
+  },
+  {
+   "trips": 10000,
+   "how": "alone",
+   "hours": 4770.075,
+   "full": 54.31,
+   "fullest": 1.901,
+   "moved": 0.181
+  },
+  {
+   "trips": 10000,
+   "how": "shared",
+   "hours": 4698.153,
+   "full": 26.641,
+   "fullest": 1.623,
+   "moved": 0.359
+  },
+  {
+   "trips": 20000,
+   "how": "map",
+   "hours": 16850.343,
+   "full": 292.245,
+   "fullest": 6.944,
+   "moved": 0
+  },
+  {
+   "trips": 20000,
+   "how": "alone",
+   "hours": 12316.915,
+   "full": 301.603,
+   "fullest": 3.125,
+   "moved": 0.411
+  },
+  {
+   "trips": 20000,
+   "how": "shared",
+   "hours": 12046.93,
+   "full": 295.628,
+   "fullest": 2.819,
+   "moved": 0.593
+  },
+  {
+   "trips": 40000,
+   "how": "map",
+   "hours": 86469.835,
+   "full": 624.242,
+   "fullest": 13.889,
+   "moved": 0
+  },
+  {
+   "trips": 40000,
+   "how": "alone",
+   "hours": 42941.402,
+   "full": 897.357,
+   "fullest": 5.542,
+   "moved": 0.639
+  },
+  {
+   "trips": 40000,
+   "how": "shared",
+   "hours": 42457.139,
+   "full": 937.839,
+   "fullest": 5.417,
+   "moved": 0.729
+  }
+ ]
+}

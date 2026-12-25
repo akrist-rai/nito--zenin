@@ -16,6 +16,9 @@ STEP = {s["name"]: s for s in R["steps"]}
 MAIN = lambda n: ROW["main", n]["jam"][0]
 POLICE, ACTUATED, LEARNED, FULL, FLOOR = MAIN("Police plan"), MAIN("Actuated"), MAIN("Learned"), STEP["everything"]["jam"][0], R["floor"]
 CUT = 100 * (1 - FULL / POLICE)
+SPREAD = json.loads((HERE / "spread.json").read_text())  # from experiments/city_spread.ts
+LEAVE = json.loads((HERE / "leave.json").read_text())  # from experiments/leave_time.py
+TRIPS = 20_000  # the hour that is drawn
 fig = 0
 
 
@@ -79,22 +82,62 @@ call = lambda title, body, kind="": f'<div class="callout {kind}"><b>{title}</b>
 card = lambda slug, k, name, what: f'<a class="card link" href="doc:{slug}"><div class="k">{k}</div><h4>{name}</h4><p>{what}</p><div class="go">Open →</div></a>'
 
 
+def hour(city, how, trips=TRIPS):
+    return next(r for r in SPREAD[city] if r["trips"] == trips and r["how"] == how)
+
+
+def photo(names, caption, tag="simulated"):
+    """Pictures side by side: file, what it shows, a label under it. On a phone they stand below each other."""
+    each = "".join(f'<div style="flex:1 1 {300 if len(names) > 1 else 600}px"><img src="asset:docs/{f}.webp" alt="{html.escape(alt)}" width="{w}" height="{h}" loading="lazy" style="display:block;width:100%;height:auto">' + (f'<p style="margin:7px 0 0"><b>{label}</b></p>' if label else "") + "</div>" for f, alt, label, w, h in names)
+    chip_ = f' <span class="chip {tag}">{tag}</span>' if tag else ""
+    return f'<figure><div style="display:flex;flex-wrap:wrap;gap:14px">{each}</div><figcaption><b>FIG {{fig}}</b>{caption}{chip_}</figcaption></figure>'
+
+
+def pair(city, size):
+    a, b = hour(city, "map"), hour(city, "shared")
+    name = city.capitalize()
+    return photo([(f"{city}-alone", f"Map of {name}: main roads red where more trips want them than they can take", f"{name}, each for itself: {a['full']:.0f} km over full", size, size),
+                  (f"{city}-spread", f"The same map of {name} with the trips spread out: other roads are used", f"{name}, spread out: {b['full']:.0f} km over full", size, size)], "{caption}")
+
+
 # ---- the pages: slug, name, title, section, short note, description, lede, [(heading, body)]
 def home():
-    b, h = bars([("Police plan", MAIN("Police plan"), "jam", "published plans, fixed times"), ("Actuated signal", ACTUATED, "mute", "green stays while cars wait"),
-                 ("Learned controller", LEARNED, "", "one small network for all"), ("Everything together", FULL, "free", "tailored, and asks a few drivers"), ("Nobody could beat", FLOOR, "ink", "a planner that knows the future")], 34)
-    first = figure(1000, h, "Jam time under five ways to run the same junctions", f"Police plan {POLICE:.1f} percent, actuated {ACTUATED:.1f}, learned {LEARNED:.1f}, everything {FULL:.1f}, floor {FLOOR:.1f}.", b,
-                   f"Share of 15-minute checks that find a queue of 250 m or more. {R['junctions']} junctions the controller had never seen, scored once.")
-    s = (box(10, 110, 170, 100, "Cameras", "cars per lane", "soft") + box(250, 110, 210, 100, "Learned brain", ["end this green?", "every 2 s"], "acc") + box(530, 110, 200, 100, "Safety box", ["minimum green,", "red limit 230 s"], "dk") + box(800, 110, 180, 100, "Lights", "fixed order", "free")
-         + arrow([(186, 160), (244, 160)]) + arrow([(466, 160), (524, 160)]) + arrow([(736, 160), (794, 160)])
-         + box(250, 5, 210, 66, "Daily pattern", (), "mist") + arrow([(355, 76), (355, 104)]) + box(530, 5, 200, 66, "Fallbacks", (), "jam") + arrow([(630, 76), (630, 104)], "jam")
-         + box(250, 262, 480, 74, "Ask a few drivers to leave later", "only when the junction will be over 95% full", "mist") + arrow([(355, 214), (355, 256)]) + arrow([(736, 299), (890, 299), (890, 218)], "acc", "fewer cars arrive", (900, 325)))
-    second = figure(1000, 345, "The parts of the system", "Cameras feed a learned brain, a safety box checks every decision, the lights change. The daily pattern helps the brain, fallbacks help the box, and drivers are asked when the junction is about to overflow.", s,
-                    "The brain only suggests. The box has the last word, so a bad brain cannot leave anybody at red for ever.", None)
-    return [("The result", first + '<div class="metrics">' + metric(f"{CUT:.0f}", "%", f"less jam time than the published police plans: {POLICE:.1f}% down to {FULL:.1f}%", "simulated")
-             + metric("0", f"of {R['junctions']}", "junctions got worse than under the police plan, with working cameras", "simulated") + metric("186", "numbers", "are the whole learned controller. No graphics card, no cloud", "built") + metric("0", "streets", "have tried it. Everything here is a simulation of real junction plans", "not-built") + "</div>" + (f"<p>{second_look()}</p>" if second_look() else "")),
-            ("The system", second),
+    a, b = hour("bengaluru", "map"), hour("bengaluru", "shared")
+    first = pair("bengaluru", 1000).replace("{caption}", f"One hour, the same {TRIPS:,} trips, on the real streets of Bengaluru. Thick is many trips. Red is a road with more trips than it can take. Streets © OpenStreetMap contributors.")
+    return [("One hour, twice", first + '<div class="metrics">' + metric(f"{100 * (1 - b['full'] / a['full']):.0f}", "%", f"less road over full in Bengaluru: {a['full']:.0f} km down to {b['full']:.0f} km", "simulated")
+             + metric(f"{100 * (1 - b['hours'] / a['hours']):.0f}", "%", "less time spent driving, all trips together", "simulated") + metric("5", "cities", "in the map app: Bengaluru, Chennai, Delhi, Hyderabad, Mumbai", "built") + metric("0", "cities", "have tried it with real drivers", "not-built") + "</div>"),
+            ("Three ways to spread it", '<div class="grid c3">' + card("spreading", "road", "Over more roads", "Trips that start together take different ways, so no road gets them all.") + card("leaving", "time", "Over more time", "The app says when to leave, and gives good times to different people.") + card("choke-points", "junction", "Through the choke points", f"Signals that watch the queue: {POLICE:.0f}% jam time down to {FULL:.0f}% in simulation.") + "</div>"),
+            ("In the map app", photo([("app-spread", "The map app: 100 drivers from Silk Board to Whitefield on four different ways, drawn on a tilted street map of Bengaluru", "", 1366, 800)], "Silk Board to Whitefield. Of 100 drivers who leave together, 30 take the quickest way and 70 are shared out over three others. Streets © OpenStreetMap contributors, © OpenMapTiles.")),
             ("Where to go next", '<div class="grid c3">' + "".join(card(p[0], f"{i:02}", p[1], p[5]) for i, p in enumerate(PAGES[1:], 1)) + "</div>")]
+
+
+def spreading():
+    caption = f"One hour, {TRIPS:,} trips. Red: more trips than the road can take. Streets © OpenStreetMap contributors."
+    names = [c for c in SPREAD if c != "bengaluru"]
+    rows = []
+    for c in SPREAD:
+        m, o, t = (hour(c, k) for k in ("map", "alone", "shared"))
+        rows.append([c.capitalize(), f"{m['full']:.0f} km", f"{o['full']:.0f} km", f"<strong>{t['full']:.0f} km</strong>", f"{m['fullest']:.1f} → {t['fullest']:.1f}", f"−{100 * (1 - t['hours'] / m['hours']):.0f}%", f"−{100 * (1 - t['hours'] / o['hours']):.1f}%"])
+    more = [[f"{n:,}", *(f"{hour('bengaluru', k, n)['full']:.0f} km" for k in ("map", "alone", "shared")), f"−{100 * (1 - hour('bengaluru', 'shared', n)['hours'] / hour('bengaluru', 'map', n)['hours']):.0f}%"] for n in (10_000, 20_000, 40_000)]
+    s = (box(20, 40, 200, 96, "A trip", "from A to B", "soft") + box(300, 40, 220, 96, "Up to five ways", "that really differ", "mist") + box(600, 40, 380, 96, "Price of each way", ["the delay it adds to everyone,", "not only to this trip"], "acc") + box(600, 200, 380, 96, "Cheapest one wins", "if it is at most 20% slower", "free")
+         + arrow([(226, 88), (294, 88)]) + arrow([(526, 88), (594, 88)]) + arrow([(790, 142), (790, 194)]) + arrow([(594, 248), (120, 248), (120, 142)], "acc", "the roads are fuller now: next trip", (350, 234)))
+    return [("Why a jam forms", "<p>When everyone takes the road that is quickest on an empty map, together they fill it, while other roads stay half empty.</p>" + pair("bengaluru", 1000).replace("{caption}", caption)),
+            ("The rule", figure(1000, 310, "How a trip gets its way", "A trip, up to five different ways, the price of each way is the delay it adds to everyone, the cheapest wins if it is at most 20 percent slower. Then the next trip.", s, "One trip after another, so each sees the roads the earlier ones took. Nobody gets a way more than 20% slower than the quickest.", None)),
+            ("Four more cities", "".join(pair(c, 640).replace("{caption}", caption) for c in names)),
+            ("In numbers", table(["City", "Over full, each for itself", "Drivers who dodge jams", "Spread out", "Fullest road, times its room", "Driving time", "Against dodging"], rows, (1, 2, 3, 4, 5, 6)) + "<p>Most of the gain comes from using other roads at all. Drivers who dodge jams on their own already find much of it; sharing out takes another 1.5 to 2.4% off the driving time and leaves the fewest roads over full. In Mumbai and Chennai the red hardly gets shorter, only less full: there are few free roads beside the full ones. " + chip("simulated") + "</p>"),
+            ("When it stops working", table(["Trips in the hour", "Each for itself", "Dodging", "Spread out", "Driving time"], more, (1, 2, 3, 4)) + "<p>Bengaluru. With 40,000 trips spreading still saves time, but the jam no longer goes away: more roads are over full, each of them less. What is left needs <a href=\"doc:leaving\">another time to leave</a>.</p>"),
+            ("What is assumed", '<ol class="steps"><li><strong>The trips.</strong> 800 random pairs of places, 4 to 20 km apart. Nobody publishes who really drives where.</li><li><strong>The room on each road.</strong> Set by the kind of road, not counted.</li><li><strong>How a full road slows down.</strong> A curve that nobody has fitted to these cities.</li><li><strong>That drivers follow.</strong> All of them do here. Fewer will on a street.</li></ol><p>The streets and speed limits are real, from OpenStreetMap. No measured speeds are used on this page.</p>')]
+
+
+def leaving():
+    e = LEAVE["all"]
+    low, high = (f(v["in_time"] for k, v in LEAVE.items() if k != "all") for f in (min, max))
+    return [("One trip, many times", photo([("app-leave", "The map app says: if you can wait, leave at 22:15, about 40 minutes on the road, 8 less than at 19:00, with a bar for every quarter of an hour", "", 1366, 800)], "Silk Board to Whitefield for someone who is free from 19:00. One bar for each quarter of an hour. Streets © OpenStreetMap contributors, © OpenMapTiles.", "built")),
+            ("What you can ask", table(["You say", "It says"], [["nothing", "the minutes now and for the next four hours"], ["not before 19:00", "the best time after that, if waiting saves enough to count on"], ["be there by 9:30", "the latest time to leave, with room for a slow day"], ["remind me", "a calendar entry that rings ten minutes before"]])),
+            ("Not the same time for everyone", "<p>If all were told 20:15, then 20:15 would be the next rush. When several times are as good, each is given to a different person.</p>"),
+            ("Does it hold?", f"<p>{e['trips']:,} trips were replayed on days that the hourly pattern had not seen.</p>" + table(["City", "It said", "It came", "Really saved time", "Over 2 min worse", "In time for an arrival"], [[c.capitalize(), f"{v['said']} min", f"{v['came']} min", f"{v['right']}%", f"{v['worse']}%", f"{v['in_time']}%"] for c, v in LEAVE.items() if c != "all"], (1, 2, 3, 4, 5))
+             + f"<p>Counted where it promised 5 minutes or more. Only about 70% of a promise comes true, so only 70% is shown. Arrivals held for {low} to {high}% of trips, so the page promises 8 in 10. " + chip("measured") + "</p>"),
+            ("Limits", '<ol class="steps"><li><strong>Buses, not cars.</strong> The speeds are those of city buses.</li><li><strong>Eight days.</strong> Few mornings, and no difference yet between a Sunday and a Monday.</li><li><strong>Small gains.</strong> In the evening about 8 to 11 minutes, often for a wait of two hours or more.</li></ol>')]
 
 
 def problem():
@@ -240,8 +283,10 @@ def routes():
             ("What still uses it", "<p>The landing page, the city page and the proof page show this earlier work. The controller for choke points does not need a speed forecast: it uses cameras and the daily pattern.</p>")]
 
 
-PAGES = [("docs", "Docs home", "Nito Zenin", "to arrive", "", "Less jam at choke points: what the system is, what it achieved and what is not proven.", "Nito Zenin shortens the jams at the junctions where a city chokes. A small learned controller decides when each green ends, a simple box keeps it safe, and a few drivers are asked to leave later.", home),
-         ("choke-points", "Choke points", "The problem", "understand", "start here", "What counts as a jam, which data is real, and where the jam comes from.", "A choke point is a junction where the queue grows faster than the green can empty it.", problem),
+PAGES = [("docs", "Docs home", "Nito Zenin", "to arrive", "", "Fewer jams by spreading a city's traffic over its roads and over time.", "A city jams because everyone takes the same road at the same time. Nito Zenin spreads the trips over more roads and more hours, and keeps the choke points moving.", home),
+         ("spreading", "Spread over roads", "Spread the traffic", "understand", "start here", "The same trips on more roads: maps of five cities before and after, and when it stops working.", "Same city, same trips, other roads.", spreading),
+         ("leaving", "Spread over time", "When to leave", "understand", "in the map app", "The best time to go, the latest time to be there, and how often it was right.", "When every road is full, the only free space is another hour.", leaving),
+         ("choke-points", "Choke points", "Choke points", "understand", "the junctions", "What counts as a jam, which data is real, and where the jam comes from.", "A choke point is a junction where the queue grows faster than the green can empty it.", problem),
          ("controller", "The controller", "The controller", "understand", "how it works", "One decision every two seconds, the box that guards it, and when drivers are asked.", "Every two seconds one question: end this green, or let it run?", controller),
          ("training", "Training", "Training", "evidence", "what was tried", "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.", "The controller learned by playing simulated days, breaking cameras included. Most ideas did not survive.", training),
          ("results", "Results", "Results", "evidence", "the exam", f"{R['junctions']} new junctions, scored once: the score, every junction, and eight promises.", f"Everything was locked first. Then {R['junctions']} junctions that nobody had looked at were scored, once.", results),
@@ -249,7 +294,7 @@ PAGES = [("docs", "Docs home", "Nito Zenin", "to arrive", "", "Less jam at choke
          ("limits", "Limits", "Limits", "use it", "read before quoting", "What nobody knows yet, and the street test that would settle it.", "This is a strong simulation, not a proof from a street.", limits),
          ("run", "Run it", "Run it", "use it", "commands and files", "Commands, files, settings and the principles behind them.", "The whole system is a C file and a few short Python files.", run_it),
          ("routes", "Routes and forecasts", "Earlier work", "use it", "earlier work", "Splitting trips over several ways, and forecasting speed.", "Before the signals, Nito Zenin split trips and forecast speeds. This is what remains useful.", routes)]
-ART = dict(zip([p[0] for p in PAGES], ("dive", "road", "rings", "riso", "contour", "rickshaw", "word:REF", "word:API", "district")))
+ART = dict(zip([p[0] for p in PAGES], ("dive", "district", "rickshaw", "road", "rings", "riso", "contour", "district", "word:REF", "word:API", "road")))
 
 
 def main():
