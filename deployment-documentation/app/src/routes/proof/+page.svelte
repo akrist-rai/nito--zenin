@@ -43,7 +43,7 @@
         <li>put it on the cheapest one that is at most 20% slower than the quickest</li>
       </ol>
       <p>where a road takes<code>t(x) = t₀ (1 + 0.15 (x / c)⁴)</code></p>
-      <button type="button" onclick={download}>take the python</button> <a href={resolve('/docs/[slug]', { slug: 'routes' })}>read how it works</a>
+      <button type="button" onclick={download}>take the python</button> <a href={resolve('/docs/[slug]', { slug: 'maths-price' })}>read how it works</a>
       <span aria-live="polite">{failed ? 'not saved here: it is in static/rebalance.py' : ''}</span>
     </div>
     <p class="data">Data: <a href="https://github.com/bstabler/TransportationNetworks" target="_blank" rel="noreferrer">Transportation Networks for Research</a>, for academic research only. Anaheim provided by Jeff Ban and Ray Jayakrishnan.</p>

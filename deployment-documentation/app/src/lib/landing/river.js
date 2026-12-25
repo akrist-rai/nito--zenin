@@ -3,7 +3,7 @@
 import { Link, allocate, networkSeconds } from '#lib/allocation.js';
 import { city, ease, measure, along, poster, unpack } from '#lib/streets.js';
 
-const PAPER = '#F0EDE3', RED = '#E5362B', BLUE = '#0B4FD9', INK = '#141414', WHITE = '#FDFDFB', YELLOW = '#DDEB3A';
+const RED = '#E5362B', BLUE = '#0B4FD9', INK = '#141414', WHITE = '#FDFDFB', YELLOW = '#DDEB3A';
 const SIDE = 6, GROUP = 6; // places on each bank, trips between every two of them
 const ROOM = 60, BACKGROUND = 15, SECONDS = 120; // trips a bridge carries in one departure window, trips already on it, time to cross it empty
 export const TRIPS = SIDE * SIDE * GROUP;
@@ -52,7 +52,7 @@ export function river(stage, boxOf, wait) {
       const busy = new Float32Array(town.lines.length);
       for (const { n, way: [b, w, e] } of trips) for (const half of [w, SIDE + e]) for (const i of town.ways[b * SIDE * 2 + half]) busy[i] += n;
       const map = (before = poster(town.map, box, {
-        ...view(town.map, box), paint: { land: PAPER, water: tone, road: tone, widths: [2.6, 1.9, 0.95, 0.36] },
+        ...view(town.map, box), paint: { water: '#0000003d', road: '#FDFDFB8c', widths: [2.6, 1.9, 0.95, 0.36] },
         over(g, { x, y, k }) { // a street is as wide as the trips on it
           const thin = Math.min(1, 0.4 + box.w / 1500);
           g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = INK;

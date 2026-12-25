@@ -1,7 +1,6 @@
 """The pages that explain: every formula, the code that runs it, and a number worked out with it. Used by green/site.py."""
 
 import json
-import math
 import re
 from pathlib import Path
 
@@ -182,30 +181,6 @@ def learning():
     ]
 
 
-# ---- forecasting
-def forecasting():
-    half = math.log(5)
-    return [
-        ("From one reading to an hour", p("207 sensors, 12 readings five minutes apart go in. The next 12 come out, for every sensor, each with a middle and a width. The model is called ST-Mamba: it mixes over space, then over time, twice.")
-         + eq(r"\hat{x}_{T+h} = x_T + \mu_h(X)", where=[("x_T", "the last reading"), (r"\mu_h", "the change the model expects after h steps")]) + p("It only learns the change. With nothing learned it already says “as now”, which is hard to beat in the first minutes.") + snippet("model/st_mamba.py", "mean = out[..., :P] + last.unsqueeze(-1)", lines=1)),
-        ("Over space: attention", p("Each sensor asks all others: does your road matter to mine? The road map leans on the answer, but does not decide it.")
-         + eq(r"a_{ij} = \softmax_j ( \frac{q_i \cdot k_j}{\sqrt{d}} + \gamma \log(A_{ij} + 10^{-4}) )".replace("10^{-4}", "0.0001"), r"A = 0.7 A_{\text{road}} + 0.3 A_{\text{now}}", where=[("q_i, k_j", "question of sensor i, key of sensor j"), (r"A_{\text{road}}", "who is joined to whom by road"), (r"A_{\text{now}}", "learned from the traffic at this moment"), (r"\gamma", "how much the map counts, learned")])
-         + snippet("model/st_mamba.py", "s = q @ k.transpose(-1, -2)", lines=2)),
-        ("Over time: a state that chooses", p("A state-space model reads the hour like a tape and keeps a small memory. The step size Δ depends on the input: a big step forgets and writes, a small one keeps what it has.")
-         + eq(r"h_t = e^{\Delta_t A} \odot h_{t-1} + \Delta_t B_t x_t", r"y_t = C_t h_t + D x_t", where=[("h_t", "memory, 4 numbers for each channel"), (r"\Delta_t", "step size, made from the input, always above zero"), ("A", "always below zero, so memory can only fade")])
-         + snippet("model/mamba_block.py", "dA = torch.exp(dt.unsqueeze(-1) * A)", lines=8)
-         + p("Attention over time would compare every reading with every other. This passes over them once, so its cost grows with the length and not with its square.")),
-        ("Saying how sure it is", p("The model gives a width b with each middle μ, and is trained to make what happened likely under the Laplace curve.")
-         + eq(r"L = \frac{| x - \mu |}{b} + \log b", where=[(r"| x - \mu | / b", "being wrong is dear when you claimed to be sure"), (r"\log b", "claiming to be unsure costs too")]) + snippet("utils/metrics.py", "def laplace_nll", lines=6)
-         + live("laplace", "A forecast of 40 mph", [("b", "width b, mph", 0.5, 12, 0.5, 3), ("x", "what happened, mph", 10, 65, 1, 34)], [("low", "80% band from"), ("high", "to"), ("loss", "loss")])
-         + eq(r"80\% \; \text{band} = \mu \pm b \ln 5 \approx \mu \pm ".replace(r"\%", r"\text{%}") + f"{half:.2f} b")),
-        ("Making the band true", p("A model can be wrong about its own doubt. So take days it was not trained on, measure how many widths the truth was away, and stretch the band until it would have held.")
-         + eq(r"s_i = \frac{| x_i - \mu_i |}{b_i}, \; k = \lceil (n + 1)(1 - \alpha) \rceil", r"\text{band} = \mu \pm s_{(k)} \cdot b", where=[("s_{(k)}", "the k-th smallest of the n past misses"), (r"\alpha", "0.2 for an 80% band")])
-         + snippet("utils/conformal.py", "rank = int(np.ceil(", lines=3) + p("If future days are like the ones it was set on, this holds for any model, good or bad. Traffic changes, so it holds only roughly.")),
-        ("Is it worth it?", p("On the Los Angeles validation days the model is off by 2.82 mph over the next hour, saying “as now” by 3.85. In the Indian cities the best models still tie with the usual speed for the hour, because there are only days of readings and not months. So the map app leans on the pattern, and the forecast fills in the next hour.")),
-    ]
-
-
 # ---- the code
 def tour(box, arrow, figure):
     s = (box(20, 20, 220, 86, "Page", "MapApp.svelte", "soft") + box(330, 20, 260, 86, "Address", "app/api/route", "mist") + box(680, 20, 300, 86, "Reads the question", "api.ts", "mist")
@@ -233,12 +208,15 @@ def addresses(code):
     say = '{ "minutes": 48, "km": 18.4,\n  "quickest": { "minutes": 46, "km": 17.9 },\n  "cars": 30,\n  "others": [ { "minutes": 49, "km": 19.2, "cars": 27, "line": [...] } ],\n  "steps": [ ... ], "line": [...],\n  "readings": { "at": 1798000000, "mode": "forecast" } }'
     fields = lambda rows: table(["Field", "What it is"], rows)
     return [
-        ("All addresses", table(["Address", "How", "What it answers"], [["<code>/api/route</code>", "POST", "the way to take, up to three others, and how 100 drivers are shared out"], ["<code>/api/when</code>", "POST", "minutes at later times, or the latest time to leave"], ["<code>/api/start</code>", "POST", "a trip begins: its roads now count for the next asker"], ["<code>/api/stop</code>", "POST", "a trip ends"], ["<code>/api/search</code>", "GET", "up to eight places for a few letters, or the street at a point"], ["<code>/api/status</code>", "GET", "how old the readings of each city are"]])
+        ("All addresses", table(["Address", "How", "What it answers"], [["<code>/api/route</code>", "POST", "the way to take, up to three others, and how 100 drivers are shared out"], ["<code>/api/when</code>", "POST", "minutes at later times, or the latest time to leave"], ["<code>/api/start</code>", "POST", "a trip begins: its roads now count for the next asker"], ["<code>/api/stop</code>", "POST", "a trip ends"], ["<code>/api/search</code>", "GET", "up to eight places for a few letters, or the street at a point"], ["<code>/api/status</code>", "GET", "how old the readings of each city are"], ["<code>/api/roads</code>, <code>/api/buildings</code>, <code>/api/slow</code>", "GET", "what the map draws; the slow roads are only shown on your own computer"]])
          + p("Everything is JSON. Points are longitude first, then latitude.")),
         ("Ask for a way", code("the question", "json", ask) + fields([["<code>city</code>", "bengaluru, chennai, delhi, hyderabad or mumbai"], ["<code>who</code>", "everyone, cab, ambulance or fire"], ["<code>from</code>, <code>to</code>", "points at most 500 m from a street"], ["<code>go</code>", "true: start the trip with the same question"], ["<code>trip</code>", "the trip you are on, so that you are not counted against yourself"]])
          + code("the answer, shortened, with made-up numbers", "json", say) + fields([["<code>quickest</code>", "the quickest way, so that you can see what sharing costs you"], ["<code>cars</code>", "of 100 drivers who leave together, how many get this way"], ["<code>mode</code>", "forecast: fresh readings; typical: only the usual day; assumed: none"], ["<code>offer</code>", "hand it to <code>/api/start</code> within half an hour"]])),
         ("Ask when to leave", fields([["<code>after</code>", "“18:00”: compare the times from then on. Without it: from now on"], ["<code>by</code>", "“09:30”: the latest time to leave, with room for a bad day"]]) + code("the answer to “after”", "json", '{ "slots": [ { "at": 1798000200, "minutes": 48 }, ... ],\n  "best": { "at": 1798009200, "minutes": 40, "saves": 8 } }') + p("The trip must be at least 3 km long. <code>best</code> is null when going now is as good.")),
         ("When it says no", table(["Status", "Why"], [["400", "a point is missing, too far from a street, or both are the same"], ["403", "the server only answers its own computer"], ["404", "no way, or an offer that is too old"], ["429", "too many questions in a minute"], ["503", "no street file for this city"]]) + p("The body is always <code>{ \"error\": \"one plain sentence\" }</code>, ready to show.")),
+        ("Ask ST-Mamba", p("A separate service in Python holds the trained forecaster. It wants a whole hour of every detector, and answers with a speed and a band for the next one.")
+         + table(["Address", "How", "What it answers"], [["<code>/v1/forecast</code>", "POST", "12 steps of speed and band for each detector"], ["<code>/v1/models</code>", "GET", "which model it holds and what that was trained on"], ["<code>/v1/examples/{id}</code>", "GET", "a question that works, to start from"], ["<code>/healthz</code>, <code>/readyz</code>", "GET", "is it up, is the model loaded"]])
+         + table(["Field of the question", "What it is"], [["<code>speeds</code>", "12 rows, one number for each detector, null where it was silent"], ["<code>sensor_ids</code>", "in the order the model was trained with, at most 512"], ["<code>observed_at</code>", "time of the last row, with its time zone"], ["<code>interval_level</code>", "0.5, 0.8 or 0.9"]])),
     ]
 
 

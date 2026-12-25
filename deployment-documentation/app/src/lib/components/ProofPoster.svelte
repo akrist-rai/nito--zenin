@@ -35,7 +35,7 @@
   };
 </script>
 
-<section class={['sheet', { lost }]} {@attach begin}>
+<section class={['sheet', 'paper', { lost }]} {@attach begin}>
   <svelte:element this={first ? 'h1' : 'h2'} class="title" aria-live="polite"><em>{#if now}{signed(now.total)}<small>%</small>{:else}…{/if}</em>{#if !now}placing every trip.{:else if pass === 0}one pass.<br />it loses.{:else}{WORDS[pass + 1]} passes.<br />{lost ? 'still losing.' : 'it wins.'}{/if}</svelte:element>
   <p class="say">{@render children()} this is simulated in your browser, now.</p>
   <p class="key">every pass lifts each trip off its route and places it again. press one to see it</p>
@@ -69,7 +69,7 @@
   .passes [aria-current], .passes button:not(:disabled):hover { background: #DDEB3A; color: #141414; }
   .marks li { display: flex; justify-content: space-between; border-bottom: 2px dashed; }
   .marks .on span { background: #DDEB3A; }
-  .legend { position: absolute; left: 22px; bottom: 18px; margin: 0; background: #F0EDE3; color: #141414; padding: 6px 10px 5px; font: 700 13px/1.5 var(--t); pointer-events: none; }
+  .legend { position: absolute; left: 22px; bottom: 18px; margin: 0; background: #F0EDE3; color: #141414; padding: 2px 6px; font: 700 13px/1.5 var(--t); pointer-events: none; }
   .legend span { display: block; } .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; }
   @media (max-width: 1000px) and (orientation: portrait), (max-width: 700px) { .legend { left: 12px; bottom: 12px; font-size: 12px; } }
 </style>

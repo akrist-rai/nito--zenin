@@ -1,7 +1,9 @@
 /* A page as a street-map poster: words on the left, the map on the right. Used by the city and the proof. */
 .sheet{--bg:#0B4FD9;--fg:#FDFDFB;position:relative;display:flex;flex-direction:column;min-height:max(100svh,660px);padding:96px 24px 20px;background:var(--bg);color:var(--fg);transition:background .25s,color .25s}
 .sheet.lost{--bg:#E5362B;--fg:#000}
-.sheet+.sheet{padding-top:40px;border-top:6px solid #F0EDE3}
+/* red and blue roads need a quiet page: here only the number changes colour */
+.sheet.paper{--bg:#F0EDE3;--fg:#141414}.sheet.paper em{color:#0B4FD9}.sheet.paper.lost em{color:#E5362B}
+.sheet+.sheet{padding-top:40px}
 .sheet+.sheet .plot{top:0}
 .sheet>*{position:relative;max-width:36vw}
 .sheet h1,.sheet h2{margin:0;font:700 clamp(28px,min(3.5vw,6.4svh),70px)/.92 var(--g);letter-spacing:-.055em}
@@ -10,11 +12,12 @@
 .sheet .say{margin:16px 0 0;font:400 clamp(13px,min(1vw,1.75svh),19px)/1.5 var(--t)}
 .sheet .key{margin:14px 0 0;font:700 clamp(13px,min(1vw,1.75svh),18px)/1.45 var(--t)}
 .sheet .key i{display:inline-block;width:11px;height:11px;margin-right:7px}
-.sheet .plot{position:absolute;left:auto;right:0;top:84px;bottom:0;width:59vw;max-width:none;margin:0}
-.sheet .plot canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.sheet .plate{position:absolute;left:22px;top:22px;margin:0;padding:12px 22px 10px;text-align:center;background:#F0EDE3;color:#141414;border:5px solid;box-shadow:0 0 0 5px #F0EDE3;pointer-events:none}
-.sheet .plate strong{display:block;font:700 clamp(22px,2.9vw,46px)/.9 var(--g);letter-spacing:.01em;text-transform:uppercase;font-variant-numeric:tabular-nums}
-.sheet .plate span{display:block;margin:7px -.5em 5px 0;font:700 13px/1 var(--g);letter-spacing:.5em;text-transform:uppercase}
+.sheet .plot{position:absolute;left:auto;right:0;top:0;bottom:0;width:63vw;max-width:none;margin:0}
+.sheet .plot canvas{mask:linear-gradient(90deg,#0000,#000 18%),linear-gradient(#0000 60px,#000 150px);mask-composite:intersect;position:absolute;inset:0;display:block;width:100%;height:100%}
+.sheet .plate{position:absolute;right:24px;bottom:22px;margin:0;text-align:right;pointer-events:none}
+.sheet .plate strong{display:block;font:700 clamp(40px,6vw,104px)/.8 var(--g);letter-spacing:-.055em;text-transform:lowercase;font-variant-numeric:tabular-nums}
+.sheet .plate :is(strong,span,small){text-shadow:0 0 6px var(--bg),0 0 6px var(--bg),0 0 14px var(--bg),0 0 14px var(--bg)}
+.sheet .plate span{margin-right:10px;font:700 14px/1 var(--g)}
 .sheet .plate small{font:400 12px/1 var(--t)}
 .sheet .credit{margin:auto 0 0;padding-top:14px;font:400 12px/1.4 var(--t)}
 .sheet button{color:inherit;cursor:pointer}
@@ -40,8 +43,9 @@
 .sheet h1,.sheet h2{order:-2}
 .sheet .plot{position:relative;order:-1;top:0;width:auto;height:min(118vw,72svh);margin:16px -16px 4px}
 .sheet .credit{margin:0}
-.sheet .plate{left:12px;top:12px;padding:7px 12px 6px;border-width:4px;box-shadow:0 0 0 4px #F0EDE3}
-.sheet .plate strong{font-size:24px}.sheet .plate span{font-size:11px;margin-top:5px}
+.sheet .plate{right:14px;bottom:12px}.sheet .plate strong{font-size:40px}
+.sheet .plot canvas{mask:linear-gradient(#0000,#000 14%)}
+.sheet.paper .plate{bottom:64px}
 .sheet .marks,.sheet .marks button{font-size:14px}.sheet .switches button{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}}

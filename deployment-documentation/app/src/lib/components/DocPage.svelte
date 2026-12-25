@@ -3,7 +3,7 @@
   import pages from '#lib/pages.json';
   import { simulate } from '#lib/allocation.js';
   import { connect } from '#lib/live.js';
-  import '../../docs.css';
+  import Cover from './Cover.svelte';
 
   let { slug } = $props();
   const files = import.meta.glob('../content/*.html', { query: '?raw', import: 'default', eager: true });
@@ -17,6 +17,7 @@
     .replace(/href="route:\/proof"/g, `href="${resolve('/proof')}"`)
     .replace(/(href|src)="asset:([^"]+)"/g, (_, what, f) => `${what}="${asset('/' + f)}"`)
     .replace(/(<a\b[^>]*?\s)href="#(?!\/)([^"]+)"/g, (_, tag, id) => `${tag}href="${link(slug)}#${id}"`));
+  let current = $state('');
 
   function behaviour(root) {
     const cleanups = [];
@@ -27,6 +28,12 @@
         setTimeout(() => (button.textContent = 'Copy'), 1400);
       };
     }
+    const spy = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) current = e.target.id;
+    }, { rootMargin: '-60px 0px -72% 0px' });
+    root.querySelectorAll('h2[id], h3[id]').forEach((h) => spy.observe(h));
+    cleanups.push(() => spy.disconnect());
+
     for (const box of root.querySelectorAll('[data-live]')) cleanups.push(connect(box));
 
     const widget = root.querySelector('#alloc-widget');
@@ -57,11 +64,23 @@
 
 <svelte:head><title>{doc.name} · Nito Zenin docs</title><meta name="description" content={doc.desc} /></svelte:head>
 
-<div class="post">
-  <h1><i aria-hidden="true">#</i> {doc.title}</h1>
-  {#key slug}<main id="content" {@attach behaviour}>{@html body}</main>{/key}
-  <nav class="onward" aria-label="Previous and next page">
-    {#if i > 0}<a href={link(pages[i - 1].slug)}>← {pages[i - 1].name}</a>{:else}<span></span>{/if}
-    {#if i < pages.length - 1}<a href={link(pages[i + 1].slug)}>{pages[i + 1].name} →</a>{/if}
-  </nav>
+<Cover title={doc.title} />
+
+{#if slug === 'docs'}
+  <nav class="giant" aria-label="All pages">{#each pages.slice(1) as p}<a href={link(p.slug)}>{p.name}</a>{/each}</nav>
+{/if}
+
+<div class={['page', { solo: !doc.toc.length }]}>
+  {#if doc.toc.length}
+    <aside class="toc" aria-label="On this page">
+      <h6>On this page</h6>
+      {#each doc.toc as t}<a class={{ l3: t.sub, on: current === t.id }} href="{link(slug)}#{t.id}">{t.text}</a>{/each}
+    </aside>
+  {/if}
+  {#key slug}<main class="doc" id="content" {@attach behaviour}>{@html body}</main>{/key}
 </div>
+
+<nav class="onward" aria-label="Previous and next page">
+  {#if i > 0}<a href={link(pages[i - 1].slug)}>← {pages[i - 1].name}</a>{:else}<span></span>{/if}
+  {#if i < pages.length - 1}<a href={link(pages[i + 1].slug)}>{pages[i + 1].name} →</a>{/if}
+</nav>

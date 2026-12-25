@@ -1,21 +1,25 @@
 // One set of dots for the whole landing page. Every scene is a list of places for them to go,
-// so scrolling makes the same trips spell a word, cross a river, share out the hours and empty a junction.
+// so scrolling makes the same trips spell a word, stack into a chart, drive a junction and draw a city.
+import { changes, trips } from '#lib/flows.js';
+import { morning } from './morning.js';
+import { sheet, drive } from './cities.js';
+import { ease } from '#lib/streets.js';
+import { cells, outline } from './mass.js';
+
 import { river } from './river.js';
 
-const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB';
+const RED = '#E5362B', BLUE = '#0B4FD9', YELLOW = '#DDEB3A', INK = '#141414', WHITE = '#FDFDFB', GREY = '#A8A392';
 
-/** Points of one or more lines of text, sampled on a grid and shuffled the same way every time, so trips cross on the way.
- *  at: the middle, tall: the most height it may take, both as parts of the screen. */
-function word(lines, W, H, gap, at, tall) {
+/** Points of a word, sampled on a grid and shuffled the same way every time, so trips cross on the way. */
+function word(text, W, H, gap) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const k = c.getContext('2d', { willReadFrequently: true });
   k.font = "700 100px 'NL Grot', sans-serif";
-  const wide = Math.max(...lines.map((l) => k.measureText(l).width));
-  const size = Math.min((W * 0.92 * 100) / wide, (H * tall) / (0.74 + 0.86 * (lines.length - 1)));
+  const size = Math.min((W * 0.92 * 100) / k.measureText(text).width, H * 0.5);
   k.font = `700 ${size}px 'NL Grot', sans-serif`;
-  k.textAlign = 'center'; k.textBaseline = 'alphabetic';
-  lines.forEach((l, i) => k.fillText(l, W / 2, H * at + size * (0.36 + 0.86 * (i - (lines.length - 1) / 2))));
+  k.textAlign = 'center'; k.textBaseline = 'middle';
+  k.fillText(text, W / 2, H * 0.585); // the letterhead stands above the word
   const data = k.getImageData(0, 0, W, H).data, points = [];
   for (let y = gap / 2; y < H; y += gap)
     for (let x = gap / 2; x < W; x += gap)
@@ -39,13 +43,12 @@ export function dots(node, stage) {
   let W = 0, H = 0, gap = 8, words = {}, all = [], frame = 0, mx = -999, my = -999;
   let shape = null, key = '', scene = '', top = 0, seen = true, calm = 0;
 
+  let before = {}; // the last map each scene painted
+
   const boxOf = (name) => {
     const el = stage.plots[name];
     return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : { x: 0, y: 0, w: W, h: H };
   };
-
-  const flow = (p, i, t) => { p.y += Math.sin(p.x / 90 - t * 2.4) * gap * 0.55; }; // everyone moving together
-  const shake = (p, i, t) => { p.x += Math.sin(t * 17 + i * 2.39) * gap * 0.3; p.y += Math.cos(t * 13 + i * 4.78) * gap * 0.3; };
 
   // Each scene has a key that says when it changed, and make(), called only then.
   // make() returns { points } for dots that settle, or { count, at } for dots that keep moving.
@@ -53,29 +56,59 @@ export function dots(node, stage) {
   const scenes = {
     hold: { key: () => stage.one, make: () => ({
       points: stage.one ? words.one : words.jam, loose: stage.one,
-      move: stage.one ? flow : shake,
+      move: stage.one
+        ? (p, i, t) => { p.y += Math.sin(p.x / 90 - t * 2.4) * gap * 0.55; } // everyone moving together
+        : (p, i, t) => { p.x += Math.sin(t * 17 + i * 2.39) * gap * 0.3; p.y += Math.cos(t * 13 + i * 4.78) * gap * 0.3; },
       colour: (i, speed) => stage.one ? (speed > 2 ? YELLOW : WHITE) : i % 9 === 0 ? INK : WHITE
     }) },
     // two printed maps cover the dots here: they wait behind them
     spread: { key: () => 'spread', make: () => { const b = boxOf('spread'); return { points: [{ x: b.x + b.w / 2, y: b.y + b.h / 2, c: WHITE }], size: 0.5 }; } },
+    morning: morning(stage, boxOf, (box, c) => ({ points: lanes(box, gap * 1.6, c), size: 0.5 })),
+
+    cities: { key: () => stage.city?.name, make: () => {
+      const { city } = stage, box = boxOf('cities');
+      if (!city) return { points: lanes(box, gap * 1.6, WHITE), size: 0.5 };
+      const old = before.cities, map = (before.cities = sheet(city.map, city.at, box));
+      return {
+        ...drive(city.map, map.view, box), size: 0.5, rail: city.name,
+        under(g, age) { // the next city rolls down over the last one
+          old?.show(g);
+          map.show(g, ease(age / 0.7));
+        }
+      };
+    } },
+
     river: river(stage, boxOf, (box, c) => ({ points: lanes(box, gap * 1.6, c), size: 0.5 })),
 
-    // one time for everyone, or three
-    time: { key: () => stage.shared, make: () => ({ points: stage.shared ? words.times : words.nine, move: stage.shared ? flow : shake, colour: () => INK }) },
-    // how much of the day the junction is jammed
-    signal: { key: () => stage.watching, make: () => ({ points: stage.watching ? words.after : words.before, move: stage.watching ? flow : shake, colour: () => (stage.watching ? BLUE : RED) }) },
-    // everyone drives, nobody stops
-    end: { key: () => 'end', make: () => {
-      const box = boxOf('end'), n = Math.round((box.w * box.h) / (gap * gap * 14));
-      return { count: n, size: 1, at(p, i, t) {
-        const lane = i % 7, x = i * 0.6180339 * box.w * 7 + t * (46 + lane * 9);
-        p.x = box.x + (x % (box.w + 40)) - 20; p.y = box.y + ((lane + 0.5) / 7) * box.h; p.c = lane === 3 ? YELLOW : WHITE; p.jump = true;
-      } };
+    proof: { key: () => `${stage.pass}${!!stage.streets}`, make: () => {
+      const { net, volumes, streets } = stage, box = boxOf('proof');
+      if (!net || !streets) return { points: lanes(box, gap * 1.6, GREY), size: 0.5 };
+      const first = !before.proof, old = before.proof, map = (before.proof = changes(streets, net, volumes, box));
+      return {
+        ...trips(streets, net, volumes, map.view, box), size: 0.42, rail: 'proof',
+        under(g, age) { // roll the map down once, then change only the roads
+          if (first) map.show(g, ease(age / 0.9));
+          else { old.show(g); g.globalAlpha = Math.min(1, age / 0.25); map.show(g); g.globalAlpha = 1; }
+        }
+      };
+    } },
+
+    end: { key: () => `${!!stage.streets}${stage.last?.length}`, make: () => {
+      const { net, last, streets } = stage, box = boxOf('end'), q = Math.max(4, Math.round(box.w / 104));
+      if (!net || !last || !streets) return { points: lanes(box, gap * 1.6, GREY), size: 0.5 };
+      const line = outline(streets, net, last, box, q);
+      return {
+        points: cells(streets, net, net.links.map((l) => l.published), box, q, INK), size: (q * 0.5 + 0.35) / (gap * 0.36),
+        over(age) { // the outline prints last
+          g.globalAlpha = Math.min(1, Math.max(0, age - 0.9) / 0.3); g.strokeStyle = BLUE; g.lineWidth = Math.max(2, q * 0.34); g.lineCap = 'square'; g.stroke(line); g.globalAlpha = 1;
+        }
+      };
     } }
   };
 
   /** The next map rolls down again. */
   function forget() {
+    before = {};
     for (const s of Object.values(scenes)) s.forget?.();
   }
 
@@ -93,12 +126,7 @@ export function dots(node, stage) {
     g.setTransform(d, 0, 0, d, 0, 0);
     gap = Math.max(6, Math.round(Math.min(W, H * 1.6) / 120));
     forget();
-    const tall = W < H, [before, after] = stage.jammed;
-    words = {
-      jam: word(['JAM'], W, H, gap, 0.47, 0.42), one: word(['ONE'], W, H, gap, 0.47, 0.42),
-      nine: word(['9:00'], W, H, gap, 0.52, 0.34), times: word(tall ? ['8:40', '9:00', '9:20'] : ['8:40 9:00 9:20'], W, H, gap, 0.52, tall ? 0.4 : 0.34),
-      before: word([before], W, H, gap, 0.52, 0.4), after: word([after], W, H, gap, 0.52, 0.4)
-    };
+    words = { jam: word('JAM', W, H, gap), one: word('ONE', W, H, gap) };
     key = '';
   }
 
@@ -157,7 +185,7 @@ export function dots(node, stage) {
       if (!paint.has(c)) paint.set(c, []);
       paint.get(c).push(p.x - r - (flat ? long : 0), p.y - r - (flat ? 0 : long), r * 2 + (flat ? long * 2 : 0), r * 2 + (flat ? 0 : long * 2));
     }
-    for (const c of paint.keys()) {
+    for (const c of [GREY, ...[...paint.keys()].filter((c) => c !== GREY)]) {
       const q = paint.get(c);
       if (!q) continue;
       g.fillStyle = c;

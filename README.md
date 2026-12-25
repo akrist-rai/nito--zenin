@@ -11,9 +11,9 @@
 [![Python](https://github.com/akrist-rai/nito--zenin/actions/workflows/python.yml/badge.svg)](https://github.com/akrist-rai/nito--zenin/actions/workflows/python.yml)
 [![Website](https://github.com/akrist-rai/nito--zenin/actions/workflows/pages.yml/badge.svg)](https://github.com/akrist-rai/nito--zenin/actions/workflows/pages.yml)
 
-[![Four screens of the website: JAM written in stuck cars, Bengaluru with its trips spread over more roads, three times to leave written in cars, and a simulated choke point that is jammed 4% of the day](docs/images/landing.webp)](https://akrist-rai.github.io/nito--zenin/)
+[![Four screens of the website: JAM written in stuck cars, Bengaluru with its overfull roads in red, the trained model's attention between detectors on a map of Los Angeles, and trips shared out over six bridges in Ahmedabad](docs/images/landing.webp)](https://akrist-rai.github.io/nito--zenin/)
 
-<sub>Streets © OpenStreetMap contributors, © OpenMapTiles. The trips and the 4% come from simulations.</sub>
+<sub>Streets © OpenStreetMap contributors, © OpenMapTiles. Los Angeles detectors from METR-LA, CC BY 4.0. The trips on the maps are simulated.</sub>
 
 ## The idea in two maps
 
@@ -131,7 +131,7 @@ Training on Los Angeles data is in the [Kaggle guide](docs/learning/kaggle-train
 - **Buildings of the map app:** outlines, uses, names, and the parts and roofs of landmarks from [Overture Maps](https://docs.overturemaps.org/attribution/) (OpenStreetMap, Google and Microsoft outlines), heights from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/). Not part of this repository.
 - **Streets:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [OpenMapTiles](https://openmaptiles.org/).
 - **Test networks:** [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks), donated for academic research only.
-- **Los Angeles speeds:** [METR-LA](https://zenodo.org/records/5724362), CC BY 4.0. The dataset is not included.
+- **Los Angeles speeds:** [METR-LA](https://zenodo.org/records/5724362), CC BY 4.0. One recorded hour is included for the website, and averages for its graphs; the full dataset is not.
 - **Indian bus speeds:** not redistributed. Only counts and aggregate results are published.
 
 nito zenin © 2026

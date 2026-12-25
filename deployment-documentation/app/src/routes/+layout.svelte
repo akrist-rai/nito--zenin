@@ -1,6 +1,7 @@
 <script>
   import '../app.css';
   import '../minimal.css';
+  import '../docs.css';
   import { page } from '$app/state';
   import sprite from '#lib/sprite.html?raw';
   import Bar from '#lib/components/Bar.svelte';
@@ -13,4 +14,4 @@
 {@html sprite}
 {#if page.route.id !== '/'}<Bar />{/if}
 {@render children()}
-{#if !page.route.id?.startsWith('/docs')}<Footer />{/if}
+<Footer />

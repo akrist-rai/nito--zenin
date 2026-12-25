@@ -14,7 +14,8 @@ export async function open() {
 /** All of the network in the box, the river in the middle. */
 export const place = (map, box) => fit(map.size, box, [0.475, 0.5], Math.max(1, Math.min(1.16, Math.min(box.w / 2050, box.h / 2120) / Math.max(box.w / map.size[0], box.h / map.size[1]))));
 
-export const ground = (g, town, view, box, tone) => draw(g, town.map, view, box, { land: PAPER, water: tone, road: tone, widths: [2.4, 1.5, 0.85, 0.32].map((w) => w * Math.min(1, 0.45 + box.w / 1500)) });
+/** The streets of the town: light on the page, or in one ink on paper when it is printed. */
+export const ground = (g, town, view, box, print) => draw(g, town.map, view, box, { ...(print ? { land: PAPER, water: print, road: print } : { water: '#0000003d', road: '#FDFDFB8c' }), widths: [2.4, 1.5, 0.85, 0.32].map((w) => w * Math.min(1, 0.45 + box.w / 1500)) });
 
 const path = (g, l) => { g.beginPath(); g.moveTo(l[0], l[1]); for (let j = 2; j < l.length; j += 2) g.lineTo(l[j], l[j + 1]); };
 

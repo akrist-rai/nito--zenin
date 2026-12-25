@@ -12,7 +12,7 @@
   function paint(g, box, clock) {
     const tone = alone ? RED : BLUE, now = `${box.w} ${box.h}`;
     if (now !== key) { key = now; view = place(town.map, box); base = {}; drawn = null; }
-    base[tone] ??= layer(box, (c) => ground(c, town, view, box, tone));
+    base[tone] ??= layer(box, (c) => ground(c, town, view, box));
     if (drawn !== side) { drawn = side; streets = layer(box, (c) => busy(c, town, side, view, box)); traffic = trips(town, side, view, box, Math.min(900, box.w * 1.15)); }
     g.drawImage(base[tone], 0, 0, box.w, box.h);
     g.drawImage(streets, 0, 0, box.w, box.h);

@@ -23,23 +23,8 @@
     "sub": false
    },
    {
-    "id": "the-idea",
-    "text": "The idea",
-    "sub": false
-   },
-   {
-    "id": "the-maths",
-    "text": "The maths",
-    "sub": false
-   },
-   {
-    "id": "the-code",
-    "text": "The code",
-    "sub": false
-   },
-   {
-    "id": "the-evidence",
-    "text": "The evidence",
+    "id": "where-to-go-next",
+    "text": "Where to go next",
     "sub": false
    }
   ]
@@ -190,6 +175,286 @@
   ]
  },
  {
+  "slug": "model",
+  "name": "From a reading to a route",
+  "title": "From a reading to a route",
+  "section": "the model",
+  "note": "start here",
+  "desc": "The whole way in one drawing, and which model may speak in which city.",
+  "toc": [
+   {
+    "id": "the-whole-way",
+    "text": "The whole way",
+    "sub": false
+   },
+   {
+    "id": "which-model-may-speak",
+    "text": "Which model may speak",
+    "sub": false
+   },
+   {
+    "id": "what-a-speed-is-made-of",
+    "text": "What a speed is made of",
+    "sub": false
+   },
+   {
+    "id": "where-st-mamba-runs",
+    "text": "Where ST-Mamba runs",
+    "sub": false
+   },
+   {
+    "id": "how-long-it-takes",
+    "text": "How long it takes",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "data",
+  "name": "The data",
+  "title": "The data",
+  "section": "the model",
+  "note": "what it learns from",
+  "desc": "207 detectors, four months, five cities of buses, and every gap in them.",
+  "toc": [
+   {
+    "id": "two-kinds-of-eyes",
+    "text": "Two kinds of eyes",
+    "sub": false
+   },
+   {
+    "id": "what-is-usual",
+    "text": "What is usual",
+    "sub": false
+   },
+   {
+    "id": "what-is-missing",
+    "text": "What is missing",
+    "sub": false
+   },
+   {
+    "id": "what-is-rare",
+    "text": "What is rare",
+    "sub": false
+   },
+   {
+    "id": "the-indian-archive",
+    "text": "The Indian archive",
+    "sub": false
+   },
+   {
+    "id": "how-much-is-enough",
+    "text": "How much is enough",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "st-mamba",
+  "name": "ST-Mamba",
+  "title": "ST-Mamba",
+  "section": "the model",
+  "note": "the whole network",
+  "desc": "The network from end to end, with the shape of the data at every step.",
+  "toc": [
+   {
+    "id": "what-it-can-do",
+    "text": "What it can do",
+    "sub": false
+   },
+   {
+    "id": "the-whole-model",
+    "text": "The whole model",
+    "sub": false
+   },
+   {
+    "id": "it-only-learns-the-change",
+    "text": "It only learns the change",
+    "sub": false
+   },
+   {
+    "id": "why-roads-and-time-take-turns",
+    "text": "Why roads and time take turns",
+    "sub": false
+   },
+   {
+    "id": "what-each-part-is-worth",
+    "text": "What each part is worth",
+    "sub": false
+   },
+   {
+    "id": "where-its-numbers-sit",
+    "text": "Where its numbers sit",
+    "sub": false
+   },
+   {
+    "id": "how-it-learned",
+    "text": "How it learned",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "st-mamba-roads",
+  "name": "It listens: attention",
+  "title": "It listens: attention",
+  "section": "the model",
+  "note": "over the roads",
+  "desc": "Whom a detector hears, drawn on the map of Los Angeles.",
+  "toc": [
+   {
+    "id": "the-question",
+    "text": "The question",
+    "sub": false
+   },
+   {
+    "id": "in-one-formula",
+    "text": "In one formula",
+    "sub": false
+   },
+   {
+    "id": "the-map-is-advice",
+    "text": "The map is advice",
+    "sub": false
+   },
+   {
+    "id": "whom-it-really-hears",
+    "text": "Whom it really hears",
+    "sub": false
+   },
+   {
+    "id": "what-it-is-worth",
+    "text": "What it is worth",
+    "sub": false
+   },
+   {
+    "id": "what-it-costs",
+    "text": "What it costs",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "st-mamba-time",
+  "name": "It remembers: Mamba",
+  "title": "It remembers: Mamba",
+  "section": "the model",
+  "note": "over the hour",
+  "desc": "A memory that decides at every reading what to keep and what to let go.",
+  "toc": [
+   {
+    "id": "the-idea",
+    "text": "The idea",
+    "sub": false
+   },
+   {
+    "id": "in-one-formula",
+    "text": "In one formula",
+    "sub": false
+   },
+   {
+    "id": "some-keep-some-forget",
+    "text": "Some keep, some forget",
+    "sub": false
+   },
+   {
+    "id": "it-chooses",
+    "text": "It chooses",
+    "sub": false
+   },
+   {
+    "id": "what-is-left-at-the-end",
+    "text": "What is left at the end",
+    "sub": false
+   },
+   {
+    "id": "why-not-something-else",
+    "text": "Why not something else",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "st-mamba-doubt",
+  "name": "How sure it is",
+  "title": "How sure it is",
+  "section": "the model",
+  "note": "the band",
+  "desc": "A speed and a width, and how often the width was right.",
+  "toc": [
+   {
+    "id": "two-numbers-not-one",
+    "text": "Two numbers, not one",
+    "sub": false
+   },
+   {
+    "id": "how-it-learns-to-doubt",
+    "text": "How it learns to doubt",
+    "sub": false
+   },
+   {
+    "id": "where-it-is-unsure",
+    "text": "Where it is unsure",
+    "sub": false
+   },
+   {
+    "id": "is-the-band-true",
+    "text": "Is the band true?",
+    "sub": false
+   },
+   {
+    "id": "making-it-true",
+    "text": "Making it true",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "models",
+  "name": "All the models",
+  "title": "All the models",
+  "section": "the model",
+  "note": "who is better",
+  "desc": "ST-Mamba against trees, memories, averages and models from research papers.",
+  "toc": [
+   {
+    "id": "further-ahead",
+    "text": "Further ahead",
+    "sub": false
+   },
+   {
+    "id": "everybody-on-one-line",
+    "text": "Everybody on one line",
+    "sub": false
+   },
+   {
+    "id": "who-sees-what",
+    "text": "Who sees what",
+    "sub": false
+   },
+   {
+    "id": "when-it-goes-wrong",
+    "text": "When it goes wrong",
+    "sub": false
+   },
+   {
+    "id": "seeing-a-jam-coming",
+    "text": "Seeing a jam coming",
+    "sub": false
+   },
+   {
+    "id": "models-from-research",
+    "text": "Models from research",
+    "sub": false
+   },
+   {
+    "id": "on-indian-streets",
+    "text": "On Indian streets",
+    "sub": false
+   }
+  ]
+ },
+ {
   "slug": "maths-price",
   "name": "The price of a trip",
   "title": "The price of a trip",
@@ -225,6 +490,11 @@
    {
     "id": "how-much-can-it-ever-save",
     "text": "How much can it ever save?",
+    "sub": false
+   },
+   {
+    "id": "try-the-split",
+    "text": "Try the split",
     "sub": false
    }
   ]
@@ -396,45 +666,25 @@
     "id": "how-sure-is-a-number",
     "text": "How sure is a number?",
     "sub": false
-   }
-  ]
- },
- {
-  "slug": "maths-forecast",
-  "name": "Forecasting",
-  "title": "Forecasting",
-  "section": "the maths",
-  "note": "ST-Mamba",
-  "desc": "Attention over the roads, a memory over time, and an honest width.",
-  "toc": [
+   },
    {
-    "id": "from-one-reading-to-an-hour",
-    "text": "From one reading to an hour",
+    "id": "the-loop",
+    "text": "The loop",
     "sub": false
    },
    {
-    "id": "over-space-attention",
-    "text": "Over space: attention",
+    "id": "three-piles-of-junctions",
+    "text": "Three piles of junctions",
     "sub": false
    },
    {
-    "id": "over-time-a-state-that-chooses",
-    "text": "Over time: a state that chooses",
+    "id": "what-we-tried",
+    "text": "What we tried",
     "sub": false
    },
    {
-    "id": "saying-how-sure-it-is",
-    "text": "Saying how sure it is",
-    "sub": false
-   },
-   {
-    "id": "making-the-band-true",
-    "text": "Making the band true",
-    "sub": false
-   },
-   {
-    "id": "is-it-worth-it",
-    "text": "Is it worth it?",
+    "id": "why-we-stopped",
+    "text": "Why we stopped",
     "sub": false
    }
   ]
@@ -476,6 +726,16 @@
     "id": "every-file-that-matters",
     "text": "Every file that matters",
     "sub": false
+   },
+   {
+    "id": "the-files-behind-the-signals",
+    "text": "The files behind the signals",
+    "sub": false
+   },
+   {
+    "id": "principles-to-keep",
+    "text": "Principles to keep",
+    "sub": false
    }
   ]
  },
@@ -485,7 +745,7 @@
   "title": "Addresses",
   "section": "the code",
   "note": "the server",
-  "desc": "What the route server answers, field by field.",
+  "desc": "What the route server and the forecaster answer, field by field.",
   "toc": [
    {
     "id": "all-addresses",
@@ -505,6 +765,11 @@
    {
     "id": "when-it-says-no",
     "text": "When it says no",
+    "sub": false
+   },
+   {
+    "id": "ask-st-mamba",
+    "text": "Ask ST-Mamba",
     "sub": false
    }
   ]
@@ -540,66 +805,6 @@
    {
     "id": "learning",
     "text": "Learning",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "run",
-  "name": "Run it",
-  "title": "Run it",
-  "section": "the code",
-  "note": "commands and files",
-  "desc": "Commands, files, settings and the principles behind them.",
-  "toc": [
-   {
-    "id": "run-it",
-    "text": "Run it",
-    "sub": false
-   },
-   {
-    "id": "where-things-are",
-    "text": "Where things are",
-    "sub": false
-   },
-   {
-    "id": "settings",
-    "text": "Settings",
-    "sub": false
-   },
-   {
-    "id": "principles-to-keep",
-    "text": "Principles to keep",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "training",
-  "name": "Training",
-  "title": "Training",
-  "section": "the evidence",
-  "note": "what was tried",
-  "desc": "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.",
-  "toc": [
-   {
-    "id": "the-loop",
-    "text": "The loop",
-    "sub": false
-   },
-   {
-    "id": "three-piles-of-junctions",
-    "text": "Three piles of junctions",
-    "sub": false
-   },
-   {
-    "id": "what-we-tried",
-    "text": "What we tried",
-    "sub": false
-   },
-   {
-    "id": "why-we-stopped",
-    "text": "Why we stopped",
     "sub": false
    }
   ]
@@ -685,36 +890,6 @@
    {
     "id": "who-else-does-this",
     "text": "Who else does this",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "routes",
-  "name": "Routes and forecasts",
-  "title": "Earlier work",
-  "section": "the evidence",
-  "note": "earlier work",
-  "desc": "Splitting trips over several ways, and forecasting speed.",
-  "toc": [
-   {
-    "id": "splitting-trips",
-    "text": "Splitting trips",
-    "sub": false
-   },
-   {
-    "id": "try-the-split",
-    "text": "Try the split",
-    "sub": false
-   },
-   {
-    "id": "forecasting-speed",
-    "text": "Forecasting speed",
-    "sub": false
-   },
-   {
-    "id": "what-still-uses-it",
-    "text": "What still uses it",
     "sub": false
    }
   ]

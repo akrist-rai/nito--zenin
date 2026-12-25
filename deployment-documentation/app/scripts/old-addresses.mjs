@@ -7,8 +7,9 @@ const pages = JSON.parse(readFileSync(new URL('src/lib/pages.json', root), 'utf8
 const removed = ['brand', 'brand-color-type', 'brand-graphics', 'brand-voice'];
 // pages of the documentation before 25 December 2026, and where their subject lives now
 const moved = {
-  overview: 'choke-points', 'data-pipeline': 'choke-points', architecture: 'controller', benchmarks: 'results', applications: 'limits', comparison: 'limits',
-  forecasting: 'routes', coordination: 'routes', stack: 'run', 'serving-api': 'run', deployment: 'run', reference: 'run',
+  overview: 'choke-points', 'data-pipeline': 'data', architecture: 'model', benchmarks: 'models', applications: 'limits', comparison: 'limits',
+  forecasting: 'st-mamba', coordination: 'maths-price', stack: 'code', 'serving-api': 'api', deployment: 'code', reference: 'code',
+  'maths-forecast': 'st-mamba', routes: 'maths-price', run: 'code', training: 'maths-learning'
 };
 
 function forward(from, to, name) {

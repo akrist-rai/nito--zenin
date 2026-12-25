@@ -73,15 +73,25 @@ export function fit([w, h], box, at = [0.5, 0.5], zoom = 1) {
   return { k, x: box.x + place(w, box.w, at[0]), y: box.y + place(h, box.h, at[1]) };
 }
 
-/** Draw land, water and roads inside the box. paint: { land, water, road, widths in px from motorway to lane } */
+/** Draw water and roads inside the box, on the page itself or on a ground of their own. paint: { land?, water, road, widths in px from motorway to lane } */
 export function draw(g, map, view, box, { land, water, road, widths }) {
   g.save();
   g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip();
-  g.fillStyle = land; g.fillRect(box.x, box.y, box.w, box.h);
+  if (land) { g.fillStyle = land; g.fillRect(box.x, box.y, box.w, box.h); }
   g.translate(view.x, view.y); g.scale(view.k, view.k);
   g.fillStyle = water; g.fill(map.water);
   g.strokeStyle = road; g.lineJoin = 'round'; g.lineCap = 'round';
   for (let t = 3; t >= 0; t--) { g.lineWidth = widths[t] / view.k; g.stroke(map.roads[t]); }
+  g.restore();
+}
+
+/** The streets run out towards the words: at the left, or at the top when the map stands under them. */
+export function runOut(g, box, wide = box.w > box.h * 0.9) {
+  g.save(); g.globalCompositeOperation = 'destination-out';
+  for (const [x, y, w, h] of [[0, 0, wide ? 0.2 : 0, 0], [0, 0, 0, wide ? 0.07 : 0.14], [0, 1, 0, -0.05]]) if (w || h) {
+    const x0 = box.x + x * box.w, y0 = box.y + y * box.h, f = g.createLinearGradient(x0, y0, x0 + w * box.w, y0 + h * box.h);
+    f.addColorStop(0, '#000'); f.addColorStop(1, '#0000'); g.fillStyle = f; g.fillRect(box.x, box.y, box.w, box.h);
+  }
   g.restore();
 }
 
@@ -93,6 +103,7 @@ export function poster(map, box, { at, zoom, paint, over }) {
   g.setTransform(d, 0, 0, d, -box.x * d, -box.y * d);
   draw(g, map, view, box, paint);
   over?.(g, view);
+  runOut(g, box);
   // shown runs from 0 to 1 while the map rolls down
   return { view, box, show(to, shown = 1) {
     if (shown > 0) to.drawImage(c, 0, 0, c.width, Math.max(1, c.height * shown), box.x, box.y, box.w, box.h * shown);

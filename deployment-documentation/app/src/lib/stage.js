@@ -19,6 +19,7 @@ export const stage = (draw) => (node) => {
     if (!w || !h) return;
     if (node.width !== Math.round(w * d) || node.height !== Math.round(h * d)) { node.width = Math.round(w * d); node.height = Math.round(h * d); }
     g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, w, h); // the page shows through
     draw(g, { x: 0, y: 0, w, h }, clock);
   };
   const seen = new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) frame = requestAnimationFrame(loop); });

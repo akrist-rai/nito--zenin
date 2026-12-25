@@ -8,7 +8,8 @@ import json
 import re
 from pathlib import Path
 
-from green import explain
+from green import explain, model
+from green.draw import arrow, bars, box, code, figure, table, text
 
 HERE = Path(__file__).parent
 LIB = HERE.parent / "deployment-documentation/app/src/lib"
@@ -21,64 +22,12 @@ CUT = 100 * (1 - FULL / POLICE)
 SPREAD = json.loads((HERE / "spread.json").read_text())  # from experiments/city_spread.ts
 LEAVE = json.loads((HERE / "leave.json").read_text())  # from experiments/leave_time.py
 TRIPS = 20_000  # the hour that is drawn
-fig = 0
-
-
-# ---- drawing: plain shapes in the styles that app.css already has
-def text(x, y, s, cls="", anchor="start"):
-    return f'<text x="{x:.0f}" y="{y:.0f}" class="{cls}" text-anchor="{anchor}">{html.escape(str(s))}</text>'
-
-
-def box(x, y, w, h, title, sub=(), cls=""):
-    sub = [sub] if isinstance(sub, str) else list(sub)
-    ink = "on-dk" if cls == "dk" else ""
-    top = y + h / 2 - 12 * len(sub) + 8
-    return (f'<g filter="url(#rough)"><rect class="mk {cls}" x="{x + 4}" y="{y + 5}" width="{w}" height="{h}" rx="10"/><rect class="ol" x="{x}" y="{y}" width="{w}" height="{h}" rx="10"/></g>'
-            + text(x + w / 2, top, title, "t-h " + ink, "middle") + "".join(text(x + w / 2, top + 25 * (i + 1), s, ink or "t-sub", "middle") for i, s in enumerate(sub)))
-
-
-def arrow(points, cls="acc", label=None, at=None, anchor="middle"):
-    d = "M" + " L".join(f"{x} {y}" for x, y in points)
-    return f'<path class="edge {cls}" d="{d}" marker-end="url(#a{fig}{cls})"/>' + (text(*at, label, "t-sub lab", anchor) if label else "")
-
-
-def figure(w, h, title, desc, body, caption):
-    marks = "".join(f'<marker id="a{fig}{c}" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="arrowhead {c}" d="M1.5 1.5 L10.5 6 L1.5 10.5"/></marker>' for c in ("acc", "jam", "dash"))
-    return (f'<figure><div class="stage"><svg class="dia" viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(title)}" xmlns="http://www.w3.org/2000/svg"><title>{html.escape(title)}</title>'
-            f"<desc>{html.escape(desc)}</desc><defs>{marks}</defs>{body}</svg></div><figcaption><b>FIG {{fig}}</b>{caption}</figcaption></figure>")
-
-
-def bars(rows, top, unit="%", left=330, line=None, gap=50):
-    """rows: label, value or [value, low, high], colour, note"""
-    out, scale, h = "", 560 / top, 20 + gap * len(rows)
-    if line:
-        out += f'<path class="edge dash" d="M{left + line[0] * scale:.1f} 6 V{h}"/>' + text(left + line[0] * scale, h + 26, line[1], "t-sub", "middle")
-    for i, (name, v, cls, note) in enumerate(rows):
-        v, lo, hi = v if isinstance(v, (list, tuple)) else (v, None, None)
-        y = 18 + gap * i
-        out += text(left - 16, y + 22, name, "", "end") + f'<rect class="mk bar {cls}" filter="url(#rough)" x="{left}" y="{y}" width="{max(3, v * scale):.1f}" height="30" rx="4"/>'
-        end = left + v * scale
-        if lo is not None:
-            out += f'<path class="edge" style="stroke-width:2.2" d="M{left + lo * scale:.1f} {y + 15} H{left + hi * scale:.1f}"/>'
-            end = left + hi * scale
-        out += text(end + 12, y + 22, f"{v:.1f}{unit}", "t-num lab") + (text(end + 84, y + 22, note, "t-sub lab") if note else "")
-    return out, h + (40 if line else 8)
-
-
-def table(head, rows, num=()):
-    c = lambda i: ' class="num"' if i in num else ""
-    return ('<div class="tablewrap"><table><thead><tr>' + "".join(f"<th{c(i)}>{h}</th>" for i, h in enumerate(head)) + "</tr></thead><tbody>"
-            + "".join("<tr>" + "".join(f"<td{c(i)}>{x}</td>" for i, x in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
-
-
-def code(name, lang, body):
-    lines = "".join(f'<span class="line">{f"<span class=c1>{html.escape(x)}</span>" if x.startswith("#") else html.escape(x)}</span>' for x in body.strip("\n").split("\n"))
-    return f'<div class="code"><header><b>{name}</b><span class="lang">{lang}</span><button type="button">Copy</button></header><pre><code>{lines}</code></pre></div>'
 
 
 span = lambda v, d=1: f"{v[0]:.{d}f} [{v[1]:.{d}f}, {v[2]:.{d}f}]"
 call = lambda title, body, kind="": f'<div class="callout {kind}"><b>{title}</b><p>{body}</p></div>'
-entry = lambda slug, name, what: f'<li><a href="doc:{slug}">{name}</a><p>{what}</p></li>'
+metric = lambda v, unit, what: f'<div class="metric"><div class="v">{v}<small>{unit}</small></div><div class="l">{what}</div></div>'
+card = lambda slug, k, name, what: f'<a class="card link" href="doc:{slug}"><div class="k">{k}</div><h4>{name}</h4><p>{what}</p><div class="go">Open →</div></a>'
 
 
 def hour(city, how, trips=TRIPS):
@@ -102,11 +51,12 @@ def pair(city, size):
 def home():
     a, b = hour("bengaluru", "map"), hour("bengaluru", "shared")
     first = pair("bengaluru", 1000).replace("{caption}", f"One hour, the same {TRIPS:,} trips, on the real streets of Bengaluru. Thick is many trips. Red is a road with more trips than it can take. Streets © OpenStreetMap contributors.")
-    groups = list(dict.fromkeys(p[3] for p in PAGES[1:]))
-    return [("One hour, twice", first + f"<p>Spread out, Bengaluru has {a['full'] - b['full']:.0f} km less road that is over full: {b['full']:.0f} km and not {a['full']:.0f}. All trips together take {100 * (1 - b['hours'] / a['hours']):.0f}% less time.</p>"),
-            ("Three ways to spread it", '<ul class="posts">' + entry("spreading", "Over more roads", "Trips that start together take different ways, so no road gets them all.") + entry("leaving", "Over more time", "The app says when to leave, and gives good times to different people.") + entry("choke-points", "Through the choke points", f"Signals that watch the queue. In a simulation of {R['junctions']} junctions they are jammed {FULL:.0f}% of the time, and not {POLICE:.0f}%.") + "</ul>"),
-            ("In the map app", photo([("app-spread", "The map app: 100 drivers from Silk Board to Whitefield on four different ways, drawn on a tilted street map of Bengaluru", "", 1366, 800)], "Silk Board to Whitefield. Of 100 drivers who leave together, 30 take the quickest way and 70 are shared out over three others. Streets © OpenStreetMap contributors, © OpenMapTiles.") + "<p>The app covers Bengaluru, Chennai, Delhi, Hyderabad and Mumbai. No city has tried it with real drivers yet.</p>")] + [
-            (g.capitalize(), '<ul class="posts">' + "".join(entry(p[0], p[1], p[5]) for p in PAGES[1:] if p[3] == g) + "</ul>") for g in groups]
+    return [("One hour, twice", first + '<div class="metrics">' + metric(f"{100 * (1 - b['full'] / a['full']):.0f}", "%", f"less road over full in Bengaluru: {a['full']:.0f} km down to {b['full']:.0f} km")
+             + metric(f"{100 * (1 - b['hours'] / a['hours']):.0f}", "%", "less time spent driving, all trips together") + metric("5", "cities", "in the map app: Bengaluru, Chennai, Delhi, Hyderabad, Mumbai") + metric("0", "cities", "have tried it with real drivers") + "</div>"),
+            ("Three ways to spread it", '<div class="grid c3">' + card("spreading", "road", "Over more roads", "Trips that start together take different ways, so no road gets them all.") + card("leaving", "time", "Over more time", "The app says when to leave, and gives good times to different people.") + card("choke-points", "junction", "Through the choke points", f"Signals that watch the queue: {POLICE:.0f}% jam time down to {FULL:.0f}% in simulation.") + "</div>"),
+            ("In the map app", photo([("app-spread", "The map app: 100 drivers from Silk Board to Whitefield on four different ways, drawn on a tilted street map of Bengaluru", "", 1366, 800)], "Silk Board to Whitefield. Of 100 drivers who leave together, 30 take the quickest way and 70 are shared out over three others. Streets © OpenStreetMap contributors, © OpenMapTiles.")),
+            ("Where to go next", '<div class="grid c3">' + "".join(card(p[0], p[3], p[1], p[5]) for p in PAGES[1:]) + "</div>")]
+
 
 def spreading():
     caption = f"One hour, {TRIPS:,} trips. Red: more trips than the road can take. Streets © OpenStreetMap contributors."
@@ -184,7 +134,8 @@ def controller():
                 ROW["ambulance", "Learned"]["ambulance_s"], ROW["ambulance", "Learned, makes way"]["ambulance_s"], ROW["ambulance", "Learned, makes way"]["jam"][0] - ROW["ambulance", "Learned"]["jam"][0]))]
 
 
-def training():
+def trained():
+    """What the page on learning says about how it went: the piles, the ideas and the end."""
     s = (box(20, 20, 200, 90, "186 numbers", "the brain", "acc") + box(290, 20, 210, 90, "56 variants", "small random changes", "soft") + box(570, 20, 190, 90, "Play days", "28 junctions each", "") + box(820, 20, 160, 90, "Rank", "less jam wins", "free")
          + arrow([(226, 65), (284, 65)]) + arrow([(506, 65), (564, 65)]) + arrow([(766, 65), (814, 65)]) + arrow([(900, 116), (900, 180), (120, 180), (120, 116)], "acc", "move a small step towards the winners, again and again", (510, 170)))
     one = figure(1000, 200, "Training by evolution", "Change the 186 numbers a little in 56 ways, play days with each, rank them, move towards the winners.", s, "No gradients and no graphics card. Half of the practice junctions have a broken camera, so the brain learns to live with one.")
@@ -259,25 +210,15 @@ def limits():
                 ["<a href=\"https://doi.org/10.1371/journal.pone.0230598\" target=\"_blank\" rel=\"noreferrer\">Dixit et al., 2020</a>", "street test in two Indian cities: signals timed from phone delay data"], ["<a href=\"https://www.thetraffic.in/signals\" target=\"_blank\" rel=\"noreferrer\">thetraffic.in</a>", "shows the published signal plans; controls nothing"]]))]
 
 
-def run_it():
-    return [("Run it", code("quick start", "bash", """
-# needs gcc, Python 3.12, numpy, scipy
-python -m green.exam rehearse                # every test on training junctions
-python -m green.evolve my-run 40             # train a new brain, 40 minutes
-python -m green.exam show output/green/exam.json
-python -m pytest -q tests/test_green.py""") + call("What is missing", "The junction files hold police records, so they are not in the repository. The code, the averages and the unnamed junction scores are.")),
-            ("Where things are", table(["File", "What it does"], [["<code>green/engine.c</code>", "the simulator and all controllers. One junction-day takes milliseconds"], ["<code>green/evolve.py</code>", "training"], ["<code>green/tailor.py</code>", "turn order and weights for one junction"], ["<code>green/ceiling.py</code>", "the floor: a planner that knows the future"],
+def tour():
+    return [*explain.tour(box, arrow, figure), ("The files behind the signals", table(["File", "What it does"], [["<code>green/engine.c</code>", "the simulator and all controllers. One junction-day takes milliseconds"], ["<code>green/evolve.py</code>", "training"], ["<code>green/tailor.py</code>", "turn order and weights for one junction"], ["<code>green/ceiling.py</code>", "the floor: a planner that knows the future"],
                 ["<code>green/exam.py</code>", "rehearse, lock, exam. It refuses a second exam"], ["<code>green/sumo_check.py</code>", "the same controllers in SUMO"], ["<code>green/results.json</code>", "every number on these pages"], ["<code>green/site.py</code>", "writes these pages from that file"]])),
-            ("Settings", table(["Setting", "Value", "Why"], [["jam line", "250 m", "about where the police log starts"], ["look again", "2 s", "faster looks tell nothing new"], ["red limit", "230 s", "three choices were tested"], ["ask when", "95% full, 15 min ahead", "early enough to stay at home"], ["who agrees", "10% of those asked", "assumed; more than 20% does harm"], ["pattern while blind", "1.25 times", "a blind road is guessed a little too full, on purpose"]], (1,))),
             ("Principles to keep", '<ol class="steps">' + "".join(f"<li><strong>{a}</strong> {b}</li>" for a, b in (("Score what hurts.", "The target is time with a jam, not speed. A target you do not care about gets you something you do not want."), ("Make the world harder first.", "Yesterday's winner lost as soon as roads got weaker and rain fell."), ("Give rivals the same rules.", "The actuated signal looks different once it must obey the red limit too."), ("Let a simple box guard a clever brain.", "The brain may be wrong. The box may not."), ("Work out the floor.", "It tells you when to stop improving."), ("Write the promises down before the exam.", "One of ours failed, and it stays on the page."))) + "</ol>")]
 
 
-def routes():
-    old = (HERE / "allocator.html").read_text()
-    return [("Splitting trips", "<p>If everybody takes the fastest road, it stops being the fastest. The allocator charges each trip for the delay it adds to everyone, and never offers a way more than 20% slower. The <a href=\"route:/proof\">proof page</a> runs it on two published road networks.</p>" + old.split("<!--widget-->")[0]), ("Try the split", old.split("<!--widget-->")[1]),
-            ("Forecasting speed", "<p>One hour ahead on 207 Los Angeles road sensors, on 24 days no model had seen.</p>" + table(["Model", "Average miss"], [["Average of the three best", "3.43 mph"], ["ST-Mamba", "3.52 mph"], ["LightGBM", "3.52 mph"], ["Last speed repeated", "5.33 mph"]], (1,))
-             + call("Why signals come first now", "With one driver in five taking part, better routes saved under 0.4% of all driving time in simulation. At choke points there was far more to win.")),
-            ("What still uses it", "<p>The landing page, the city page and the proof page show this earlier work. The controller for choke points does not need a speed forecast: it uses cameras and the daily pattern.</p>")]
+def price():
+    old = (HERE / "allocator.html").read_text().split("<!--widget-->")
+    return [*explain.price(), ("Try the split", old[0] + old[1] + '<p>The <a href="route:/proof">proof page</a> runs the same rule on two published road networks.</p>')]
 
 
 PAGES = [("docs", "Docs home", "Nito Zenin", "start", "", "Fewer jams by spreading a city's traffic over its roads and over time.", "A city jams because everyone takes the same road at the same time. Nito Zenin spreads the trips over more roads and more hours, and keeps the choke points moving.", home),
@@ -285,44 +226,49 @@ PAGES = [("docs", "Docs home", "Nito Zenin", "start", "", "Fewer jams by spreadi
          ("leaving", "Spread over time", "When to leave", "the idea", "in the map app", "The best time to go, the latest time to be there, and how often it was right.", "When every road is full, the only free space is another hour.", leaving),
          ("choke-points", "Choke points", "Choke points", "the idea", "the junctions", "What counts as a jam, which data is real, and where the jam comes from.", "A choke point is a junction where the queue grows faster than the green can empty it.", problem),
          ("controller", "The controller", "The controller", "the idea", "how it works", "One decision every two seconds, the box that guards it, and when drivers are asked.", "Every two seconds one question: end this green, or let it run?", controller),
-         ("maths-price", "The price of a trip", "The price of a trip", "the maths", "start here", "Why the quickest road is the wrong one, in one factor of three.", "Your trip costs you some minutes. It costs everyone else some too. Count both, and another road is often the better one.", explain.price),
+         ("model", "From a reading to a route", "From a reading to a route", "the model", "start here", "The whole way in one drawing, and which model may speak in which city.", "Bus readings go in, a route comes out. A model sits in the middle, and only speaks when it has earned it.", model.pipeline),
+         ("data", "The data", "The data", "the model", "what it learns from", "207 detectors, four months, five cities of buses, and every gap in them.", "A model can only know what somebody measured. This is what was measured, and what was not.", model.data),
+         ("st-mamba", "ST-Mamba", "ST-Mamba", "the model", "the whole network", "The network from end to end, with the shape of the data at every step.", "It listens over the roads, remembers over the hour, and says how your road will be.", model.st_mamba),
+         ("st-mamba-roads", "It listens: attention", "It listens: attention", "the model", "over the roads", "Whom a detector hears, drawn on the map of Los Angeles.", "A jam starts on somebody else's road. Attention finds out whose.", model.roads),
+         ("st-mamba-time", "It remembers: Mamba", "It remembers: Mamba", "the model", "over the hour", "A memory that decides at every reading what to keep and what to let go.", "Twelve readings, one after another, into a memory of four numbers for each channel.", model.memory),
+         ("st-mamba-doubt", "How sure it is", "How sure it is", "the model", "the band", "A speed and a width, and how often the width was right.", "“40 mph” is half a forecast. The other half is how far off it may be.", model.doubt),
+         ("models", "All the models", "All the models", "the model", "who is better", "ST-Mamba against trees, memories, averages and models from research papers.", "Is all of this better than something simple? Sometimes, and not by much.", model.models),
+         ("maths-price", "The price of a trip", "The price of a trip", "the maths", "start here", "Why the quickest road is the wrong one, in one factor of three.", "Your trip costs you some minutes. It costs everyone else some too. Count both, and another road is often the better one.", price),
          ("maths-ways", "Finding the ways", "Finding the ways", "the maths", "search", "Quickest ways when the traffic changes on the way, and others that really differ.", "Before trips can be shared out, there must be several good ways to share them over.", explain.ways),
          ("maths-leaving", "The best hour", "The best hour", "the maths", "time", "How much of a promised saving to believe, and how much room a bad day needs.", "A pattern of past days says when to go. This page is about how far to trust it.", explain.leaving),
          ("maths-queues", "Traffic at a signal", "Traffic at a signal", "the maths", "queues", "Arrivals, queues, jams, and the traffic behind a police log.", "A signal is a tap. Cars run in all the time and run out only at green.", explain.queues),
-         ("maths-learning", "Learning to control", "Learning to control", "the maths", "186 numbers", "A small brain, trained by shaking it and keeping what helps.", "No slope to follow, no graphics card, no big network: only many simulated days.", explain.learning),
-         ("maths-forecast", "Forecasting", "Forecasting", "the maths", "ST-Mamba", "Attention over the roads, a memory over time, and an honest width.", "What will the road be like when you get there? And how sure is that?", explain.forecasting),
-         ("code", "A tour of the code", "A tour of the code", "the code", "start here", "One question followed through every file it touches.", "Follow one question, from the button to the line on the map.", lambda: explain.tour(box, arrow, figure)),
-         ("api", "Addresses", "Addresses", "the code", "the server", "What the route server answers, field by field.", "Six addresses, plain JSON, and errors you can show to people.", lambda: explain.addresses(code)),
+         ("maths-learning", "Learning to control", "Learning to control", "the maths", "186 numbers", "A small brain, trained by shaking it and keeping what helps.", "No slope to follow, no graphics card, no big network: only many simulated days.", lambda: [*explain.learning(), *trained()]),
+         ("code", "A tour of the code", "A tour of the code", "the code", "start here", "One question followed through every file it touches.", "Follow one question, from the button to the line on the map.", tour),
+         ("api", "Addresses", "Addresses", "the code", "the server", "What the route server and the forecaster answer, field by field.", "Plain JSON, and errors you can show to people.", lambda: explain.addresses(code)),
          ("constants", "Every number", "Every number", "the code", "what is assumed", "Every constant, read from the source: measured, assumed or chosen.", "A model is only as good as the numbers somebody typed into it. Here are all that matter.", explain.constants),
-         ("run", "Run it", "Run it", "the code", "commands and files", "Commands, files, settings and the principles behind them.", "The whole system is a C file and a few short Python files.", run_it),
-         ("training", "Training", "Training", "the evidence", "what was tried", "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.", "The controller learned by playing simulated days, breaking cameras included. Most ideas did not survive.", training),
          ("results", "Results", "Results", "the evidence", "the exam", f"{R['junctions']} new junctions, scored once: the score, every junction, and eight promises.", f"Everything was locked first. Then {R['junctions']} junctions that nobody had looked at were scored, once.", results),
          ("failures", "When things break", "When things break", "the evidence", "the fallbacks", "Dark cameras, a crashed computer, rain and festivals.", "Cameras fail, computers crash, festivals happen. The goal: stay at least as good as the plan it replaced.", failures),
-         ("limits", "Limits", "Limits", "the evidence", "read before quoting", "What nobody knows yet, and the street test that would settle it.", "This is a strong simulation, not a proof from a street.", limits),
-         ("routes", "Routes and forecasts", "Earlier work", "the evidence", "earlier work", "Splitting trips over several ways, and forecasting speed.", "Before the signals, Nito Zenin split trips and forecast speeds. This is what remains useful.", routes)]
+         ("limits", "Limits", "Limits", "the evidence", "read before quoting", "What nobody knows yet, and the street test that would settle it.", "This is a strong simulation, not a proof from a street.", limits)]
 
 
 JAMS = "The jam times on this page come from a simulation. The signal plans and the jam log behind it are real, the number of cars is estimated from them."
+INSIDE = "The graphs on this page come from the trained model, on detector readings from Los Angeles in 2012."
 DATA = {  # where the numbers of a page come from, said once
     "docs": "The maps show simulated trips on the real streets. We chose the trips and the number of trips a road can take, because nobody publishes them.",
     "spreading": "The trips on this page are simulated, on the real streets of each city.",
     "leaving": "The times on this page come from real bus speeds in five cities, collected over eight days.",
-    "controller": JAMS, "training": JAMS, "failures": JAMS, "results": JAMS,
+    "controller": JAMS, "failures": JAMS, "results": JAMS,
+    "st-mamba": INSIDE, "st-mamba-roads": INSIDE, "st-mamba-time": INSIDE, "st-mamba-doubt": INSIDE,
+    "models": "The first graphs are from Los Angeles, on 24 days that were opened once, after every choice was made.",
+    "maths-learning": JAMS,
     "choke-points": JAMS + " The first table says which part is which.",
 }
 
 
 def main():
-    global fig
     pages, search = [], []
     for n, (slug, name, title, section, note, desc, lede, body) in enumerate(PAGES):
-        fig = n
         parts, toc = [], []
         for head, text_ in body():
             anchor = re.sub(r"[^a-z0-9]+", "-", head.lower()).strip("-")
             toc.append({"id": anchor, "text": head, "sub": False})
-            parts.append(f'<h2 id="{anchor}"><a class="anchor" href="#{anchor}" aria-label="Link to this section">#</a> {head}</h2>\n{text_}')
-        page = f'<header class="pagehead"><p class="lede"><b>tl;dr:</b> {lede}</p>{f"<p>{DATA[slug]}</p>" if slug in DATA else ""}</header>\n\n' + "\n\n".join(parts) + "\n"
+            parts.append(f'<h2 id="{anchor}">{head}<a class="anchor" href="#{anchor}" aria-label="Link to this section">#</a></h2>\n{text_}')
+        page = f'<header class="pagehead"><p class="lede">{lede}</p>{f"<p>{DATA[slug]}</p>" if slug in DATA else ""}</header>\n\n' + "\n\n".join(parts) + "\n"
         count = iter(range(1, 99))
         page = re.sub(r"\{fig\}", lambda _: f"{n}.{next(count)}", page)
         (LIB / "content" / f"{slug}.html").write_text(page)
