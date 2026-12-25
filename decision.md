@@ -520,3 +520,10 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Decision.** Twelve long pages about routing and forecasting are replaced by eight short ones about the controller. `python -m green.site` writes them from `green/results.json`. The old addresses forward to the new pages. One page keeps what is still used of the earlier work.
 **Why.** The owner asked for documentation about what the project does now. Numbers that are typed by hand go wrong.
 **Cost if wrong.** The text of the old pages is only in the git history.
+
+## D88 · 2026-12-25 · [design] Tell people when to leave, not only which way to go
+**Decision.** The map app shows the same trip at every quarter of an hour for the next four hours, or from a time the traveller chooses, and the latest time to leave for an arrival. A calendar reminder goes with it. Good times are shared out, so that the suggestion does not become the next rush.
+**Why.** The owner asked for something people can use instead of comparisons. In the signal study 10% fewer cars at the peak did more than any controller.
+**Checked.** `experiments/leave_time.py` replays 22,526 trips on days the pattern had not seen: when it promised 5 minutes or more, 83% did save time, and about 0.7 of the promise came. So only 0.7 is shown. The room for arrivals held for 80 to 92% of trips on the last two days, by city.
+**Considered.** Deciding for the traveller that a long wait is not worth it: then hardly any trip got a suggestion (7 of 750), so the page says "if you can wait".
+**Cost if wrong.** The speeds are of buses, from eight days, with few mornings and no difference between weekdays and Sundays. Online the page tells whole minutes at half-hour steps, and one question counts as four, because this says more about the speeds than one route does.

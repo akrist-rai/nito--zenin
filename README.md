@@ -73,6 +73,8 @@ python -m india.sights bengaluru    # landmarks for the search, from the files o
 
 Without bus readings in `output/india/` it uses assumed speeds and says so. The ambulance mode is not for real dispatch.
 
+Pick a trip and it also says when to leave: the minutes for each time in the next four hours, or the latest time to go for an arrival, with a calendar reminder. `python experiments/leave_time.py` tests that advice on days it had not seen.
+
 `python scripts/online.py --publish` puts a copy on Vercel. It shows whole minutes and one steady speed only, so that nobody can work out the bus speeds from it.
 
 **Earlier work: splitting trips and forecasting speed.**

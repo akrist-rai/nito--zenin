@@ -27,8 +27,8 @@ test('now, on the way to the next hour, and after it', () => {
 test('the usual speed is the one of that hour in India', () => {
   const hours = Array(24).fill(1); hours[22] = 0.5; // 22:00 to 23:00
   const cost = seconds(g, readFlow(file({ hours }), g), READ);
-  expect(cost(straight, READ + 89 * MINUTE)).toBeCloseTo(100); // 21:59
-  expect(cost(straight, READ + 91 * MINUTE)).toBeCloseTo(200); // 22:01
+  expect(cost(straight, READ + 60 * MINUTE + 1)).toBeCloseTo(100, 0); // 21:30
+  expect(cost(straight, READ + 90 * MINUTE)).toBeCloseTo(100 / 0.75); // 22:00, half way between the two hours
   expect(cost(straight, READ + 26 * HOUR)).toBeCloseTo(200); // 22:30 the next day
 });
 

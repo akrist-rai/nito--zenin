@@ -3,6 +3,7 @@
   import { onMount, untrack } from 'svelte';
   import Search from './Search.svelte';
   import { asker, begin, help, question } from './ask.js';
+  import Leave from './Leave.svelte';
   import Seat from './Seat.svelte';
   import { read, write } from './link.js';
   import { over, told as raced } from './race.js';
@@ -84,8 +85,10 @@
     history.replaceState(history.state, '', location.pathname);
     move(t.city); who = t.who; from = t.from; to = t.to;
   }
+  const link = () => `${location.origin}${location.pathname}${write({ city, who, from, to })}`;
+  const asked = $derived(from && to ? { city, from: spot(from), to: spot(to) } : null);
   async function share() {
-    const url = `${location.origin}${location.pathname}${write({ city, who, from, to })}`;
+    const url = link();
     try { await navigator.clipboard.writeText(url); sent = 'link copied'; } catch { sent = ''; prompt_ = url; }
     setTimeout(() => (sent = ''), 2500);
   }
@@ -207,11 +210,12 @@
     <ol class="marks">
       {#each lanes as l (l.n)}<li class={{ now: race >= l.done }}><span>{l.n ? `another way, ${l.km} km` : `this way, ${l.km} km`}{hot ? '' : l.kept ? ': kept clear' : `: ${l.cars} drivers`}</span><i>{race >= l.done ? 'there' : `${l.minutes} min`}</i></li>{/each}
     </ol>
-  {:else if answer && !there}
+  {:else if answer && !there && (trip || hot)}
     <ol class="marks">
       {#each steps.slice(trip ? Math.max(0, steps.findLastIndex((s) => s.at <= (answer.steps[step]?.at ?? 0))) : 0).slice(0, 5) as s, i (s.at)}<li class={{ now: !i }}><span>{i + 1}. {s.turn === 'back' ? 'turn round, ' : ''}{s.street.toLowerCase()}</span><i>{long(s.metres)}</i></li>{/each}
     </ol>
   {/if}
+  {#if answer && !trip && !hot && race === null && asked}<Leave q={asked} {from} {to} {link} />{/if}
   {#if !trip}
     <div class="switches" role="group" aria-label="Who is driving">
       {#each WHO as w (w)}<button type="button" aria-pressed={who === w} onclick={() => (who = w)}>{w}</button>{/each}

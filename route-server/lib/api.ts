@@ -4,6 +4,7 @@ import { buildings } from './buildings.ts';
 import { cities, open, type City, type Place } from './city.ts';
 import { freely, mode, seconds } from './flow.ts';
 import { apart, line, nearest, type Point, type Spot } from './graph.ts';
+import { believed, latest, next, slackOf, slots, suggest, times, known } from './leave.ts';
 import { allowed, crew, online, steady } from './online.ts';
 import { streets } from './roads.ts';
 import { drive, quickest, type Way } from './search.ts';
@@ -11,8 +12,8 @@ import { Ledger, WHO, crowd, enters, pick, urgent, type Who } from './share.ts';
 
 class Wrong extends Error { constructor(readonly status: number, words: string) { super(words); } }
 type Offer = { city: string; way: Way; times: number[]; who: Who; keeps: boolean; made: number };
-type Memory = { ledgers: Map<string, Ledger>; offers: Map<string, Offer> };
-const memory: Memory = ((globalThis as any).__trips ??= { ledgers: new Map(), offers: new Map() });
+type Memory = { ledgers: Map<string, Ledger>; offers: Map<string, Offer>; given: Map<string, number> };
+const memory: Memory = ((globalThis as any).__trips ??= { ledgers: new Map(), offers: new Map(), given: new Map() });
 
 const HOSTS = /^(127\.0\.0\.1|localhost)(:\d+)?$/, clock = () => Date.now() / 1000;
 /** The speeds are private, so only pages opened on this machine are answered, or anyone when the server is built for that, see online.ts.
@@ -75,6 +76,31 @@ export const route = answer(async (r) => {
     ...hundred(way), others: beside.map((w, n) => ({ ...sum(w), ...hundred(w), ...(shut[n + 1] && { kept: true }), line: shape(g, w, enters(g, cost, w, now)).line })),
     readings: { at: flow?.readings ?? null, mode: mode(flow, now) }
   };
+});
+
+/** The same trip at other times: how long it takes, and when to leave. With after, a time like 18:00, the times from then on. With by, the latest time to leave.
+    Online the steps are wider and it counts as four questions, because it says more about the speeds than one route does. */
+export const when = answer(async (r) => {
+  const from = r.headers.get('x-real-ip') ?? '', now = clock();
+  if (online()) for (let n = 0; n < 4; n++) if (!allowed(from, now)) throw new Wrong(429, 'That is a lot of questions. Try again in a minute.');
+  const q = await body(r), city = await find(q.city), { g, flow } = city, start = place(city, q.from, 'start'), end = place(city, q.to, 'end');
+  if (!flow) throw new Wrong(404, 'There are no readings for this city yet.');
+  if (apart([start.lon, start.lat], [end.lon, end.lat]) < 3000) throw new Wrong(400, 'This trip is too short for the time to matter.');
+  const cost = seconds(g, flow, now);
+  if (q.by !== undefined) {
+    const by = next(q.by, now); if (!by) throw new Wrong(400, 'Say the time like 09:30.');
+    const s = latest(g, cost, start, end, by, slackOf(q.city), FLOOR); if (!s) throw new Wrong(404, 'No way was found between these two places.');
+    const late = s.at < now, go = late ? slots(g, cost, start, end, [now], FLOOR)[0] : s;
+    return { by, at: go.at, minutes: minutes(go.cost), late, there: go.at + go.cost, thin: !known(go.at) };
+  }
+  const free = q.after === undefined ? now : next(q.after, now); if (!free) throw new Wrong(400, 'Say the time like 18:00.');
+  const all = slots(g, cost, start, end, times(free, online() ? 1800 : 900), FLOOR), [first] = all;
+  if (!first) throw new Wrong(404, 'No way was found between these two places.');
+  for (const k of memory.given.keys()) if (Number(k.split('|')[1]) < now) memory.given.delete(k);
+  const key = (at: number) => `${q.city}|${at}`, best = suggest(all, (at) => memory.given.get(key(at)) ?? 0);
+  if (best) memory.given.set(key(best.at), (memory.given.get(key(best.at)) ?? 0) + 1);
+  const shown = all.map((s) => ({ at: s.at, minutes: minutes(believed(first, s)) })), mine = best && shown[all.indexOf(best)];
+  return { slots: shown, now: free === now, best: mine && { ...mine, saves: shown[0].minutes - mine.minutes } };
 });
 
 export const start = answer(async (r) => {

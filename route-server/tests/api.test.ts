@@ -133,3 +133,10 @@ test('a hundred drivers are shared out, but never onto a road that is kept clear
   expect(kept[0].cars).toBe(0);
   await call('stop', { trip: ambulance.trip });
 });
+
+test('when to leave: a list of times, or the latest time for an arrival', async () => {
+  const ask = async (body: unknown) => { const r = await api.when(new Request('http://127.0.0.1:3030/', { method: 'POST', body: JSON.stringify(body) })); return { status: r.status, ...(await r.json()) }; };
+  expect((await ask({ city: 'town', from: A, to: B })).status).toBe(400); // too short
+  expect((await ask({ city: 'nowhere', from: A, to: B })).status).toBe(503);
+  expect((await ask({ city: 'town', from: A })).error).toBe('The end is missing.');
+});

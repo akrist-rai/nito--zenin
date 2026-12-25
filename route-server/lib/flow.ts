@@ -21,7 +21,11 @@ export const mode = (flow: Flow | null, now: number): Mode => (!flow ? 'assumed'
 /** How freely a street flows at a time, 1 is as on an empty road. */
 export function freely(flow: Flow, edge: number, at: number, live: boolean): number {
   const row = flow.row[edge] * COLUMNS, age = at - flow.readings;
-  if (!live || age > HOUR) return flow.table[row + 2 + (Math.floor((at + INDIA) / HOUR) % 24)] / FREE;
+  if (!live || age > HOUR) {
+    // each number stands for the middle of its hour, and between two middles the flow changes slowly: no jump when the clock strikes
+    const h = (at + INDIA) / HOUR - 0.5, k = Math.floor(h), part = h - k;
+    return (flow.table[row + 2 + (k % 24)] * (1 - part) + flow.table[row + 2 + ((k + 1) % 24)] * part) / FREE;
+  }
   const u = Math.max(0, age) / HOUR;
   return (flow.table[row] * (1 - u) + flow.table[row + 1] * u) / FREE;
 }
