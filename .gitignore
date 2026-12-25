@@ -39,3 +39,5 @@ output/streets/
 output/buildings/
 # The copy of the map app for the internet: made by scripts/online.py
 output/online/
+output/choke/
+output/green/

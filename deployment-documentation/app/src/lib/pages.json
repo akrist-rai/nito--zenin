@@ -2,636 +2,278 @@
  {
   "slug": "docs",
   "name": "Docs home",
-  "title": "Route as one.",
+  "title": "Nito Zenin",
   "art": "dive",
   "section": "to arrive",
   "note": "",
-  "desc": "Nito Zenin is a coordination layer for urban routing.",
-  "toc": []
+  "desc": "Less jam at choke points: what the system is, what it achieved and what is not proven.",
+  "toc": [
+   {
+    "id": "the-result",
+    "text": "The result",
+    "sub": false
+   },
+   {
+    "id": "the-system",
+    "text": "The system",
+    "sub": false
+   },
+   {
+    "id": "where-to-go-next",
+    "text": "Where to go next",
+    "sub": false
+   }
+  ]
  },
  {
-  "slug": "overview",
-  "name": "Overview",
-  "title": "The solution",
+  "slug": "choke-points",
+  "name": "Choke points",
+  "title": "The problem",
   "art": "road",
   "section": "understand",
   "note": "start here",
-  "desc": "The routing problem as average against marginal cost, the seven-stage control loop, and what is measured or only simulated.",
+  "desc": "What counts as a jam, which data is real, and where the jam comes from.",
   "toc": [
    {
-    "id": "average-and-marginal-cost",
-    "text": "Average cost and marginal cost",
+    "id": "what-jammed-means",
+    "text": "What jammed means",
     "sub": false
    },
    {
-    "id": "the-control-loop",
-    "text": "The control loop",
+    "id": "what-is-real-here",
+    "text": "What is real here",
     "sub": false
    },
    {
-    "id": "measured-and-simulated",
-    "text": "What is measured and what is simulated",
+    "id": "where-the-jam-comes-from",
+    "text": "Where the jam comes from",
+    "sub": false
+   },
+   {
+    "id": "why-a-few-cars-matter",
+    "text": "Why a few cars matter",
     "sub": false
    }
   ]
  },
  {
-  "slug": "architecture",
-  "name": "Architecture",
-  "title": "Architecture",
-  "art": "district",
-  "section": "understand",
-  "note": "every block has one job",
-  "desc": "Tensor shapes, units and hashes on every edge between training, the ONNX artifact, the forecast service and the allocator, and the failures that no check catches.",
-  "toc": [
-   {
-    "id": "component-view",
-    "text": "Components",
-    "sub": false
-   },
-   {
-    "id": "data-contracts",
-    "text": "Tensors and units",
-    "sub": false
-   },
-   {
-    "id": "the-artifact",
-    "text": "The artifact",
-    "sub": false
-   },
-   {
-    "id": "parity",
-    "text": "Parity between training and serving",
-    "sub": false
-   },
-   {
-    "id": "failure-behavior",
-    "text": "What no check catches",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "stack",
-  "name": "Stack",
-  "title": "The stack",
-  "art": "riso",
-  "section": "understand",
-  "note": "what it stands on",
-  "desc": "Models train in PyTorch, ship as ONNX files and answer on one CPU thread; the route allocator needs only the Python standard library.",
-  "toc": [
-   {
-    "id": "stack-by-layer",
-    "text": "Stack by stage",
-    "sub": false
-   },
-   {
-    "id": "models-side-by-side",
-    "text": "What each model costs",
-    "sub": false
-   },
-   {
-    "id": "why-these",
-    "text": "Why these, and what they cost",
-    "sub": false
-   },
-   {
-    "id": "export-must-agree",
-    "text": "The export has to agree with training",
-    "sub": false
-   },
-   {
-    "id": "trees-without-xgboost",
-    "text": "Boosted trees without XGBoost in the server",
-    "sub": false
-   },
-   {
-    "id": "serving-dependencies",
-    "text": "Everything the server installs",
-    "sub": false
-   },
-   {
-    "id": "the-web-part",
-    "text": "The web part, in one paragraph",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "forecasting",
-  "name": "Forecasting",
-  "title": "Forecasting",
+  "slug": "controller",
+  "name": "The controller",
+  "title": "The controller",
   "art": "rings",
-  "section": "engines",
-  "note": "delay spreads in rings",
-  "desc": "Two forecasters for one task, 12 five-minute speeds with a Laplace scale for every sensor: the equations, the loss, the training setup, the calibration, and where each model loses.",
+  "section": "understand",
+  "note": "how it works",
+  "desc": "One decision every two seconds, the box that guards it, and when drivers are asked.",
   "toc": [
    {
-    "id": "two-models-one-contract",
-    "text": "The problem, with shapes",
+    "id": "one-decision",
+    "text": "One decision",
     "sub": false
    },
    {
-    "id": "st-mamba-anatomy",
-    "text": "ST-Mamba anatomy",
+    "id": "what-the-brain-sees",
+    "text": "What the brain sees",
     "sub": false
    },
    {
-    "id": "1-the-graph-prior-static-plus-learned",
-    "text": "3a · The graph prior",
-    "sub": true
-   },
-   {
-    "id": "2-attention-over-roads-every-frame-at-once",
-    "text": "3b · Attention over roads",
-    "sub": true
-   },
-   {
-    "id": "3-the-selective-scan-in-plain-pytorch",
-    "text": "4 · The selective scan",
-    "sub": true
-   },
-   {
-    "id": "4-the-head-a-residual-on-the-last-speed",
-    "text": "5 · Residual head and loss",
-    "sub": true
-   },
-   {
-    "id": "directedmlp-the-cheap-forecaster",
-    "text": "DirectedMLP: one graph pooling",
+    "id": "what-the-box-forbids",
+    "text": "What the box forbids",
     "sub": false
    },
    {
-    "id": "size-and-cost",
-    "text": "Parameters and latency",
+    "id": "fitting-it-to-a-junction",
+    "text": "Fitting it to a junction",
     "sub": false
    },
    {
-    "id": "training",
-    "text": "Training setup",
+    "id": "asking-a-few-drivers",
+    "text": "Asking a few drivers",
     "sub": false
    },
    {
-    "id": "accuracy-by-horizon",
-    "text": "Accuracy by horizon",
-    "sub": false
-   },
-   {
-    "id": "calibration",
-    "text": "Calibration",
-    "sub": false
-   },
-   {
-    "id": "conformal",
-    "text": "Conformal correction under a shift",
-    "sub": true
-   },
-   {
-    "id": "ablations",
-    "text": "What each part adds",
-    "sub": false
-   },
-   {
-    "id": "where-each-model-loses",
-    "text": "Where each model loses",
+    "id": "ambulances",
+    "text": "Ambulances",
     "sub": false
    }
   ]
  },
  {
-  "slug": "coordination",
-  "name": "Coordination",
-  "title": "Coordination engine",
-  "art": "dive",
-  "section": "engines",
-  "note": "",
-  "desc": "The objective, the greedy marginal-cost rule and how it compares with equilibrium, the CUSUM share detector, the wait learner, and what the simulated savings are worth.",
-  "toc": [
-   {
-    "id": "objective",
-    "text": "1 · What is minimised",
-    "sub": false
-   },
-   {
-    "id": "1-the-allocator",
-    "text": "2 · The greedy rule",
-    "sub": false
-   },
-   {
-    "id": "try-it",
-    "text": "Try it",
-    "sub": true
-   },
-   {
-    "id": "equilibrium",
-    "text": "3 · Against drivers at equilibrium",
-    "sub": false
-   },
-   {
-    "id": "2-the-share-detector",
-    "text": "4 · The share detector",
-    "sub": false
-   },
-   {
-    "id": "3-the-wait-learner",
-    "text": "5 · The wait learner",
-    "sub": false
-   },
-   {
-    "id": "4-per-rider-splitting",
-    "text": "6 · From counts to riders",
-    "sub": false
-   },
-   {
-    "id": "evidence",
-    "text": "7 · What the savings are worth",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "data-pipeline",
-  "name": "Data pipeline",
-  "title": "Data pipeline",
-  "art": "contour",
-  "section": "engines",
-  "note": "raw readings in",
-  "desc": "How a public bus-speed feed becomes training data: the checks, the pairing rule, the coverage gate, the rules against leakage, and the 16 numbers a model sees per link and hour.",
-  "toc": [
-   {
-    "id": "end-to-end",
-    "text": "1 · From feed to training pair",
-    "sub": false
-   },
-   {
-    "id": "observe-validate-before-you-store",
-    "text": "2 · What enters the archive",
-    "sub": false
-   },
-   {
-    "id": "what-a-good-link-becomes",
-    "text": "Derived quantities",
-    "sub": true
-   },
-   {
-    "id": "archive-and-pairs",
-    "text": "3 · The pairing rule",
-    "sub": false
-   },
-   {
-    "id": "the-coverage-gate",
-    "text": "4 · The coverage gate",
-    "sub": false
-   },
-   {
-    "id": "leakage",
-    "text": "5 · Leakage control",
-    "sub": false
-   },
-   {
-    "id": "inputs",
-    "text": "6 · What the models see",
-    "sub": false
-   },
-   {
-    "id": "corridors-time-distance-fuel",
-    "text": "7 · The same links as a route graph",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "serving-api",
-  "name": "Serving API",
-  "title": "Serving API",
-  "art": "word:API",
-  "section": "operate",
-  "note": "",
-  "desc": "From one hour of speeds to a one-hour forecast: features, ONNX session, Laplace intervals, risk head, request router, measured latency, then the endpoints, fields, limits and errors.",
-  "toc": [
-   {
-    "id": "inference-path",
-    "text": "Inference path",
-    "sub": false
-   },
-   {
-    "id": "intervals",
-    "text": "Intervals from the Laplace scale",
-    "sub": false
-   },
-   {
-    "id": "risk-head",
-    "text": "Risk head",
-    "sub": false
-   },
-   {
-    "id": "request-router",
-    "text": "Request router",
-    "sub": false
-   },
-   {
-    "id": "latency",
-    "text": "Latency",
-    "sub": false
-   },
-   {
-    "id": "endpoints",
-    "text": "Endpoints",
-    "sub": false
-   },
-   {
-    "id": "request",
-    "text": "Request",
-    "sub": false
-   },
-   {
-    "id": "response",
-    "text": "Response",
-    "sub": false
-   },
-   {
-    "id": "errors",
-    "text": "Limits and errors, in the order they are checked",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "deployment",
-  "name": "Deployment",
-  "title": "Deployment",
+  "slug": "training",
+  "name": "Training",
+  "title": "Training",
   "art": "riso",
-  "section": "operate",
-  "note": "",
-  "desc": "Shipping a model: export, numerical parity, promotion, one container, CPU sizing and rollback by hash, and what is not monitored after release.",
+  "section": "evidence",
+  "note": "what was tried",
+  "desc": "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.",
   "toc": [
    {
-    "id": "ship",
-    "text": "From run to traffic",
+    "id": "the-loop",
+    "text": "The loop",
     "sub": false
    },
    {
-    "id": "parity",
-    "text": "Parity check",
+    "id": "three-piles-of-junctions",
+    "text": "Three piles of junctions",
     "sub": false
    },
    {
-    "id": "promotion",
-    "text": "Promotion",
+    "id": "what-we-tried",
+    "text": "What we tried",
     "sub": false
    },
    {
-    "id": "container",
-    "text": "Container",
-    "sub": false
-   },
-   {
-    "id": "sizing",
-    "text": "Threads and sizing",
-    "sub": false
-   },
-   {
-    "id": "rollback",
-    "text": "Rollback",
-    "sub": false
-   },
-   {
-    "id": "monitoring",
-    "text": "Monitoring",
-    "sub": false
-   },
-   {
-    "id": "not-built",
-    "text": "Not built",
-    "sub": false
-   },
-   {
-    "id": "web-tier",
-    "text": "Web tier",
+    "id": "why-we-stopped",
+    "text": "Why we stopped",
     "sub": false
    }
   ]
  },
  {
-  "slug": "benchmarks",
-  "name": "Benchmarks",
-  "title": "Benchmarks",
+  "slug": "results",
+  "name": "Results",
+  "title": "Results",
   "art": "contour",
-  "section": "operate",
-  "note": "how do we know?",
-  "desc": "All results with data, split, sample size, seeds and interval: METR-LA forecasts and alerts, a provisional comparison of twelve models in five Indian cities, latency, coordination, providers, and the detector.",
+  "section": "evidence",
+  "note": "the exam",
+  "desc": "75 new junctions, scored once: the score, every junction, and eight promises.",
   "toc": [
    {
-    "id": "1-forecast-accuracy",
-    "text": "1 · METR-LA: speed for the next hour",
+    "id": "the-score",
+    "text": "The score",
     "sub": false
    },
    {
-    "id": "alerts",
-    "text": "Slow-road alerts",
-    "sub": true
-   },
-   {
-    "id": "india",
-    "text": "2 · Five Indian cities, provisional",
+    "id": "junction-by-junction",
+    "text": "Junction by junction",
     "sub": false
    },
    {
-    "id": "india-forecast",
-    "text": "Forecast ranking",
-    "sub": true
-   },
-   {
-    "id": "india-warnings",
-    "text": "Slow-road warning",
-    "sub": true
-   },
-   {
-    "id": "india-router",
-    "text": "Choosing a model per link",
-    "sub": true
-   },
-   {
-    "id": "india-losses",
-    "text": "Where models lose",
-    "sub": true
-   },
-   {
-    "id": "2-serving-cost",
-    "text": "3 · Cost of one forecast",
+    "id": "eight-claims",
+    "text": "Eight claims",
     "sub": false
    },
    {
-    "id": "3-does-coordination-help",
-    "text": "4 · Does coordination help?",
-    "sub": false
-   },
-   {
-    "id": "temperature",
-    "text": "The answer depends on one assumed constant",
-    "sub": true
-   },
-   {
-    "id": "4-herding-among-providers",
-    "text": "5 · Several providers on the same roads",
-    "sub": false
-   },
-   {
-    "id": "5-detector-and-wait-learner",
-    "text": "6 · Detector and wait learner",
-    "sub": false
-   },
-   {
-    "id": "reproduce",
-    "text": "Reproduce",
+    "id": "a-second-simulator",
+    "text": "A second simulator",
     "sub": false
    }
   ]
  },
  {
-  "slug": "applications",
-  "name": "Applications",
-  "title": "Applications",
+  "slug": "failures",
+  "name": "When things break",
+  "title": "When things break",
   "art": "rickshaw",
-  "section": "apply",
-  "note": "for people on the road",
-  "desc": "What the allocator and the forecaster need from you, what a wrong capacity or riders who ignore advice cost, who could use them, and when not to.",
+  "section": "evidence",
+  "note": "the fallbacks",
+  "desc": "Dark cameras, a crashed computer, rain and festivals.",
   "toc": [
    {
-    "id": "interface",
-    "text": "Interface",
+    "id": "the-ladder",
+    "text": "The ladder",
     "sub": false
    },
    {
-    "id": "inputs",
-    "text": "Required inputs",
+    "id": "what-it-saves",
+    "text": "What it saves",
     "sub": false
    },
    {
-    "id": "input-errors",
-    "text": "What a wrong input costs",
+    "id": "every-failure",
+    "text": "Every failure",
     "sub": false
    },
    {
-    "id": "use-cases",
-    "text": "Use cases",
-    "sub": false
-   },
-   {
-    "id": "ladder",
-    "text": "Steps to a pilot",
-    "sub": false
-   },
-   {
-    "id": "when-not",
-    "text": "When not to use it",
+    "id": "rain-and-festivals",
+    "text": "Rain and festivals",
     "sub": false
    }
   ]
  },
  {
-  "slug": "comparison",
-  "name": "Comparison",
-  "title": "Comparison",
-  "art": "district",
-  "section": "apply",
-  "note": "side by side",
-  "desc": "Fastest route, logit choice, user equilibrium, system optimum and this allocator: what each minimises, needs and assumes, the simulated results, and when another method is better.",
-  "toc": [
-   {
-    "id": "variables",
-    "text": "Who changes which term",
-    "sub": false
-   },
-   {
-    "id": "objectives",
-    "text": "Objectives",
-    "sub": false
-   },
-   {
-    "id": "simulated",
-    "text": "The same demand under each method",
-    "sub": false
-   },
-   {
-    "id": "better-choice",
-    "text": "When another method is better",
-    "sub": false
-   },
-   {
-    "id": "other-systems",
-    "text": "Other kinds of systems",
-    "sub": false
-   }
-  ]
- },
- {
-  "slug": "reference",
-  "name": "Reference",
-  "title": "Reference",
+  "slug": "limits",
+  "name": "Limits",
+  "title": "Limits",
   "art": "word:REF",
-  "section": "apply",
-  "note": "",
-  "desc": "Commands to train, evaluate, export, time, simulate and test; manifest fields; symbols with units; terms; environment variables; repository map.",
+  "section": "use it",
+  "note": "read before quoting",
+  "desc": "What nobody knows yet, and the street test that would settle it.",
   "toc": [
    {
-    "id": "commands",
-    "text": "Commands",
+    "id": "what-nobody-knows-yet",
+    "text": "What nobody knows yet",
     "sub": false
    },
    {
-    "id": "train-evaluate",
-    "text": "Train and evaluate",
-    "sub": true
-   },
-   {
-    "id": "export-time",
-    "text": "Export, route and time",
-    "sub": true
-   },
-   {
-    "id": "simulate",
-    "text": "Coordination and detector",
-    "sub": true
-   },
-   {
-    "id": "city-archive",
-    "text": "City archive and hourly models",
-    "sub": true
-   },
-   {
-    "id": "tests",
-    "text": "Tests",
-    "sub": true
-   },
-   {
-    "id": "web",
-    "text": "Web side",
-    "sub": true
-   },
-   {
-    "id": "manifest-fields",
-    "text": "Manifest fields",
+    "id": "the-next-proof",
+    "text": "The next proof",
     "sub": false
    },
    {
-    "id": "symbols",
-    "text": "Symbols and units",
+    "id": "who-else-does-this",
+    "text": "Who else does this",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "run",
+  "name": "Run it",
+  "title": "Run it",
+  "art": "word:API",
+  "section": "use it",
+  "note": "commands and files",
+  "desc": "Commands, files, settings and the principles behind them.",
+  "toc": [
+   {
+    "id": "run-it",
+    "text": "Run it",
     "sub": false
    },
    {
-    "id": "glossary",
-    "text": "Terms",
+    "id": "where-things-are",
+    "text": "Where things are",
     "sub": false
    },
    {
-    "id": "environment",
-    "text": "Environment variables",
+    "id": "settings",
+    "text": "Settings",
     "sub": false
    },
    {
-    "id": "repository-map",
-    "text": "Repository map",
+    "id": "principles-to-keep",
+    "text": "Principles to keep",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "routes",
+  "name": "Routes and forecasts",
+  "title": "Earlier work",
+  "art": "district",
+  "section": "use it",
+  "note": "earlier work",
+  "desc": "Splitting trips over several ways, and forecasting speed.",
+  "toc": [
+   {
+    "id": "splitting-trips",
+    "text": "Splitting trips",
+    "sub": false
+   },
+   {
+    "id": "try-the-split",
+    "text": "Try the split",
+    "sub": false
+   },
+   {
+    "id": "forecasting-speed",
+    "text": "Forecasting speed",
+    "sub": false
+   },
+   {
+    "id": "what-still-uses-it",
+    "text": "What still uses it",
     "sub": false
    }
   ]

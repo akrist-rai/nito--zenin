@@ -41,3 +41,20 @@ def test_every_docs_page_of_the_app_has_its_content():
 def test_the_pages_workflow_publishes_the_app():
     workflow = (ROOT / ".github/workflows/pages.yml").read_text()
     assert "path: deployment-documentation/app/build" in workflow
+
+
+def test_docs_pages_are_the_ones_the_results_file_gives(tmp_path, monkeypatch):
+    """green/site.py writes the pages. Hand edits, or new results without a rebuild, show up here."""
+    from green import site
+
+    (tmp_path / "content").mkdir()
+    monkeypatch.setattr(site, "LIB", tmp_path)
+    site.main()
+    for path in tmp_path.rglob("*.*"):
+        assert path.read_text() == (APP / "src/lib" / path.relative_to(tmp_path)).read_text(), path.name
+
+
+def test_the_results_file_names_no_junction():
+    results = json.loads((ROOT / "green/results.json").read_text())
+    assert set(results) <= {"taken", "junctions", "floor", "rows", "steps", "claims", "each", "worse_than_police", "worse_than_actuated", "over_unlimited", "order_changed", "weights_changed", "sumo"}
+    assert all(len(row) == 4 for row in results["each"])

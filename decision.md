@@ -508,3 +508,15 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Checked.** Tests: the hundred add up, a kept road gets none, the code of a crew never gets into a link, and online the shares are worked out from the whole minutes that are on the page anyway.
 **Considered.** Taking every place that is marked as a monument or a historic site (tried: many were blocks of flats, gates of housing societies and shops, so each kind also has to have a fitting name).
 **Cost if wrong.** How many trips a road takes in five minutes is assumed, not measured, so the shares are a simulation, and the page says so. Some landmarks are missing, and some are spelled in two ways. A link shows where somebody wants to go to whoever gets it.
+
+## D86 · 2026-12-25 · [model] Let a small learned controller run the choke points, inside a box that has the last word
+**Decision.** `green/` replaces the hand-made controller of `choke/`. A network of 186 numbers decides every two seconds whether the green ends. A box around it keeps the order of the turns, the minimum green, the turn for people on foot and a red limit of 230 s. When something breaks, the daily pattern, a stored plan or a simple rule takes over. Each junction may get its own order and weights, and about 1 in 10 of the asked drivers leaves later.
+**Why.** The goal is jam time at choke points, not speed. In a harder simulated world the hand-made controller lost to a plain actuated signal.
+**Checked.** 75 new junctions, scored once after everything was locked: police plans 23.4% jam time, actuated 9.2%, learned 5.9%, everything 4.0%, floor 0.4%. Seven of eight promises held. Ambulance priority cost more jam than promised. In SUMO, on 25 of the junctions, learned beat the police plans (29.5% to 9.0%) and tied with actuated (9.4%). All simulated.
+**Considered.** Planning ahead by trying out futures, skipping empty turns, more inputs, max pressure (all tried, none better). A longer red limit cuts more jam, and is left to the city.
+**Cost if wrong.** The exam ran in the simulator the controller learned in, and its lead over an actuated signal did not show up in SUMO. A plain actuated signal may do as well. Each junction is simulated alone, so the queue may only move to the next signal. A stuck camera is hard to notice, and there the fallback makes it worse.
+
+## D87 · 2026-12-25 · [docs] Write the documentation around the choke points, from one results file
+**Decision.** Twelve long pages about routing and forecasting are replaced by eight short ones about the controller. `python -m green.site` writes them from `green/results.json`. The old addresses forward to the new pages. One page keeps what is still used of the earlier work.
+**Why.** The owner asked for documentation about what the project does now. Numbers that are typed by hand go wrong.
+**Cost if wrong.** The text of the old pages is only in the git history.

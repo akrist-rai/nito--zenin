@@ -1,0 +1,3 @@
+# green/sim.py is one of the files the signal exam was taken with (output/green/frozen.json), so it stays as it was, unused import included.
+[lint.per-file-ignores]
+"green/sim.py" = ["F401"]

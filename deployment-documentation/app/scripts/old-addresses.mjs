@@ -5,6 +5,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const pages = JSON.parse(readFileSync(new URL('src/lib/pages.json', root), 'utf8'));
 const removed = ['brand', 'brand-color-type', 'brand-graphics', 'brand-voice'];
+// pages of the documentation before 25 December 2026, and where their subject lives now
+const moved = {
+  overview: 'choke-points', 'data-pipeline': 'choke-points', architecture: 'controller', benchmarks: 'results', applications: 'limits', comparison: 'limits',
+  forecasting: 'routes', coordination: 'routes', stack: 'run', 'serving-api': 'run', deployment: 'run', reference: 'run',
+};
 
 function forward(from, to, name) {
   const file = new URL(`build/${from}`, root);
@@ -23,4 +28,9 @@ for (const { slug, name } of pages) if (slug !== 'docs') forward(`${slug}.html`,
 for (const slug of removed) {
   forward(`${slug}.html`, 'docs/', 'Docs home');
   forward(`docs/${slug}/index.html`, '../', 'Docs home');
+}
+for (const [slug, to] of Object.entries(moved)) {
+  const { name } = pages.find((p) => p.slug === to);
+  forward(`${slug}.html`, `docs/${to}/`, name);
+  forward(`docs/${slug}/index.html`, `../${to}/`, name);
 }

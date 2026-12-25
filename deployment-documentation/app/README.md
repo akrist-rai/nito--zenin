@@ -37,8 +37,8 @@ The city page routes trips over the main roads of Kolkata. `python3 scripts/stre
 `python3 scripts/kolkata.py` turns it into `src/lib/kolkata.json`: crossings, roads and street names from OpenStreetMap. The two sides of
 a wide road become one, and one-way streets run both ways. What a road carries, the speeds and the demand are assumed in `src/lib/evening.js`.
 
-Adding a docs page: add an HTML file in `src/lib/content`, then an entry in `src/lib/pages.json`
-and, if it should be searchable, in `src/lib/search.json`.
+The docs pages are written by `python -m green.site` from the repository root. It takes the numbers from `green/results.json` and writes
+`src/lib/content/*.html`, `src/lib/pages.json` and `src/lib/search.json`. Change the text in `green/site.py`, not in those files.
 
 The networks in `src/lib/bench` come from [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks)
 and are donated for academic research only. Rebuild them with `bun scripts/make-benchmarks.mjs <clone>`.
