@@ -8,6 +8,8 @@ import json
 import re
 from pathlib import Path
 
+from green import explain
+
 HERE = Path(__file__).parent
 LIB = HERE.parent / "deployment-documentation/app/src/lib"
 R = json.loads((HERE / "results.json").read_text())
@@ -108,7 +110,7 @@ def home():
              + metric(f"{100 * (1 - b['hours'] / a['hours']):.0f}", "%", "less time spent driving, all trips together", "simulated") + metric("5", "cities", "in the map app: Bengaluru, Chennai, Delhi, Hyderabad, Mumbai", "built") + metric("0", "cities", "have tried it with real drivers", "not-built") + "</div>"),
             ("Three ways to spread it", '<div class="grid c3">' + card("spreading", "road", "Over more roads", "Trips that start together take different ways, so no road gets them all.") + card("leaving", "time", "Over more time", "The app says when to leave, and gives good times to different people.") + card("choke-points", "junction", "Through the choke points", f"Signals that watch the queue: {POLICE:.0f}% jam time down to {FULL:.0f}% in simulation.") + "</div>"),
             ("In the map app", photo([("app-spread", "The map app: 100 drivers from Silk Board to Whitefield on four different ways, drawn on a tilted street map of Bengaluru", "", 1366, 800)], "Silk Board to Whitefield. Of 100 drivers who leave together, 30 take the quickest way and 70 are shared out over three others. Streets © OpenStreetMap contributors, © OpenMapTiles.")),
-            ("Where to go next", '<div class="grid c3">' + "".join(card(p[0], f"{i:02}", p[1], p[5]) for i, p in enumerate(PAGES[1:], 1)) + "</div>")]
+            ("Where to go next", '<div class="grid c3">' + "".join(card(p[0], p[3], p[1], p[5]) for p in PAGES[1:]) + "</div>")]
 
 
 def spreading():
@@ -283,18 +285,26 @@ def routes():
             ("What still uses it", "<p>The landing page, the city page and the proof page show this earlier work. The controller for choke points does not need a speed forecast: it uses cameras and the daily pattern.</p>")]
 
 
-PAGES = [("docs", "Docs home", "Nito Zenin", "to arrive", "", "Fewer jams by spreading a city's traffic over its roads and over time.", "A city jams because everyone takes the same road at the same time. Nito Zenin spreads the trips over more roads and more hours, and keeps the choke points moving.", home),
-         ("spreading", "Spread over roads", "Spread the traffic", "understand", "start here", "The same trips on more roads: maps of five cities before and after, and when it stops working.", "Same city, same trips, other roads.", spreading),
-         ("leaving", "Spread over time", "When to leave", "understand", "in the map app", "The best time to go, the latest time to be there, and how often it was right.", "When every road is full, the only free space is another hour.", leaving),
-         ("choke-points", "Choke points", "Choke points", "understand", "the junctions", "What counts as a jam, which data is real, and where the jam comes from.", "A choke point is a junction where the queue grows faster than the green can empty it.", problem),
-         ("controller", "The controller", "The controller", "understand", "how it works", "One decision every two seconds, the box that guards it, and when drivers are asked.", "Every two seconds one question: end this green, or let it run?", controller),
-         ("training", "Training", "Training", "evidence", "what was tried", "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.", "The controller learned by playing simulated days, breaking cameras included. Most ideas did not survive.", training),
-         ("results", "Results", "Results", "evidence", "the exam", f"{R['junctions']} new junctions, scored once: the score, every junction, and eight promises.", f"Everything was locked first. Then {R['junctions']} junctions that nobody had looked at were scored, once.", results),
-         ("failures", "When things break", "When things break", "evidence", "the fallbacks", "Dark cameras, a crashed computer, rain and festivals.", "Cameras fail, computers crash, festivals happen. The goal: stay at least as good as the plan it replaced.", failures),
-         ("limits", "Limits", "Limits", "use it", "read before quoting", "What nobody knows yet, and the street test that would settle it.", "This is a strong simulation, not a proof from a street.", limits),
-         ("run", "Run it", "Run it", "use it", "commands and files", "Commands, files, settings and the principles behind them.", "The whole system is a C file and a few short Python files.", run_it),
-         ("routes", "Routes and forecasts", "Earlier work", "use it", "earlier work", "Splitting trips over several ways, and forecasting speed.", "Before the signals, Nito Zenin split trips and forecast speeds. This is what remains useful.", routes)]
-ART = dict(zip([p[0] for p in PAGES], ("dive", "district", "rickshaw", "road", "rings", "riso", "contour", "district", "word:REF", "word:API", "road")))
+PAGES = [("docs", "Docs home", "Nito Zenin", "start", "", "Fewer jams by spreading a city's traffic over its roads and over time.", "A city jams because everyone takes the same road at the same time. Nito Zenin spreads the trips over more roads and more hours, and keeps the choke points moving.", home),
+         ("spreading", "Spread over roads", "Spread the traffic", "the idea", "start here", "The same trips on more roads: maps of five cities before and after, and when it stops working.", "Same city, same trips, other roads.", spreading),
+         ("leaving", "Spread over time", "When to leave", "the idea", "in the map app", "The best time to go, the latest time to be there, and how often it was right.", "When every road is full, the only free space is another hour.", leaving),
+         ("choke-points", "Choke points", "Choke points", "the idea", "the junctions", "What counts as a jam, which data is real, and where the jam comes from.", "A choke point is a junction where the queue grows faster than the green can empty it.", problem),
+         ("controller", "The controller", "The controller", "the idea", "how it works", "One decision every two seconds, the box that guards it, and when drivers are asked.", "Every two seconds one question: end this green, or let it run?", controller),
+         ("maths-price", "The price of a trip", "The price of a trip", "the maths", "start here", "Why the quickest road is the wrong one, in one factor of three.", "Your trip costs you some minutes. It costs everyone else some too. Count both, and another road is often the better one.", explain.price),
+         ("maths-ways", "Finding the ways", "Finding the ways", "the maths", "search", "Quickest ways when the traffic changes on the way, and others that really differ.", "Before trips can be shared out, there must be several good ways to share them over.", explain.ways),
+         ("maths-leaving", "The best hour", "The best hour", "the maths", "time", "How much of a promised saving to believe, and how much room a bad day needs.", "A pattern of past days says when to go. This page is about how far to trust it.", explain.leaving),
+         ("maths-queues", "Traffic at a signal", "Traffic at a signal", "the maths", "queues", "Arrivals, queues, jams, and the traffic behind a police log.", "A signal is a tap. Cars run in all the time and run out only at green.", explain.queues),
+         ("maths-learning", "Learning to control", "Learning to control", "the maths", "186 numbers", "A small brain, trained by shaking it and keeping what helps.", "No slope to follow, no graphics card, no big network: only many simulated days.", explain.learning),
+         ("maths-forecast", "Forecasting", "Forecasting", "the maths", "ST-Mamba", "Attention over the roads, a memory over time, and an honest width.", "What will the road be like when you get there? And how sure is that?", explain.forecasting),
+         ("code", "A tour of the code", "A tour of the code", "the code", "start here", "One question followed through every file it touches.", "Follow one question, from the button to the line on the map.", lambda: explain.tour(box, arrow, figure)),
+         ("api", "Addresses", "Addresses", "the code", "the server", "What the route server answers, field by field.", "Six addresses, plain JSON, and errors you can show to people.", lambda: explain.addresses(code)),
+         ("constants", "Every number", "Every number", "the code", "what is assumed", "Every constant, read from the source: measured, assumed or chosen.", "A model is only as good as the numbers somebody typed into it. Here are all that matter.", explain.constants),
+         ("run", "Run it", "Run it", "the code", "commands and files", "Commands, files, settings and the principles behind them.", "The whole system is a C file and a few short Python files.", run_it),
+         ("training", "Training", "Training", "the evidence", "what was tried", "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.", "The controller learned by playing simulated days, breaking cameras included. Most ideas did not survive.", training),
+         ("results", "Results", "Results", "the evidence", "the exam", f"{R['junctions']} new junctions, scored once: the score, every junction, and eight promises.", f"Everything was locked first. Then {R['junctions']} junctions that nobody had looked at were scored, once.", results),
+         ("failures", "When things break", "When things break", "the evidence", "the fallbacks", "Dark cameras, a crashed computer, rain and festivals.", "Cameras fail, computers crash, festivals happen. The goal: stay at least as good as the plan it replaced.", failures),
+         ("limits", "Limits", "Limits", "the evidence", "read before quoting", "What nobody knows yet, and the street test that would settle it.", "This is a strong simulation, not a proof from a street.", limits),
+         ("routes", "Routes and forecasts", "Earlier work", "the evidence", "earlier work", "Splitting trips over several ways, and forecasting speed.", "Before the signals, Nito Zenin split trips and forecast speeds. This is what remains useful.", routes)]
 
 
 def main():
@@ -311,9 +321,9 @@ def main():
         count = iter(range(1, 99))
         page = re.sub(r"\{fig\}", lambda _: f"{n}.{next(count)}", page)
         (LIB / "content" / f"{slug}.html").write_text(page)
-        pages.append(dict(slug=slug, name=name, title=title, art=ART[slug], section=section, note=note, desc=desc, toc=toc))
-        plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(svg|script).*?</\1>", " ", page, flags=re.S))))
-        search.append(dict(t=title, s=section.capitalize(), h=" ".join(t["text"] for t in toc), x=plain[:2500].strip(), u=f"{slug}.html"))
+        pages.append(dict(slug=slug, name=name, title=title, section=section, note=note, desc=desc, toc=toc))
+        plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(svg|math|pre)\b.*?</\1>", " ", page, flags=re.S))))
+        search.append(dict(t=title, s=section.capitalize(), h=" ".join(t["text"] for t in toc), x=plain[:3000].strip(), u=f"{slug}.html"))
     for old in (LIB / "content").glob("*.html"):
         if old.stem not in {p["slug"] for p in pages}:
             print("left over:", old.name)

@@ -2,6 +2,7 @@
   import { resolve, asset } from '$app/paths';
   import pages from '#lib/pages.json';
   import { simulate } from '#lib/allocation.js';
+  import { connect } from '#lib/live.js';
   import Cover from './Cover.svelte';
 
   let { slug } = $props();
@@ -32,6 +33,8 @@
     }, { rootMargin: '-60px 0px -72% 0px' });
     root.querySelectorAll('h2[id], h3[id]').forEach((h) => spy.observe(h));
     cleanups.push(() => spy.disconnect());
+
+    for (const box of root.querySelectorAll('[data-live]')) cleanups.push(connect(box));
 
     const widget = root.querySelector('#alloc-widget');
     if (widget) {

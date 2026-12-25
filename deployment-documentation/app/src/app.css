@@ -239,3 +239,14 @@ svg.dia .mk.jam,svg.dia .mk.bar.jam{fill:#F4B5AE}svg.dia .mk.free,svg.dia .mk.ba
 svg.dia .zone{stroke:#8C887A}svg.dia .grid-l{stroke:var(--rule)}svg.dia .t-sub{fill:#333}
 svg.dia .bdg{fill:var(--sheet)}
 figure .stage{overflow-x:auto}figure figcaption b{margin-right:8px}
+
+/* formulas on a white slip, what their letters mean, and sliders to try them */
+.eq{margin:26px 0 32px;padding:22px 24px 16px;background:var(--white);border:2px solid var(--ink);overflow-x:auto}
+.eq math{display:block;font-size:22px;margin:0 0 12px;text-align:left}
+math{font-family:'STIX Two Math','Cambria Math','Latin Modern Math','Times New Roman',Tinos,serif}math mtext{font-family:var(--g);font-size:.8em}
+.eq dl{margin:16px 0 0;border-top:1px dashed #a9a38e;padding-top:10px}.eq dl div{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:16px;align-items:baseline;margin:0 0 4px}
+.eq dt math{display:inline;font-size:18px}.eq dd{margin:0;font:400 14.5px/1.45 var(--t)}
+.live{border:3px solid var(--ink);background:var(--white);margin:28px 0 36px}.live header{background:var(--ink);color:#fff;padding:9px 16px;font:700 14px var(--t)}
+.live .ctl{padding:14px 16px;background:var(--paper)}.live label{display:block;font:400 14px/1.4 var(--t);margin:0 0 8px}.live label output{float:right;font-weight:700}.live input{display:block;width:100%;height:26px;margin:0;accent-color:var(--blue)}
+.live .outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px}.live .outs b{display:block;font:700 clamp(28px,4vw,46px)/1 var(--g);letter-spacing:-.048em;font-variant-numeric:tabular-nums}.live .outs span{font:400 13.5px/1.35 var(--t)}
+@media(max-width:560px){.live .outs{grid-template-columns:1fr 1fr}}

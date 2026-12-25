@@ -58,7 +58,7 @@ flowchart LR
     A -- "fewer cars" --> L
 ```
 
-The [documentation](https://akrist-rai.github.io/nito--zenin/docs) has the controller, the training, the ideas that failed, every failure test and the limits.
+The [documentation](https://akrist-rai.github.io/nito--zenin/docs) is a manual: the idea, every formula beside the code that runs it, a tour of the code, the evidence and the limits.
 
 ## Run it
 

@@ -533,3 +533,9 @@ Every non-trivial decision made while reviewing and improving Nito Zenin, newest
 **Why.** The owner asked for it. The pages had begun with signals and tables, and the goal was hard to see.
 **Checked.** 20,000 trips in an hour: road over full falls from 224 to 91 km in Bengaluru, 241 to 80 in Delhi, 236 to 143 in Hyderabad, 273 to 262 in Chennai, and not at all in Mumbai (292 to 296, but the fullest road from 6.9 to 2.8 times its room). Against drivers who dodge jams alone it takes 1.5 to 2.4% off the driving time. Both comparisons and Mumbai are on the page.
 **Cost if wrong.** The trips, the room on each road and the slowing curve are assumed, and every driver follows. The maps use no bus readings, and the pictures of the app were taken without the layer of slow roads, which is measured (D32).
+
+## D90 · 2026-12-25 · [docs] Every formula beside the code that runs it
+**Decision.** The documentation gets nine pages: six on the mathematics, a tour of the code, the addresses of the route server, and every constant with its kind (measured, assumed or chosen). The look of the site stays as it was.
+**Why.** The owner asked for everything from code to mathematics. A redesign of the site was tried the same day and turned down by the owner in favour of the old look.
+**How it stays true.** `green/maths.py` reads code excerpts and constants from the source files when the pages are made, and `tests/test_docs_site.py` fails when a page is older than its source. The sliders are checked against `allocation.js` in `src/lib/live.test.js`. Formulas are MathML: nothing to download.
+**Cost if wrong.** A changed line of code means running `python -m green.site` again.

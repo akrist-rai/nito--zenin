@@ -3,8 +3,7 @@
   "slug": "docs",
   "name": "Docs home",
   "title": "Nito Zenin",
-  "art": "dive",
-  "section": "to arrive",
+  "section": "start",
   "note": "",
   "desc": "Fewer jams by spreading a city's traffic over its roads and over time.",
   "toc": [
@@ -34,8 +33,7 @@
   "slug": "spreading",
   "name": "Spread over roads",
   "title": "Spread the traffic",
-  "art": "district",
-  "section": "understand",
+  "section": "the idea",
   "note": "start here",
   "desc": "The same trips on more roads: maps of five cities before and after, and when it stops working.",
   "toc": [
@@ -75,8 +73,7 @@
   "slug": "leaving",
   "name": "Spread over time",
   "title": "When to leave",
-  "art": "rickshaw",
-  "section": "understand",
+  "section": "the idea",
   "note": "in the map app",
   "desc": "The best time to go, the latest time to be there, and how often it was right.",
   "toc": [
@@ -111,8 +108,7 @@
   "slug": "choke-points",
   "name": "Choke points",
   "title": "Choke points",
-  "art": "road",
-  "section": "understand",
+  "section": "the idea",
   "note": "the junctions",
   "desc": "What counts as a jam, which data is real, and where the jam comes from.",
   "toc": [
@@ -142,8 +138,7 @@
   "slug": "controller",
   "name": "The controller",
   "title": "The controller",
-  "art": "rings",
-  "section": "understand",
+  "section": "the idea",
   "note": "how it works",
   "desc": "One decision every two seconds, the box that guards it, and when drivers are asked.",
   "toc": [
@@ -180,11 +175,395 @@
   ]
  },
  {
+  "slug": "maths-price",
+  "name": "The price of a trip",
+  "title": "The price of a trip",
+  "section": "the maths",
+  "note": "start here",
+  "desc": "Why the quickest road is the wrong one, in one factor of three.",
+  "toc": [
+   {
+    "id": "how-a-road-slows-down",
+    "text": "How a road slows down",
+    "sub": false
+   },
+   {
+    "id": "what-one-more-trip-costs",
+    "text": "What one more trip costs",
+    "sub": false
+   },
+   {
+    "id": "choosing-a-way",
+    "text": "Choosing a way",
+    "sub": false
+   },
+   {
+    "id": "worked-by-hand-two-roads",
+    "text": "Worked by hand: two roads",
+    "sub": false
+   },
+   {
+    "id": "a-whole-city-at-once",
+    "text": "A whole city at once",
+    "sub": false
+   },
+   {
+    "id": "how-much-can-it-ever-save",
+    "text": "How much can it ever save?",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "maths-ways",
+  "name": "Finding the ways",
+  "title": "Finding the ways",
+  "section": "the maths",
+  "note": "search",
+  "desc": "Quickest ways when the traffic changes on the way, and others that really differ.",
+  "toc": [
+   {
+    "id": "a-city-as-a-graph",
+    "text": "A city as a graph",
+    "sub": false
+   },
+   {
+    "id": "the-quickest-way-when-time-moves",
+    "text": "The quickest way when time moves",
+    "sub": false
+   },
+   {
+    "id": "looking-the-right-way-first",
+    "text": "Looking the right way first",
+    "sub": false
+   },
+   {
+    "id": "the-queue-behind-it",
+    "text": "The queue behind it",
+    "sub": false
+   },
+   {
+    "id": "ways-that-really-differ",
+    "text": "Ways that really differ",
+    "sub": false
+   },
+   {
+    "id": "trips-that-are-not-there-yet",
+    "text": "Trips that are not there yet",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "maths-leaving",
+  "name": "The best hour",
+  "title": "The best hour",
+  "section": "the maths",
+  "note": "time",
+  "desc": "How much of a promised saving to believe, and how much room a bad day needs.",
+  "toc": [
+   {
+    "id": "from-bus-readings-to-a-clock",
+    "text": "From bus readings to a clock",
+    "sub": false
+   },
+   {
+    "id": "how-much-of-a-promise-to-believe",
+    "text": "How much of a promise to believe",
+    "sub": false
+   },
+   {
+    "id": "is-waiting-worth-it",
+    "text": "Is waiting worth it?",
+    "sub": false
+   },
+   {
+    "id": "not-the-same-answer-for-everyone",
+    "text": "Not the same answer for everyone",
+    "sub": false
+   },
+   {
+    "id": "be-there-by-half-past-nine",
+    "text": "Be there by half past nine",
+    "sub": false
+   },
+   {
+    "id": "how-the-check-was-done",
+    "text": "How the check was done",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "maths-queues",
+  "name": "Traffic at a signal",
+  "title": "Traffic at a signal",
+  "section": "the maths",
+  "note": "queues",
+  "desc": "Arrivals, queues, jams, and the traffic behind a police log.",
+  "toc": [
+   {
+    "id": "cars-arrive",
+    "text": "Cars arrive",
+    "sub": false
+   },
+   {
+    "id": "queues-grow-and-empty",
+    "text": "Queues grow and empty",
+    "sub": false
+   },
+   {
+    "id": "what-a-jam-is",
+    "text": "What a jam is",
+    "sub": false
+   },
+   {
+    "id": "traffic-that-nobody-counted",
+    "text": "Traffic that nobody counted",
+    "sub": false
+   },
+   {
+    "id": "the-classic-plan",
+    "text": "The classic plan",
+    "sub": false
+   },
+   {
+    "id": "nobody-waits-for-ever",
+    "text": "Nobody waits for ever",
+    "sub": false
+   },
+   {
+    "id": "is-the-camera-lying",
+    "text": "Is the camera lying?",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "maths-learning",
+  "name": "Learning to control",
+  "title": "Learning to control",
+  "section": "the maths",
+  "note": "186 numbers",
+  "desc": "A small brain, trained by shaking it and keeping what helps.",
+  "toc": [
+   {
+    "id": "a-very-small-brain",
+    "text": "A very small brain",
+    "sub": false
+   },
+   {
+    "id": "what-it-sees",
+    "text": "What it sees",
+    "sub": false
+   },
+   {
+    "id": "learning-without-a-gradient",
+    "text": "Learning without a gradient",
+    "sub": false
+   },
+   {
+    "id": "what-it-is-asked-to-make-small",
+    "text": "What it is asked to make small",
+    "sub": false
+   },
+   {
+    "id": "fitting-it-to-one-junction",
+    "text": "Fitting it to one junction",
+    "sub": false
+   },
+   {
+    "id": "when-to-ask-drivers-to-wait",
+    "text": "When to ask drivers to wait",
+    "sub": false
+   },
+   {
+    "id": "how-sure-is-a-number",
+    "text": "How sure is a number?",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "maths-forecast",
+  "name": "Forecasting",
+  "title": "Forecasting",
+  "section": "the maths",
+  "note": "ST-Mamba",
+  "desc": "Attention over the roads, a memory over time, and an honest width.",
+  "toc": [
+   {
+    "id": "from-one-reading-to-an-hour",
+    "text": "From one reading to an hour",
+    "sub": false
+   },
+   {
+    "id": "over-space-attention",
+    "text": "Over space: attention",
+    "sub": false
+   },
+   {
+    "id": "over-time-a-state-that-chooses",
+    "text": "Over time: a state that chooses",
+    "sub": false
+   },
+   {
+    "id": "saying-how-sure-it-is",
+    "text": "Saying how sure it is",
+    "sub": false
+   },
+   {
+    "id": "making-the-band-true",
+    "text": "Making the band true",
+    "sub": false
+   },
+   {
+    "id": "is-it-worth-it",
+    "text": "Is it worth it?",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "code",
+  "name": "A tour of the code",
+  "title": "A tour of the code",
+  "section": "the code",
+  "note": "start here",
+  "desc": "One question followed through every file it touches.",
+  "toc": [
+   {
+    "id": "one-question-end-to-end",
+    "text": "One question, end to end",
+    "sub": false
+   },
+   {
+    "id": "1-the-question-comes-in",
+    "text": "1. The question comes in",
+    "sub": false
+   },
+   {
+    "id": "2-ways-are-found-and-one-is-picked",
+    "text": "2. Ways are found and one is picked",
+    "sub": false
+   },
+   {
+    "id": "3-a-hundred-drivers",
+    "text": "3. A hundred drivers",
+    "sub": false
+   },
+   {
+    "id": "4-the-signal-box",
+    "text": "4. The signal box",
+    "sub": false
+   },
+   {
+    "id": "every-file-that-matters",
+    "text": "Every file that matters",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "api",
+  "name": "Addresses",
+  "title": "Addresses",
+  "section": "the code",
+  "note": "the server",
+  "desc": "What the route server answers, field by field.",
+  "toc": [
+   {
+    "id": "all-addresses",
+    "text": "All addresses",
+    "sub": false
+   },
+   {
+    "id": "ask-for-a-way",
+    "text": "Ask for a way",
+    "sub": false
+   },
+   {
+    "id": "ask-when-to-leave",
+    "text": "Ask when to leave",
+    "sub": false
+   },
+   {
+    "id": "when-it-says-no",
+    "text": "When it says no",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "constants",
+  "name": "Every number",
+  "title": "Every number",
+  "section": "the code",
+  "note": "what is assumed",
+  "desc": "Every constant, read from the source: measured, assumed or chosen.",
+  "toc": [
+   {
+    "id": "three-kinds",
+    "text": "Three kinds",
+    "sub": false
+   },
+   {
+    "id": "roads-and-trips",
+    "text": "Roads and trips",
+    "sub": false
+   },
+   {
+    "id": "time",
+    "text": "Time",
+    "sub": false
+   },
+   {
+    "id": "signals",
+    "text": "Signals",
+    "sub": false
+   },
+   {
+    "id": "learning",
+    "text": "Learning",
+    "sub": false
+   }
+  ]
+ },
+ {
+  "slug": "run",
+  "name": "Run it",
+  "title": "Run it",
+  "section": "the code",
+  "note": "commands and files",
+  "desc": "Commands, files, settings and the principles behind them.",
+  "toc": [
+   {
+    "id": "run-it",
+    "text": "Run it",
+    "sub": false
+   },
+   {
+    "id": "where-things-are",
+    "text": "Where things are",
+    "sub": false
+   },
+   {
+    "id": "settings",
+    "text": "Settings",
+    "sub": false
+   },
+   {
+    "id": "principles-to-keep",
+    "text": "Principles to keep",
+    "sub": false
+   }
+  ]
+ },
+ {
   "slug": "training",
   "name": "Training",
   "title": "Training",
-  "art": "riso",
-  "section": "evidence",
+  "section": "the evidence",
   "note": "what was tried",
   "desc": "How 186 numbers were learned, eleven ideas and their verdicts, and why we stopped.",
   "toc": [
@@ -214,8 +593,7 @@
   "slug": "results",
   "name": "Results",
   "title": "Results",
-  "art": "contour",
-  "section": "evidence",
+  "section": "the evidence",
   "note": "the exam",
   "desc": "75 new junctions, scored once: the score, every junction, and eight promises.",
   "toc": [
@@ -245,8 +623,7 @@
   "slug": "failures",
   "name": "When things break",
   "title": "When things break",
-  "art": "district",
-  "section": "evidence",
+  "section": "the evidence",
   "note": "the fallbacks",
   "desc": "Dark cameras, a crashed computer, rain and festivals.",
   "toc": [
@@ -276,8 +653,7 @@
   "slug": "limits",
   "name": "Limits",
   "title": "Limits",
-  "art": "word:REF",
-  "section": "use it",
+  "section": "the evidence",
   "note": "read before quoting",
   "desc": "What nobody knows yet, and the street test that would settle it.",
   "toc": [
@@ -299,42 +675,10 @@
   ]
  },
  {
-  "slug": "run",
-  "name": "Run it",
-  "title": "Run it",
-  "art": "word:API",
-  "section": "use it",
-  "note": "commands and files",
-  "desc": "Commands, files, settings and the principles behind them.",
-  "toc": [
-   {
-    "id": "run-it",
-    "text": "Run it",
-    "sub": false
-   },
-   {
-    "id": "where-things-are",
-    "text": "Where things are",
-    "sub": false
-   },
-   {
-    "id": "settings",
-    "text": "Settings",
-    "sub": false
-   },
-   {
-    "id": "principles-to-keep",
-    "text": "Principles to keep",
-    "sub": false
-   }
-  ]
- },
- {
   "slug": "routes",
   "name": "Routes and forecasts",
   "title": "Earlier work",
-  "art": "road",
-  "section": "use it",
+  "section": "the evidence",
   "note": "earlier work",
   "desc": "Splitting trips over several ways, and forecasting speed.",
   "toc": [
