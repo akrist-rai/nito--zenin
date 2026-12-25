@@ -8,7 +8,6 @@
 .sheet em{display:block;margin:0 0 .06em -.04em;font:700 clamp(84px,min(12.4vw,22svh),260px)/.78 var(--g);letter-spacing:-.07em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sheet em small{font-size:.42em;letter-spacing:-.03em}
 .sheet .say{margin:16px 0 0;font:400 clamp(13px,min(1vw,1.75svh),19px)/1.5 var(--t)}
-.sheet .say b{border:1px solid;padding:1px 6px;margin-right:6px;white-space:nowrap}
 .sheet .key{margin:14px 0 0;font:700 clamp(13px,min(1vw,1.75svh),18px)/1.45 var(--t)}
 .sheet .key i{display:inline-block;width:11px;height:11px;margin-right:7px}
 .sheet .plot{position:absolute;left:auto;right:0;top:84px;bottom:0;width:59vw;max-width:none;margin:0}

@@ -1,0 +1,50 @@
+/* The documentation reads like a long blog post: one column, typed headings with a blue #, drawings in ink, dark code. */
+body:has(.post){background:#fff;color:#1c1c1c}
+.post{--b:#00f;--m:'RobotoMono',ui-monospace,Menlo,Consolas,monospace;--p:'Helvetica Neue',Helvetica,Arial,sans-serif;max-width:930px;margin:0 auto;padding:0 20px 90px;font:400 20px/1.75 var(--p)}
+.post h1,.post h2,.post h3,.post h4{font-family:var(--m);font-weight:700;letter-spacing:0;text-transform:none;color:#1c1c1c;border:0;padding:0;display:block;text-wrap:balance}
+.post h1{font-size:27px;line-height:1.35;margin:0 0 18px}.post h1 i{font-style:normal;color:var(--b)}
+.post h2{font-size:22px;line-height:1.4;margin:58px 0 18px}.post h3{font-size:19px;margin:36px 0 12px}.post h4{font-size:18px;margin:26px 0 8px}
+.post .anchor{opacity:1;margin:0;border:0;color:var(--b)}
+.post p{margin:0 0 24px}.post strong,.post b{font-weight:700}
+.post a{text-decoration:none;border-bottom:1.5px solid var(--b);color:inherit}.post a:hover{background:var(--b);color:#fff}
+.post .pagehead{border:0;padding:0;margin:0}
+.post .lede{font:400 17px/1.85 var(--m);margin:0 0 26px}
+.post ul,.post ol{padding-left:28px;margin:0 0 24px}.post li{margin:0 0 12px}
+.post .steps{list-style:decimal}.post .steps>li{padding:0 0 0 6px;min-height:0}.post .steps>li::before{content:none}.post .steps>li::marker{color:var(--b);font:400 17px var(--m)}
+.post .posts{list-style:none;padding:0}.post .posts li{margin:0 0 18px}.post .posts p{margin:2px 0 0;font-size:18px;line-height:1.6;color:#555}
+.post :not(pre)>code{background:#f0f0f0;font:400 .88em var(--m);padding:.12em .3em}
+
+/* code, on black as in an editor */
+.post .code{background:#272822;color:#f8f8f2;margin:26px 0 32px}
+.post .code>header{border:0;padding:12px 18px 0;font:400 13px var(--m);color:#8f8b78}.post .code>header b{font-weight:400;color:#cfcfc2}.post .code>header .lang{color:#8f8b78}
+.post .code>header button{font:400 12px var(--m);border-color:#5d5b50;color:#cfcfc2}.post .code>header button:hover{background:#f8f8f2;color:#272822}
+.post .code pre{padding:12px 0 18px;font:400 15.5px/1.75 var(--m)}.post .code pre code{font:inherit}.post .code .ln{color:#75715e;width:58px}
+.post .code .k{color:#66d9ef}.post .code .nf{color:#a6e22e}.post .code .s{color:#e6db74}.post .code .m{color:#ae81ff}.post .code :is(.c,.c1){color:#a09b84}
+
+/* drawings: ink on white, no colour in the boxes */
+.post figure{margin:34px 0 40px}.post figure figcaption{font:400 16px/1.6 var(--p);color:#555;padding-top:12px}.post figure figcaption b{font:inherit;color:inherit}
+.post svg.dia .lab{stroke:#fff}.post svg.dia .ol{stroke:#000}.post svg.dia .edge{stroke:#000}.post svg.dia .arrowhead{stroke:#000}.post svg.dia .edge.jam,.post svg.dia .arrowhead.jam{stroke:#e5362b}
+.post svg.dia .mk{fill:none}.post svg.dia .mk.dk{fill:#000}.post svg.dia .mk.jam{fill:#fbd3cf}.post svg.dia .mk.acc{fill:#dcdcff}
+.post svg.dia .mk.bar{fill:#b9b9ff}.post svg.dia .mk.bar.mute{fill:#dedede}.post svg.dia .mk.bar.jam{fill:#f6aaa3}.post svg.dia .mk.bar.free{fill:#0000ff}
+.post svg.dia .edge.dash,.post svg.dia .arrowhead.dash{stroke:#777}.post svg.dia .ln-a{stroke:var(--b)}
+
+/* an aside: one flat blue block */
+.post .callout{border:0;border-radius:0;background:var(--b);color:#fff;padding:22px 24px;margin:32px 0;font:400 17px/1.8 var(--m)}
+.post .callout>b:first-child{position:static;display:block;background:none!important;color:inherit!important;padding:0;margin:0 0 10px;font:700 17px/1.6 var(--m)}.post .callout p{margin:0}.post .callout a{border-color:#fff}
+
+.post .tablewrap{margin:26px 0 32px}.post table{font-size:16.5px;line-height:1.5}
+.post th{font:700 14.5px/1.4 var(--m);text-transform:none;border-bottom:2px solid #000;padding:8px 14px 8px 0;vertical-align:bottom}.post td{border-bottom:1px solid #ddd;padding:10px 14px 10px 0}.post td:first-child{font-weight:400}
+.post th.num,.post td.num{font-family:var(--m);font-size:14.5px;padding:10px 0 10px 14px}
+
+/* formulas, and sliders to try them */
+.post .eq{border:0;background:none;padding:0;margin:26px 0 30px}.post .eq math{font-size:26px}.post .eq dt math{font-size:20px}
+.post .eq dl{border:0;padding:0;margin:14px 0 0}.post .eq dd{font:400 17px/1.55 var(--p);color:#444}
+.post .live,.post .widget{border:2px solid #000;background:#fff;margin:30px 0 38px}
+.post .live header,.post .widget>header{background:none;color:#000;font:700 16px/1.5 var(--m);padding:14px 18px 0}.post .widget>header span{color:#666}
+.post .live .ctl,.post .widget .ctl{background:none;padding:14px 18px}.post .live label,.post .widget label{font:400 15px/1.5 var(--m)}.post .live input,.post .widget input{accent-color:var(--b)}
+.post .live .outs{padding:4px 18px 18px}.post .live .outs b{font:700 clamp(24px,3.6vw,38px)/1.15 var(--m);color:var(--b);letter-spacing:-.03em}.post .live .outs span{font:400 15px/1.45 var(--p)}
+
+.post .onward{padding:50px 0 0;font:400 17px var(--m)}.post .onward a{font:inherit;letter-spacing:0;border-bottom:3px solid var(--b)}
+@media(max-width:640px){.post{padding-inline:16px;font-size:18px;line-height:1.7}.post h1{font-size:23px}.post h2{font-size:20px}.post .lede{font-size:16px}.post .code pre{font-size:13.5px}.post .eq math{font-size:21px}.post svg.dia{min-width:620px}}
+@media print{.post .onward{display:none}}
+.post td.num+td:not(.num),.post th.num+th:not(.num){padding-left:28px}

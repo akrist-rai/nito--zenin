@@ -43,7 +43,7 @@ def price():
         ("How a road slows down", p("A road is quick while it is empty and slow when it is full. The code uses one curve for that, for every road.")
          + eq(r"t(v) = t_0 (1 + \alpha x^2), \; x = \frac{v}{c}", where=[("t_0", "time on the empty road"), ("v", "trips on it"), ("c", "room: how many trips it can take"), (r"\alpha", f"{A}, so a road that is exactly full takes 35% longer")])
          + snippet(ALLOC, "  time(added) {", lines=4)
-         + p("The usual textbook curve, from the American Bureau of Public Roads, has 0.15 and a fourth power. This one bends earlier and more gently. Nobody has fitted either to Indian traffic, so the curve is an assumption. <span class=\"chip assumed\">assumed</span>")),
+         + p("The usual textbook curve, from the American Bureau of Public Roads, has 0.15 and a fourth power. This one bends earlier and more gently. Nobody has fitted either to Indian traffic, so the curve is an assumption.")),
         ("What one more trip costs", p("One more driver arrives. The driver feels the time on the road. Everyone already there gets slower too, and nobody sends the driver a bill for that. Add up the time of all drivers and take the slope:")
          + eq(r"T(v) = v \cdot t(v)", r"\frac{d T}{d v} = t(v) + v \cdot t'(v)", r"= t_0 (1 + \alpha x^2) + 2 \alpha t_0 x^2", r"= t_0 (1 + 3 \alpha x^2)", where=[("t(v)", "what the driver feels"), ("v \\cdot t'(v)", "what the others lose")])
          + p(f"So the honest price of a trip has <strong>3α = {3 * A:.2f}</strong> where the felt price has α = {A}. The whole method is this one factor of three.")
@@ -118,7 +118,7 @@ def leaving():
          + p("Set for 90%, it held for 80 to 92% on days it had not seen. That gap is the price of having only eight days of readings. So the page promises 8 in 10.")
          + snippet(WHEN, "  const step = 5 * MINUTE;", lines=11)),
         ("How the check was done", p("For each day, the pattern is made from earlier days only. Trips of 5 to 20 km are then driven at the speeds that buses really had at two moments of that day.") + snippet("experiments/leave_time.py", "    for day in sorted(", lines=3)
-         + p(f"When at least 5 minutes were promised, {e['right']}% of the trips did save time and {e['worse']}% lost more than two minutes. <span class=\"chip measured\">measured</span>")),
+         + p(f"When at least 5 minutes were promised, {e['right']}% of the trips did save time and {e['worse']}% lost more than two minutes.")),
     ]
 
 
@@ -137,7 +137,7 @@ def queues():
          + eq(r"\text{jam time} = \frac{100}{68} \sum_{i=1}^{68} [ \max_{a} \text{metres}_a(i) \ge 250 ]", where=[("[ \\dots ]", "1 when true, 0 when not"), ("a", "every road into the junction")]) + snippet(ENGINE, "if (t % CHECK == CHECK / 2) {", lines=5)),
         ("Traffic that nobody counted", p("There are no public counts. Known are the signal plan and how often the police found a jam in each hour. So search for the traffic that jams the junction exactly as often: guess, simulate 24 days, compare, push.")
          + eq(r"\lambda_h \leftarrow \lambda_h \cdot e^{\eta ( J_h - \hat{J}_h )}", where=[("J_h", "jam share in the police log, hour h"), (r"\hat{J}_h", "jam share in the simulation"), (r"\eta", "step, from 0.35 down to 0.08")])
-         + snippet(FIT, "        push = target - found", lines=4) + p("Many different traffics can give the same jams. That is why every junction is tested in several versions, and why this stays an estimate. <span class=\"chip assumed\">assumed</span>")),
+         + snippet(FIT, "        push = target - found", lines=4) + p("Many different traffics can give the same jams. That is why every junction is tested in several versions, and why this stays an estimate.")),
         ("The classic plan", p("Webster’s formula from 1958 is still the starting point: the fuller the junction, the longer the round.")
          + eq(r"C = \frac{1.5 L + 5}{1 - Y}, \; Y = \sum_{j} \max_{k \in j} \frac{\lambda_k}{s_k}", r"g_j = \frac{y_j}{Y} (C - L)", where=[("C", "seconds for one round"), ("L", "seconds lost in it at yellow and all red"), ("Y", "share of time that must be green"), ("y_j", "the part of turn j")])
          + live("webster", "One round of the signal", [("y", "share that must be green, %", 20, 97, 1, 70), ("l", "lost seconds in a round", 8, 30, 1, 16)], [("cycle", "seconds a round"), ("wait", "red for a road with a quarter of the green")])
@@ -202,7 +202,7 @@ def forecasting():
         ("Making the band true", p("A model can be wrong about its own doubt. So take days it was not trained on, measure how many widths the truth was away, and stretch the band until it would have held.")
          + eq(r"s_i = \frac{| x_i - \mu_i |}{b_i}, \; k = \lceil (n + 1)(1 - \alpha) \rceil", r"\text{band} = \mu \pm s_{(k)} \cdot b", where=[("s_{(k)}", "the k-th smallest of the n past misses"), (r"\alpha", "0.2 for an 80% band")])
          + snippet("utils/conformal.py", "rank = int(np.ceil(", lines=3) + p("If future days are like the ones it was set on, this holds for any model, good or bad. Traffic changes, so it holds only roughly.")),
-        ("Is it worth it?", p("On the Los Angeles validation days the model is off by 2.82 mph over the next hour, saying “as now” by 3.85. In the Indian cities the best models still tie with the usual speed for the hour, because there are only days of readings and not months. So the map app leans on the pattern, and the forecast fills in the next hour. <span class=\"chip measured\">measured</span>")),
+        ("Is it worth it?", p("On the Los Angeles validation days the model is off by 2.82 mph over the next hour, saying “as now” by 3.85. In the Indian cities the best models still tie with the usual speed for the hour, because there are only days of readings and not months. So the map app leans on the pattern, and the forecast fills in the next hour.")),
     ]
 
 
@@ -215,7 +215,7 @@ def tour(box, arrow, figure):
     size = lambda f: f"{len((ROOT / f).read_text().splitlines()):,}"
     row = lambda f, what: [f"<code>{f}</code>", what, size(f)]
     return [
-        ("One question, end to end", figure(1000, 450, "One question through the code", "From the page to the address, the question is read, speeds are looked up, ways are searched, one is picked by its price, and drawn.", s, "“Silk Board to Whitefield, now.” Nine files, about a quarter of a second on a laptop.", None)),
+        ("One question, end to end", figure(1000, 450, "One question through the code", "From the page to the address, the question is read, speeds are looked up, ways are searched, one is picked by its price, and drawn.", s, "“Silk Board to Whitefield, now.” Nine files, about a quarter of a second on a laptop.")),
         ("1. The question comes in", p("One small function answers every address. It turns each mistake into one plain sentence, and keeps the private speeds on this computer unless the server was built for the web.") + snippet(API, "const answer = (work", lines=13)),
         ("2. Ways are found and one is picked", p("Ambulances get the quickest way. Everyone else gets the way that adds the least delay, among those at most 20% slower.") + snippet(SHARE, "  const found = several(g, away", lines=9) + '<p>The formulas: <a href="doc:maths-ways">finding the ways</a>, <a href="doc:maths-price">the price of a trip</a>.</p>'),
         ("3. A hundred drivers", p("The page shows how a hundred drivers would be shared out. The same rule, told only what the page shows anyway.") + snippet(SHARE, "export function crowd(", lines=9)),
@@ -254,6 +254,5 @@ def constants():
                     ("cameras see, m", c(ENGINE, r"define SIGHT_M ([\d.]+)"), "assumed", ENGINE), ("days differ by", c("green/sim.py", r"day_sd=([\d.]+)"), "assumed", "green/sim.py"), ("quarter hours differ by", c("green/sim.py", r"slot_sd=([\d.]+)"), "assumed", "green/sim.py"), ("share of rainy days", c("green/sim.py", r"rain=([\d.]+)"), "assumed", "green/sim.py")],
         "Learning": [("inputs, hidden units", ", ".join(re.search(r"IN, HID = (\d+), (\d+)", (ROOT / EVOLVE).read_text()).groups()), "chosen", EVOLVE), ("directions in a round", c(EVOLVE, r"half=(\d+)"), "chosen", EVOLVE), ("size of the shake", c(EVOLVE, r"sigma=([\d.]+)"), "chosen", EVOLVE), ("learning rate", c(EVOLVE, r"rate=([\d.]+)"), "chosen", EVOLVE), ("share of asked drivers who agree", c("green/exam.py", r"ASK = dict\(ask=([\d.]+)"), "assumed", "green/exam.py"), ("ask when the green is used to", c("green/exam.py", r"ask_level=([\d.]+)"), "chosen", "green/exam.py")],
     }
-    chip = lambda k: f'<span class="chip {dict(chosen="built").get(k, k)}">{k}</span>'
     return [("Three kinds", '<ol class="steps"><li><strong>Measured.</strong> Comes out of data, and the page about it says which.</li><li><strong>Assumed.</strong> Someone has to measure it before this runs on a street.</li><li><strong>Chosen.</strong> A decision. Another city may decide otherwise.</li></ol>')] + [
-        (name, table(["Number", "Value", "Kind", "File"], [[a, v.rstrip("0").rstrip(".") if "." in v else v, chip(k), f"<code>{Path(f).name}</code>"] for a, v, k, f in part], (1,))) for name, part in rows.items()]
+        (name, table(["Number", "Value", "Kind", "File"], [[a, v.rstrip("0").rstrip(".") if "." in v else v, k, f"<code>{Path(f).name}</code>"] for a, v, k, f in part], (1,))) for name, part in rows.items()]

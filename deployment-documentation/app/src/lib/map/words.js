@@ -8,11 +8,11 @@ export function riding({ keeps, steady }, who) {
 export const long = (metres) => (metres >= 995 ? `${(metres / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(metres / 10) * 10)} m`);
 export const clock = (seconds) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).format(seconds * 1000);
 
-/** What the times stand on: a word for the box, and the rest. */
+/** What the times stand on: the start of the sentence, and the rest. */
 export function stands({ at, mode }) {
-  if (mode === 'forecast') return ['forecast', `readings of ${clock(at)}.`];
+  if (mode === 'forecast') return ['forecast', `from readings of ${clock(at)}.`];
   if (mode === 'typical') return ['typical speeds', `for this hour. the last readings are from ${clock(at)}, too old for a forecast.`];
-  return ['assumed speeds', 'there are no readings for this city yet.'];
+  return ['assumed speeds', 'because there are no readings for this city yet.'];
 }
 
 export function say({ minutes, km, quickest, shortest, cleared, avoided }, who) {

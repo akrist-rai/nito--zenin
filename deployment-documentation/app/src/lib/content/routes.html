@@ -1,6 +1,6 @@
-<header class="pagehead"><p class="lede">Before the signals, Nito Zenin split trips and forecast speeds. This is what remains useful.</p></header>
+<header class="pagehead"><p class="lede"><b>tl;dr:</b> Before the signals, Nito Zenin split trips and forecast speeds. This is what remains useful.</p></header>
 
-<h2 id="splitting-trips">Splitting trips<a class="anchor" href="#splitting-trips" aria-label="Link to this section">#</a></h2>
+<h2 id="splitting-trips"><a class="anchor" href="#splitting-trips" aria-label="Link to this section">#</a> Splitting trips</h2>
 <p>If everybody takes the fastest road, it stops being the fastest. The allocator charges each trip for the delay it adds to everyone, and never offers a way more than 20% slower. The <a href="route:/proof">proof page</a> runs it on two published road networks.</p><figure><div class="stage"><svg class="dia" viewBox="0 0 760 370" role="img" aria-label="Average and marginal cost of two parallel roads" xmlns="http://www.w3.org/2000/svg">
 <title>Average and marginal cost of two parallel roads</title><desc>Seconds per trip against the number of trips on the fast road, of 100. The two average-cost curves cross at 40, the user equilibrium. The two marginal-cost curves cross at 35, the system optimum. The allocator stops at 33.</desc>
 <g filter="url(#rough)">
@@ -41,7 +41,7 @@
 </svg></div>
 <figcaption><b>FIG 19.1</b>Two parallel roads and 100 trips: 600 s with capacity 30, and 780 s with capacity 70. Dashed: what a rider feels. Blue: what the network pays. Selfish riders stop where the dashed lines cross, the best split is where the blue lines cross.</figcaption></figure>
 
-<h2 id="try-the-split">Try the split<a class="anchor" href="#try-the-split" aria-label="Link to this section">#</a></h2>
+<h2 id="try-the-split"><a class="anchor" href="#try-the-split" aria-label="Link to this section">#</a> Try the split</h2>
 <p>Two districts, a shared junction J with 20 background trips, and a bypass. Lower the capacity of J and the bypass takes the overflow. Set the detour cap to zero and nobody is asked to go around.</p>
 <div class="widget" id="alloc-widget">
 <header>Live allocator <span>the same rule as controllers/coordination.py</span></header>
@@ -57,8 +57,8 @@
 </div></div>
 
 
-<h2 id="forecasting-speed">Forecasting speed<a class="anchor" href="#forecasting-speed" aria-label="Link to this section">#</a></h2>
-<p>One hour ahead on 207 Los Angeles road sensors, on 24 days no model had seen.</p><div class="tablewrap"><table><thead><tr><th>Model</th><th class="num">Average miss</th></tr></thead><tbody><tr><td>Average of the three best</td><td class="num">3.43 mph</td></tr><tr><td>ST-Mamba</td><td class="num">3.52 mph</td></tr><tr><td>LightGBM</td><td class="num">3.52 mph</td></tr><tr><td>Last speed repeated</td><td class="num">5.33 mph</td></tr></tbody></table></div><p><span class="chip measured">measured</span></p><div class="callout "><b>Why signals come first now</b><p>With one driver in five taking part, better routes saved under 0.4% of all driving time in simulation. At choke points there was far more to win.</p></div>
+<h2 id="forecasting-speed"><a class="anchor" href="#forecasting-speed" aria-label="Link to this section">#</a> Forecasting speed</h2>
+<p>One hour ahead on 207 Los Angeles road sensors, on 24 days no model had seen.</p><div class="tablewrap"><table><thead><tr><th>Model</th><th class="num">Average miss</th></tr></thead><tbody><tr><td>Average of the three best</td><td class="num">3.43 mph</td></tr><tr><td>ST-Mamba</td><td class="num">3.52 mph</td></tr><tr><td>LightGBM</td><td class="num">3.52 mph</td></tr><tr><td>Last speed repeated</td><td class="num">5.33 mph</td></tr></tbody></table></div><div class="callout "><b>Why signals come first now</b><p>With one driver in five taking part, better routes saved under 0.4% of all driving time in simulation. At choke points there was far more to win.</p></div>
 
-<h2 id="what-still-uses-it">What still uses it<a class="anchor" href="#what-still-uses-it" aria-label="Link to this section">#</a></h2>
+<h2 id="what-still-uses-it"><a class="anchor" href="#what-still-uses-it" aria-label="Link to this section">#</a> What still uses it</h2>
 <p>The landing page, the city page and the proof page show this earlier work. The controller for choke points does not need a speed forecast: it uses cameras and the daily pattern.</p>

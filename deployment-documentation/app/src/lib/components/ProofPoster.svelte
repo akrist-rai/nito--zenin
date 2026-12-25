@@ -37,7 +37,7 @@
 
 <section class={['sheet', { lost }]} {@attach begin}>
   <svelte:element this={first ? 'h1' : 'h2'} class="title" aria-live="polite"><em>{#if now}{signed(now.total)}<small>%</small>{:else}…{/if}</em>{#if !now}placing every trip.{:else if pass === 0}one pass.<br />it loses.{:else}{WORDS[pass + 1]} passes.<br />{lost ? 'still losing.' : 'it wins.'}{/if}</svelte:element>
-  <p class="say"><b>simulated, live</b> {@render children()}</p>
+  <p class="say">{@render children()} this is simulated in your browser, now.</p>
   <p class="key">every pass lifts each trip off its route and places it again. press one to see it</p>
   <ol class="passes">
     {#each { length: PASSES } as _, i}

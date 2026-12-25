@@ -13,4 +13,4 @@
 {@html sprite}
 {#if page.route.id !== '/'}<Bar />{/if}
 {@render children()}
-<Footer />
+{#if !page.route.id?.startsWith('/docs')}<Footer />{/if}

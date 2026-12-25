@@ -52,7 +52,6 @@
 <main class={['sheet', { lost: alone }]}>
   <h1 aria-live="polite"><em>{side ? (side.trips ? side.average.toFixed(1) : '–') : '…'}</em>minutes home,<br />{alone ? 'each on their own.' : 'as one.'}</h1>
   <p class="say">
-    <b>simulated, live</b>
     {#if !side}opening the streets of kolkata.
     {:else if !side.trips}every way home is shut.
     {:else}
@@ -61,7 +60,7 @@
       {:else}the allocator prices the delay each adds to everyone: {than(quicker(now.herd))} everyone on the same map, {than(quicker(now.spread))} drivers who spread out by themselves.{/if}
     {/if}
     {#if now?.stranded}{now.stranded} trips cannot get home.{/if}
-    room, speeds and demand are assumed, and one-way streets are left out.
+    this is a simulation running in your browser: room, speeds and demand are assumed, and one-way streets are left out.
   </p>
   <p class="key"><i class="over"></i>fuller than it can carry. press any street to shut it</p>
   <ol class="marks">

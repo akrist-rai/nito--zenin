@@ -21,5 +21,5 @@ const list = (n) => (n.length < 2 ? `${n[0] ?? 'none'}` : `${n.slice(0, -1).join
 export function told({ minutes, others }, hot, cars) {
   if (!hot) return [`${cars[0]} of 100`, `drivers who leave together take this way, ${list(cars.slice(1))} the ${cars.length > 2 ? 'others' : 'other'}. a simulation: how much traffic a road takes is assumed.`];
   const ahead = Math.min(...others.map((o) => o.minutes)) - minutes;
-  return ['every way at once', `${ahead > 0 ? `this one is ${ahead} min ahead of the next` : 'the next one takes as long'}. the others are drawn at one steady speed.`];
+  return ['every way at once:', `${ahead > 0 ? `this one is ${ahead} min ahead of the next` : 'the next one takes as long'}. the others are drawn at one steady speed.`];
 }

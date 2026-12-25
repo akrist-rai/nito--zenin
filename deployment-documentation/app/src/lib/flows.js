@@ -1,5 +1,5 @@
 // Traffic change on the real streets of Anaheim: blue roads carry more than at equilibrium, red roads less.
-import { poster, traffic, measure } from '#lib/streets.js';
+import { traffic, measure } from '#lib/streets.js';
 
 const RED = '#E5362B', BLUE = '#0B4FD9', INK = '#141414', WHITE = '#FDFDFB';
 export const LOOK = { at: [0.44, 0.58], paint: { land: '#F0EDE3', water: '#CFC9B4', road: INK, widths: [2, 1.2, 0.7, 0.3] } };
@@ -16,11 +16,6 @@ function beside(l, side) {
 }
 
 const change = (net, volumes, i) => ((volumes ? volumes[i] : net.links[i].published) - net.links[i].published) / net.links[i].cap;
-
-/** The street map with the changed roads painted over it. */
-export function changes(map, net, volumes, box) {
-  return poster(map, box, { ...LOOK, over: (g, view) => paint(g, map, net, volumes, view, box) });
-}
 
 /** Only the changed roads: blue ones carry more, red ones less, and the wider the line the bigger the change. */
 export function paint(g, map, net, volumes, view, box) {

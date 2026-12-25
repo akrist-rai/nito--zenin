@@ -23,8 +23,23 @@
     "sub": false
    },
    {
-    "id": "where-to-go-next",
-    "text": "Where to go next",
+    "id": "the-idea",
+    "text": "The idea",
+    "sub": false
+   },
+   {
+    "id": "the-maths",
+    "text": "The maths",
+    "sub": false
+   },
+   {
+    "id": "the-code",
+    "text": "The code",
+    "sub": false
+   },
+   {
+    "id": "the-evidence",
+    "text": "The evidence",
     "sub": false
    }
   ]

@@ -5,7 +5,7 @@ const at = Date.UTC(2026, 11, 23, 15, 46) / 1000, a = { minutes: 23, km: 9.2, qu
 
 test('distances', () => { expect([long(4), long(214), long(999), long(2230)]).toEqual(['10 m', '210 m', '1.0 km', '2.2 km']); });
 test('what the times stand on', () => {
-  expect(stands({ at, mode: 'forecast' })).toEqual(['forecast', 'readings of 21:16.']);
+  expect(stands({ at, mode: 'forecast' })).toEqual(['forecast', 'from readings of 21:16.']);
   expect(stands({ at, mode: 'typical' })[0]).toBe('typical speeds');
   expect(stands({ at, mode: 'typical' })[1]).toContain('21:16');
   expect(stands({ at: null, mode: 'assumed' })[0]).toBe('assumed speeds');

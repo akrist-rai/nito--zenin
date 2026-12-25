@@ -100,9 +100,6 @@ code,kbd,samp{font:400 .84em 'RobotoMono',ui-monospace,monospace}
 :not(pre)>code{background:#e9e4d0;padding:.1em .35em;overflow-wrap:anywhere}
 .num{display:inline-block;font:400 1.6em/1 var(--h);color:var(--red);margin-right:.2em}
 .btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border:2px solid var(--ink)}.btn:hover{background:var(--mark);color:var(--ink)}.btn svg{width:16px;height:16px;vertical-align:-3px}
-.chip{display:inline-block;font:700 11px/1 var(--t);padding:4px 7px;border:1px solid currentColor;white-space:nowrap;vertical-align:middle}
-.chip.measured,.chip.post{background:var(--bar);border-color:var(--bar);color:#fff}.chip.simulated{background:var(--mark);border-color:var(--mark);color:var(--ink)}
-.chip.built{background:var(--ink);border-color:var(--ink);color:#fff}.chip.unproven,.chip.assumed{color:var(--red)}.chip.not-built{border-style:dashed}.chip.get{background:#14873F;border-color:#14873F;color:#fff}
 
 /* code: a black slip pasted on the sheet */
 .code{margin:28px 0;background:var(--ink);color:#f1efe6}
@@ -188,9 +185,9 @@ a.card:hover{background:var(--mark);transform:rotate(0)}
  .brand small{display:none}.page{padding-inline:0;padding-top:0;gap:0}.toc{padding-inline:20px;border-bottom:2px solid var(--ink)}.doc{box-shadow:none;padding:28px 20px}
  .cover{height:500px}.cover.side-art canvas{left:0;width:100%;top:44px;height:56%}.cover .label{left:12px;bottom:12px;right:12px;max-width:none;padding:14px 16px}.cover h1{font-size:40px}.cover .note{display:none}.cover .top{letter-spacing:.2em;top:46px}
  .snippet .why,.grid.c2,.grid.c3,.grid.c4,.widget .body{grid-template-columns:minmax(0,1fr)}
- .metric{grid-template-columns:minmax(0,1fr);gap:6px}.metric .chip{justify-self:start}.next{grid-template-columns:auto 36px minmax(0,1fr);font-size:15px}.next svg{width:36px}
+ .metric{grid-template-columns:minmax(0,1fr);gap:6px}.next{grid-template-columns:auto 36px minmax(0,1fr);font-size:15px}.next svg{width:36px}
 }
-.contents li span{margin-top:4px}@media(max-width:760px){.chip{white-space:normal;line-height:1.3}.doc{overflow-wrap:anywhere}.tablewrap,.code pre{overflow-wrap:normal}}
+.contents li span{margin-top:4px}@media(max-width:760px){.doc{overflow-wrap:anywhere}.tablewrap,.code pre{overflow-wrap:normal}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.bar,.toc,.cover canvas,.end,.next{display:none}}
 

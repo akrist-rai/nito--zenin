@@ -199,12 +199,12 @@
     {:else if waiting}<em>…</em>weighing every way.
     {:else}where <br />to?{/if}
   </h1>
-  {#if problem}<p class="say" role="alert"><b>sorry</b> {problem}</p>
-  {:else if there}<p class="say"><b>arrived</b> {answer.km} km, drawn at {answer.steady ? 'one steady' : 'the forecast'} speed.</p>
-  {:else if trip}<p class="say"><b>{ride[0]}</b> {ride[1]}</p>
+  {#if problem}<p class="say" role="alert"><b>sorry:</b> {problem}</p>
+  {:else if there}<p class="say"><b>arrived:</b> {answer.km} km, drawn at {answer.steady ? 'one steady' : 'the forecast'} speed.</p>
+  {:else if trip}<p class="say"><b>{ride[0]}:</b> {ride[1]}</p>
   {:else if race !== null}<p class="say"><b>{contest[0]}</b> {contest[1]}</p>
   {:else if answer}<p class="say"><b>{basis[0]}</b> {basis[1]} {say(answer, who)}</p>
-  {:else}<p class="say">{#if off}<b>routing is off</b> the map still works. {help()}{:else}pick a start and an end, or tap them on the map. {hot ? 'every way is weighed by the forecast, and the quickest wins.' : 'trips are spread so that no road takes them all.'}{/if}</p>{/if}
+  {:else}<p class="say">{#if off}<b>routing is off:</b> the map still works. {help()}{:else}pick a start and an end, or tap them on the map. {hot ? 'every way is weighed by the forecast, and the quickest wins.' : 'trips are spread so that no road takes them all.'}{/if}</p>{/if}
   {#if better && !there}<button type="button" class="better" onclick={take}>{better.minutes} min quicker{better.without ? `, without ${better.without.toLowerCase()}` : ''}. take it</button>{/if}
   {#if race !== null}
     <ol class="marks">
